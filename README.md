@@ -24,6 +24,10 @@ Two Vercel projects from this repo plus one Supabase project:
   `S3_REGION=<project region>`, `S3_FORCE_PATH_STYLE=true`, keys from Storage › S3 Configuration, a private bucket.
 - Web env: `API_URL=https://<api project>.vercel.app`, `COOKIE_DOMAIN=` (empty: `vercel.app` cookies must be
   host-only), `COOKIE_SECURE=true`.
+- Each project only builds when its own folder changed: Ignored Build Step is
+  `git diff --quiet "${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}" HEAD -- .` (run from the root directory), so an `apps/web`
+  change doesn't redeploy the API and vice versa. The API has preview deployments off, because its build migrates
+  the production database.
 - Limit: a Vercel function accepts at most 4.5 MB per request, so one upload (all files of one form together)
   must stay under that until uploads go straight to S3.
 
