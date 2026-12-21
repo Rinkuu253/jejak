@@ -15,6 +15,13 @@ export const env = {
   appDbUser: optional("APP_DB_USER", "aset_app"),
   /** Optional: by default derived from DATABASE_URL, so one connection string is enough. */
   appDbPassword: optional("APP_DB_PASSWORD") || createHmac("sha256", required("DATABASE_URL")).update("jejak:aset_app").digest("base64url"),
+  /** Pool for the app login. On Vercel keep it small (3) and close idle connections (10 s). */
+  db: {
+    poolMax: Number(optional("DATABASE_POOL_MAX", "10")),
+    idleTimeout: Number(optional("DATABASE_IDLE_TIMEOUT", "0")),
+    connectTimeout: Number(optional("DATABASE_CONNECT_TIMEOUT", "10")),
+    prepare: !(/:6543\//.test(required("DATABASE_URL")) || optional("DATABASE_PREPARE") === "false"),
+  },
   /** First part of every S3 key: {env}/{unit}/{asset}/{kind}/{yyyy}/{mm}/{uuid}_{variant}.{ext} */
   appEnv: optional("APP_ENV", "prod"),
   jwtSecret: required("JWT_SECRET"),

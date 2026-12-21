@@ -2,6 +2,31 @@
 
 Riwayat aset IT: internal IT asset register. Next.js (SSR) · Elysia on Bun · PostgreSQL (external) · AWS S3.
 
+## Deploy (Vercel + Supabase, no server to run)
+
+Two Vercel projects from this repo plus one Supabase project:
+
+| Piece | Where | Root directory |
+|---|---|---|
+| API | Vercel project, Elysia preset on Bun (`apps/api/vercel.json`) | `apps/api` |
+| Web | Vercel project, Next.js | `apps/web` |
+| Postgres | Supabase, reached through its **session** pooler (port 5432) | |
+| Files | Supabase Storage through its S3 endpoint (or any S3) | |
+
+- API entry is `apps/api/src/index.ts` (exports the app, no `.listen()`). The build command `bun run db:bootstrap`
+  runs migrations, the `aset_app` login and the seed once per deployment, before it goes live.
+- `DATABASE_URL` = session pooler URL logged in as a role that owns the schema and has CREATEROLE, e.g. `jejak_owner`
+  (`postgresql://jejak_owner.<project-ref>:<pw>@aws-…-<region>.pooler.supabase.com:5432/postgres`). The app login
+  keeps the `.<project-ref>` suffix automatically. Set `DATABASE_POOL_MAX=3` and `DATABASE_IDLE_TIMEOUT=10`.
+  Don't use the transaction pooler (6543). On Supabase the bootstrap also takes every grant away from `anon` and
+  `authenticated`, so the public Data API can't reach Jejak's tables or functions.
+- S3 on Supabase Storage: `S3_ENDPOINT=https://<project-ref>.storage.supabase.co/storage/v1/s3`,
+  `S3_REGION=<project region>`, `S3_FORCE_PATH_STYLE=true`, keys from Storage › S3 Configuration, a private bucket.
+- Web env: `API_URL=https://<api project>.vercel.app`, `COOKIE_DOMAIN=` (empty: `vercel.app` cookies must be
+  host-only), `COOKIE_SECURE=true`.
+- Limit: a Vercel function accepts at most 4.5 MB per request, so one upload (all files of one form together)
+  must stay under that until uploads go straight to S3.
+
 ## Deploy (Coolify / any Docker host)
 
 1. Create a **Docker Compose** resource pointing at this repo (`docker-compose.yml` at the root).

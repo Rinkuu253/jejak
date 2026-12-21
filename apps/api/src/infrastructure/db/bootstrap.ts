@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, createHmac, pbkdf2Sync, randomBytes } from "node:crypto";
 import { count, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
@@ -21,8 +21,11 @@ export async function bootstrap() {
   const owner = postgres(env.databaseUrl, { max: 1, onnotice: () => {} });
   const odb = drizzle(owner, { schema: s });
   try {
+    // Two deployments building at once must not migrate the same database side by side.
+    await owner`select pg_advisory_lock(hashtext('jejak:bootstrap'))`;
     await migrate(odb, { migrationsFolder: "./drizzle" });
     await ensureAppRole(owner);
+    await closeSupabaseDataApi(owner);
     await upsertReferenceData(odb);
     await seedFirstRun(odb);
   } finally {
@@ -30,19 +33,41 @@ export async function bootstrap() {
   }
 }
 
+/** SCRAM-SHA-256 verifier (RFC 5802/7677, Postgres format) with a salt derived from the password, so it is stable. */
+function scramVerifier(password: string, iterations = 4096) {
+  const salt = createHmac("sha256", password).update("jejak:scram-salt").digest().subarray(0, 16);
+  const salted = pbkdf2Sync(password.normalize("NFKC"), salt, iterations, 32, "sha256");
+  const hmac = (key: Buffer, text: string) => createHmac("sha256", key).update(text).digest();
+  const storedKey = createHash("sha256").update(hmac(salted, "Client Key")).digest();
+  const serverKey = hmac(salted, "Server Key");
+  return `SCRAM-SHA-256$${iterations}:${salt.toString("base64")}$${storedKey.toString("base64")}:${serverKey.toString("base64")}`;
+}
+
 async function ensureAppRole(owner: postgres.Sql) {
   const role = env.appDbUser; // validated as a plain identifier in config
   const [{ db }] = await owner<{ db: string }[]>`select current_database() as db`;
-  const exists = (await owner`select 1 from pg_roles where rolname = ${role}`).length > 0;
+  const [found] = await owner<{ elevated: boolean }[]>`
+    select rolsuper or rolbypassrls or rolcreaterole or rolcreatedb as elevated from pg_roles where rolname = ${role}`;
+  const exists = !!found;
   try {
+    // Postgres 16+ lets only a superuser touch SUPERUSER/BYPASSRLS on ALTER, even to turn them off, so an existing role
+    // just gets its login and password refreshed; the attribute check above and below keeps it unprivileged.
+    // The password is sent as a fixed SCRAM verifier, so re-running this leaves it byte-identical: a pooler that caches
+    // it (Supabase Supavisor) would otherwise refuse the app login for a while after every deploy.
+    const password = literal(scramVerifier(env.appDbPassword));
     await owner.unsafe(
-      `${exists ? "ALTER" : "CREATE"} ROLE ${role} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD ${literal(env.appDbPassword)}`,
+      exists
+        ? `ALTER ROLE ${role} LOGIN PASSWORD ${password}`
+        : `CREATE ROLE ${role} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD ${password}`,
     );
   } catch (e) {
     throw new Error(
       `Could not ${exists ? "update" : "create"} the database role "${role}". The DATABASE_URL login needs CREATEROLE ` +
         `(or create the role yourself: CREATE ROLE ${role} LOGIN NOBYPASSRLS PASSWORD '...'). Cause: ${(e as Error).message}`,
     );
+  }
+  if (found?.elevated) {
+    throw new Error(`The database role "${role}" has SUPERUSER, BYPASSRLS, CREATEROLE or CREATEDB; row level security needs it plain. Remove those first.`);
   }
   await owner.unsafe(`
     GRANT CONNECT ON DATABASE "${db.replace(/"/g, '""')}" TO ${role};
@@ -53,6 +78,24 @@ async function ensureAppRole(owner: postgres.Sql) {
     -- History is append-only: the app may only flip asset_events.doc_status.
     REVOKE UPDATE, DELETE, TRUNCATE ON asset_events, kb_versions FROM ${role};
     GRANT UPDATE (doc_status) ON asset_events TO ${role};
+  `);
+}
+
+/**
+ * On Supabase, the anon and authenticated roles back the public Data API (PostgREST). Jejak never uses it, so they
+ * get nothing in this schema: functions are executable by PUBLIC by default, which would let anyone with the
+ * project's anon key call them (e.g. next_doc_number). Elsewhere these roles don't exist and this does nothing.
+ */
+async function closeSupabaseDataApi(owner: postgres.Sql) {
+  const roles = (await owner<{ rolname: string }[]>`select rolname from pg_roles where rolname in ('anon', 'authenticated')`).map((r) => r.rolname);
+  if (roles.length === 0) return;
+  const list = roles.join(", ");
+  await owner.unsafe(`
+    REVOKE ALL ON ALL TABLES IN SCHEMA public FROM ${list};
+    REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM ${list};
+    REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC, ${list};
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+    GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO ${env.appDbUser};
   `);
 }
 
