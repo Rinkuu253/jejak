@@ -277,15 +277,33 @@ Editor template checklist memang tidak punya papan desain; tampilannya hanya dis
 - Ditambah `GET /documents/:id` untuk halaman unggah scan.
 - Sidebar dibuat tetap (tidak ikut scroll) di commit 3f28d37.
 
-### 6.7 Alat PM (`tools/pm-check/pm-check.ps1`)
+### 6.7 Alat PM (`tools/pm-check/jejak-pm.ps1`)
 
-- Skrip PowerShell baca-saja untuk laptop Windows; menulis `report.json` yang diterima `parseDeviceReport`
+- Skrip PowerShell baca-saja untuk laptop Windows; menulis `report-<COMPUTERNAME>-<yyyyMMdd-HHmmss WIB>.json` (default; `-OutFile` untuk nama lain) yang diterima `parseDeviceReport`
   (`domain/maintenance.ts`). Item terisi: 3, 6, 7, 8, 11, 12 (hanya dengan `-RequiredApps`), 13, 16, 17, 18, 19, 22.
   Yang gagal dibaca ditandai `check`, bukan `ok`.
+- `device` di laporan (teks datar, maks 200 karakter per nilai) juga memuat isi referensi sysinfo Mat: domain/Entra ID, TPM,
+  BitLocker per drive (status, ID, dan recovery key di `bitlocker_N_recovery_key`; keputusan Mat 21 Des 2026, jadi `device_info`/payload berisi rahasia), lisensi Windows/Office
+  (5 karakter terakhir, dicocokkan ke `licenses.csv` opsional yang di-.gitignore), Office C2R, NIC fisik (MAC asli, mode, IP),
+  baterai dari `powercfg /batteryreport` (health, cycle). Kueri lisensi dan baterai jalan paralel (runspace).
 - Kartu "Pengecekan otomatis" di `MaintenanceDetailScreen.tsx` memakai hasil ini.
 - **Belum diuji:** laptop dengan Kaspersky, tanpa hak admin, dan skrip tanpa tanda tangan digital di lingkungan antivirus ketat.
-  Penandatanganan (code-signing) atau pembungkus `.bat` belum dibuat.
+  Belum ada code-signing; `Jejak-PM.bat` menjalankan `Unblock-File` di foldernya supaya peringatan "Unknown Publisher"
+  hanya muncul sekali, dan elevasi admin memanggil `powershell.exe` (bukan .bat) supaya tidak muncul dua kali.
+- Laptop tanpa nomor aset: upload membuat aset bernomor sementara `<UNIT>-TMP-<serial BIOS>` (`isTemporaryAssetNumber`).
+  Hanya nomor `-TMP-` yang boleh diganti, sekali, lewat **Ubah data** (`PATCH /assets/:number` dengan `fields.asset_number`,
+  `renumber`). Aset tanpa PM berjalan menerima data perangkat lewat `POST /assets/:number/device-report`
+  (`uploadAssetReport`: `device_reports` tanpa `schedule_id`, `device_info`/hostname/serial BIOS diperbarui, checklist tidak).
+- Aturan Mat (21 Des 2026): semua relasi antar-record memakai UUID; nomor aset/dokumen hanya label unik. Migrasi `0004`
+  mengganti `assets.parent_asset_number` (FK ke nomor) menjadi `parent_asset_id` (FK ke `assets.id`); nomor induk untuk
+  tampilan diambil lewat subquery, dan impor Excel tetap menerima nomor induk lalu menyimpannya sebagai id.
+- Paket = `Jejak-PM.bat` + `jejak-pm.ps1` (fungsi `Invoke-PmCheck` dan `Invoke-PmUpload`, menu `-Mode Menu|Check|Upload`).
 - Skrip memuat tulisan "Created with SatuInti" dan `generated_by` di `report.json`.
+
+- `jejak-pm.ps1` (upload): unggah massal hasil alat lewat API (`POST /auth/login`, `GET /assets?q=`, `GET /pm/schedules?tab=all`
+  per kampanye, `POST /pm/schedules/:id/start` dengan `-StartPm`, `POST /pm/schedules/:id/report`). `-CreateAssets` memanggil
+  `GET /assets/:number` lalu `POST /assets` (field `asset_number`, `asset_description`, `serial_number`, `machine_device_name`). Hanya pakai
+  `System.Net.Http`, jalan di Windows PowerShell 5.1. Diuji dengan API tiruan, belum dengan API asli.
 
 ### 6.8 Watermark "Created with SatuInti"
 

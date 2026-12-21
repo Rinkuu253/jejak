@@ -1,5 +1,5 @@
 import { DomainError } from "../domain/asset";
-import { isCriticality, isNumberText, MASTER_COLUMNS, parseCondition, STATE_COLUMNS, type ImportRow, type MasterKey } from "../domain/asset-import";
+import { isCriticality, isNumberText, isTemporaryAssetNumber, MASTER_COLUMNS, parseCondition, STATE_COLUMNS, type ImportRow, type MasterKey } from "../domain/asset-import";
 import { ASSET_CONDITIONS } from "../domain/values";
 import { NotFoundError } from "./errors";
 import { scopeUnit } from "./scope";
@@ -192,6 +192,15 @@ export async function updateAsset(deps: { uow: UnitOfWork }, s: Session, assetNu
     if (!asset || (s.unitId && s.unitId !== asset.unitId)) throw new NotFoundError("Aset tidak ditemukan");
     const unit = (await r.units.list(s.unitId)).find((u) => u.id === asset.unitId);
     if (!unit) throw new DomainError("Unit aset ini nonaktif. Aktifkan unitnya dulu.");
+
+    // A temporary number from the PM tool ("ACM-TMP-<BIOS serial>") may be replaced by the real one, once.
+    const newNumber = filled(fields.asset_number);
+    if (newNumber && newNumber !== asset.assetNumber) {
+      if (!isTemporaryAssetNumber(asset.assetNumber)) throw new DomainError("Nomor aset tidak bisa diganti.");
+      if ((await r.imports.existing([newNumber])).has(newNumber)) throw new DomainError(`Nomor aset ${newNumber} sudah dipakai.`);
+      await r.assets.renumber(asset.id, newNumber);
+      asset.assetNumber = newNumber;
+    }
 
     const parent = filled(fields.parent_asset_number);
     if (parent === asset.assetNumber) throw new DomainError("Aset induk tidak boleh aset ini sendiri.");
