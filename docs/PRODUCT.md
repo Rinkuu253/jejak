@@ -136,6 +136,10 @@ diberikan), 13 antivirus, 16 firewall (termasuk firewall antivirus pihak ketiga 
 Yang tidak bisa dibaca skrip ditandai **cek manual**, tidak pernah diisi "baik" secara asal. Item fisik (kebersihan,
 kondisi casing, kabel, dsb.) tetap diperiksa teknisi.
 
+**Paket 1 folder (`tools/pm-check/`)**: salin foldernya ke flashdisk. `Cek-Laptop.bat` menjalankan `pm-check.ps1` sebagai
+admin dan menyimpan hasil ke subfolder `hasil`; `Upload-ke-Jejak.bat` menjalankan `pm-upload.ps1 -StartPm -Ask -CreateAssets`
+(unit aset baru diatur di baris atas file .bat). Petunjuk singkat ada di `BACA-SAYA.txt`.
+
 **Unggah banyak hasil sekaligus (`tools/pm-check/pm-upload.ps1`)**
 Kumpulkan file hasil dari banyak laptop di satu folder, lalu dari laptop yang ada internetnya:
 `powershell -ExecutionPolicy RemoteSigned -File .\pm-upload.ps1 -Folder D:\hasil-pm -User admin -DryRun` untuk simulasi,

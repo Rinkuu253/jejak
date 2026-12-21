@@ -1,0 +1,29 @@
+JEJAK - ALAT PM (1 folder)
+Created with SatuInti
+
+Isi folder:
+  Cek-Laptop.bat       Jalankan di laptop yang mau dicek. Minta izin admin, tanya nomor aset,
+                       lalu simpan hasil ke folder "hasil" (report-<NAMAKOMPUTER>-<waktu WIB>.json).
+                       Hanya membaca, tidak mengubah apa pun, tidak pakai internet.
+  Upload-ke-Jejak.bat  Jalankan di laptop yang ada internet. Login ke Jejak, tampilkan rencana,
+                       tanya Y/N, lalu unggah semua file di folder "hasil".
+  pm-check.ps1         Skrip pengecekan (dipanggil Cek-Laptop.bat).
+  pm-upload.ps1        Skrip unggah (dipanggil Upload-ke-Jejak.bat).
+
+Cara pakai:
+  1. Salin folder ini ke flashdisk.
+  2. Di tiap laptop: klik dua kali Cek-Laptop.bat, isi nomor aset (kalau tahu).
+  3. Di laptop yang ada internet: klik dua kali Upload-ke-Jejak.bat, isi username dan password.
+     Periksa rencananya, lalu ketik Y.
+
+Yang dilakukan saat upload:
+  - Tiap file dicocokkan ke aset lewat nomor aset, lalu hostname, lalu serial BIOS.
+  - Laptop yang belum ada di Jejak dibuatkan asetnya di unit UNIT_ASET_BARU (atur di baris atas
+    Upload-ke-Jejak.bat), asal file-nya punya nomor aset. Kosongkan UNIT_ASET_BARU kalau tidak mau.
+  - Kalau aset punya jadwal PM yang belum selesai, PM-nya dimulai lalu hasil diunggah.
+    Centang manual teknisi tidak ditimpa.
+  - Satu laptop dengan beberapa file: hanya yang terbaru yang diunggah.
+  - File yang berhasil dipindah ke hasil\terkirim. Catatan lengkap di hasil\upload-log-<waktu>.csv.
+  - Aset baru belum punya jadwal PM: buat jadwalnya di Jejak, lalu jalankan Upload-ke-Jejak.bat lagi.
+
+Akun Jejak yang dipakai butuh akses: Aset lihat, Aset tambah (untuk aset baru), PM ubah.

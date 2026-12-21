@@ -57,7 +57,9 @@ param(
   # Buat aset baru untuk laptop yang belum ada di Jejak (butuh nomor aset di file).
   [switch]$CreateAssets,
   # Kode unit untuk aset baru (mis. ACM). Kosong = unit akun yang login.
-  [string]$Unit = ""
+  [string]$Unit = "",
+  # Tampilkan rencana (seperti -DryRun) lalu tanya dulu sebelum mengubah apa pun.
+  [switch]$Ask
 )
 
 $ErrorActionPreference = "Stop"
@@ -234,61 +236,87 @@ function Pick-Schedule([string]$AssetNumber) {
 
 # ---------------------------------------------------------------- proses
 
-$resolved = New-Object System.Collections.ArrayList
-foreach ($r in $reports) {
-  try { $num = Find-AssetNumber $r } catch { Add-Log $r.File.Name "gagal" "" "$_"; continue }
-  if (-not $num -and $CreateAssets -and $r.AssetNumber) {
-    if ($DryRun) { Add-Log $r.File.Name "simulasi" $r.AssetNumber "Aset belum ada, akan dibuat"; continue }
-    try { New-Asset $r } catch { Add-Log $r.File.Name "gagal" $r.AssetNumber "Gagal membuat aset: $_"; continue }
-    Add-Log $r.File.Name "aset baru" $r.AssetNumber ("Aset dibuat" + $(if ($r.Model) { " (" + $r.Model + ")" } else { "" }) + ". Buat jadwal PM-nya, lalu jalankan skrip ini lagi untuk mengunggah")
-    continue
+# Dipanggil sekali (atau dua kali dengan -Ask: simulasi dulu, lalu sungguhan setelah dikonfirmasi).
+function Invoke-Run {
+
+  $resolved = New-Object System.Collections.ArrayList
+  foreach ($r in $reports) {
+    try { $num = Find-AssetNumber $r } catch { Add-Log $r.File.Name "gagal" "" "$_"; continue }
+    if (-not $num -and $CreateAssets -and $r.AssetNumber) {
+      if ($DryRun) { Add-Log $r.File.Name "simulasi" $r.AssetNumber "Aset belum ada, akan dibuat"; continue }
+      try { New-Asset $r } catch { Add-Log $r.File.Name "gagal" $r.AssetNumber "Gagal membuat aset: $_"; continue }
+      Add-Log $r.File.Name "aset baru" $r.AssetNumber ("Aset dibuat" + $(if ($r.Model) { " (" + $r.Model + ")" } else { "" }) + ". Buat jadwal PM-nya, lalu jalankan skrip ini lagi untuk mengunggah")
+      continue
+    }
+    if (-not $num) {
+      $who = (@($r.Hostname, $r.BiosSerial) | Where-Object { $_ }) -join " / "
+      Add-Log $r.File.Name "dilewati" "" "Aset tidak ditemukan ($who). Isi -AssetNumber saat pm-check (dan pakai -CreateAssets kalau asetnya belum ada di Jejak)"
+      continue
+    }
+    $r | Add-Member -NotePropertyName Asset -NotePropertyValue $num -Force
+    [void]$resolved.Add($r)
   }
-  if (-not $num) {
-    $who = (@($r.Hostname, $r.BiosSerial) | Where-Object { $_ }) -join " / "
-    Add-Log $r.File.Name "dilewati" "" "Aset tidak ditemukan ($who). Isi -AssetNumber saat pm-check (dan pakai -CreateAssets kalau asetnya belum ada di Jejak)"
-    continue
+
+  $sentDir = Join-Path $Folder "terkirim"
+  foreach ($group in ($resolved | Group-Object { $_.Asset.ToUpper() })) {
+    $sorted = @($group.Group | Sort-Object When -Descending)
+    $r = $sorted[0]
+    foreach ($old in ($sorted | Select-Object -Skip 1)) { Add-Log $old.File.Name "dilewati" $old.Asset ("Ada file lebih baru: " + $r.File.Name) }
+
+    $sch = Pick-Schedule $r.Asset
+    if (-not $sch) { Add-Log $r.File.Name "dilewati" $r.Asset "Tidak ada jadwal PM yang belum selesai untuk aset ini"; continue }
+    $label = "jatuh tempo " + $sch.dueDate
+
+    if ($sch.status -ne "in_progress" -and -not $StartPm) {
+      Add-Log $r.File.Name "dilewati" $r.Asset "PM belum dimulai ($label). Mulai di Jejak, atau jalankan lagi dengan -StartPm"
+      continue
+    }
+    if ($DryRun) {
+      $what = if ($sch.status -eq "in_progress") { "akan diunggah" } else { "akan dimulai lalu diunggah" }
+      Add-Log $r.File.Name "simulasi" $r.Asset "Cocok dengan PM $label, $what"
+      continue
+    }
+    try {
+      if ($sch.status -ne "in_progress") { [void](Invoke-Api "POST" ("/pm/schedules/" + $sch.id + "/start")) }
+      $form = New-Object System.Net.Http.MultipartFormDataContent
+      $bytes = New-Object System.Net.Http.ByteArrayContent (, [IO.File]::ReadAllBytes($r.File.FullName))
+      $bytes.Headers.ContentType = [System.Net.Http.Headers.MediaTypeHeaderValue]::Parse("application/json")
+      $form.Add($bytes, "file", $r.File.Name)
+      $out = Invoke-Api "POST" ("/pm/schedules/" + $sch.id + "/report") -Content $form
+      Add-Log $r.File.Name "terkirim" $r.Asset ("PM $label, $($out.mapped)/$($out.total) item terisi, dicocokkan lewat $($out.matchedBy)")
+      if (-not $KeepFiles) {
+        if (-not (Test-Path -LiteralPath $sentDir)) { [void](New-Item -ItemType Directory -Path $sentDir) }
+        # File lama aset yang sama ikut dipindah, supaya tidak terunggah menimpa yang baru saat dijalankan lagi.
+        foreach ($f in @($r.File) + @($sorted | Select-Object -Skip 1 | ForEach-Object { $_.File })) {
+          Move-Item -LiteralPath $f.FullName -Destination $sentDir -Force
+        }
+      }
+    } catch {
+      Add-Log $r.File.Name "gagal" $r.Asset "$_"
+    }
   }
-  $r | Add-Member -NotePropertyName Asset -NotePropertyValue $num
-  [void]$resolved.Add($r)
+
 }
 
-$sentDir = Join-Path $Folder "terkirim"
-foreach ($group in ($resolved | Group-Object { $_.Asset.ToUpper() })) {
-  $sorted = @($group.Group | Sort-Object When -Descending)
-  $r = $sorted[0]
-  foreach ($old in ($sorted | Select-Object -Skip 1)) { Add-Log $old.File.Name "dilewati" $old.Asset ("Ada file lebih baru: " + $r.File.Name) }
-
-  $sch = Pick-Schedule $r.Asset
-  if (-not $sch) { Add-Log $r.File.Name "dilewati" $r.Asset "Tidak ada jadwal PM yang belum selesai untuk aset ini"; continue }
-  $label = "jatuh tempo " + $sch.dueDate
-
-  if ($sch.status -ne "in_progress" -and -not $StartPm) {
-    Add-Log $r.File.Name "dilewati" $r.Asset "PM belum dimulai ($label). Mulai di Jejak, atau jalankan lagi dengan -StartPm"
-    continue
+if ($Ask -and -not $DryRun) {
+  $base = $log.Count
+  $DryRun = $true
+  Write-Host ""
+  Write-Host "Rencana (belum ada yang diubah):" -ForegroundColor Cyan
+  Invoke-Run
+  $planned = @($log | Select-Object -Skip $base | Where-Object { $_.Status -eq "simulasi" }).Count
+  while ($log.Count -gt $base) { $log.RemoveAt($log.Count - 1) }
+  $DryRun = $false
+  Write-Host ""
+  if ($planned -eq 0) { Write-Host "Tidak ada yang perlu diunggah atau dibuat." -ForegroundColor Yellow }
+  else {
+    $ans = Read-Host "Lanjutkan $planned file di atas? (Y/N)"
+    if ($ans -notmatch "^[Yy]") { Write-Host "Dibatalkan, tidak ada yang diubah." -ForegroundColor Yellow; exit 0 }
+    Write-Host ""
+    Invoke-Run
   }
-  if ($DryRun) {
-    $what = if ($sch.status -eq "in_progress") { "akan diunggah" } else { "akan dimulai lalu diunggah" }
-    Add-Log $r.File.Name "simulasi" $r.Asset "Cocok dengan PM $label, $what"
-    continue
-  }
-  try {
-    if ($sch.status -ne "in_progress") { [void](Invoke-Api "POST" ("/pm/schedules/" + $sch.id + "/start")) }
-    $form = New-Object System.Net.Http.MultipartFormDataContent
-    $bytes = New-Object System.Net.Http.ByteArrayContent (, [IO.File]::ReadAllBytes($r.File.FullName))
-    $bytes.Headers.ContentType = [System.Net.Http.Headers.MediaTypeHeaderValue]::Parse("application/json")
-    $form.Add($bytes, "file", $r.File.Name)
-    $out = Invoke-Api "POST" ("/pm/schedules/" + $sch.id + "/report") -Content $form
-    Add-Log $r.File.Name "terkirim" $r.Asset ("PM $label, $($out.mapped)/$($out.total) item terisi, dicocokkan lewat $($out.matchedBy)")
-    if (-not $KeepFiles) {
-      if (-not (Test-Path -LiteralPath $sentDir)) { [void](New-Item -ItemType Directory -Path $sentDir) }
-      # File lama aset yang sama ikut dipindah, supaya tidak terunggah menimpa yang baru saat dijalankan lagi.
-      foreach ($f in @($r.File) + @($sorted | Select-Object -Skip 1 | ForEach-Object { $_.File })) {
-        Move-Item -LiteralPath $f.FullName -Destination $sentDir -Force
-      }
-    }
-  } catch {
-    Add-Log $r.File.Name "gagal" $r.Asset "$_"
-  }
+} else {
+  Invoke-Run
 }
 
 # ---------------------------------------------------------------- ringkasan
