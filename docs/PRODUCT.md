@@ -46,7 +46,7 @@ Admin bisa membuat role baru di menu **Role akses**. Akses juga dibatasi per uni
 | **Template checklist** | Daftar pemeriksaan PM, bisa umum atau per kelompok aset (laptop, PC, dst.). |
 | **Panduan (KB)** | Petunjuk langkah demi langkah per item checklist, tampil di samping saat teknisi mengerjakan PM. |
 | **Audit fisik** | Stock opname: mencocokkan data sistem dengan perangkat yang benar-benar ada. |
-| **Alat PM** | Skrip `pm-check.ps1` yang memeriksa laptop Windows dan menghasilkan `report.json`. |
+| **Alat PM** | Skrip `jejak-pm.ps1` yang memeriksa laptop Windows dan menghasilkan `report-<komputer>-<waktu>.json`, sekaligus mengunggahnya (lewat `Jejak-PM.bat`). |
 
 ## 4. Alur kerja utama
 
@@ -116,14 +116,14 @@ checklist hanya boleh punya satu panduan terbit.
 Form tambah/ubah (user, unit, panduan, kampanye, jadwal, template, unggah scan) dibuka di **halaman sendiri**, bukan
 panel samping. Tombol di tabel mengarah ke halaman tersebut.
 
-## 6. Alat PM (`tools/pm-check/pm-check.ps1`)
+## 6. Alat PM (`tools/pm-check/jejak-pm.ps1`)
 
 Skrip PowerShell yang **hanya membaca** informasi laptop Windows dan menulis satu file `report-<NAMAKOMPUTER>-<yyyyMMdd-HHmmss>.json`
 (waktu WIB/UTC+7, mis. `report-LAPTOP-IT01-20261221-151230.json`). Tidak mengubah
 pengaturan, tidak memasang apa pun, tidak memakai jaringan.
 
 **Cara pakai**
-1. Di laptop yang dicek: `powershell -ExecutionPolicy RemoteSigned -File .\pm-check.ps1 -AssetNumber ACM-IT8024-NBK002`
+1. Di laptop yang dicek: `Jejak-PM.bat` → menu 1 (atau `powershell -ExecutionPolicy Bypass -File .\jejak-pm.ps1 -Mode Check -AssetNumber ACM-IT8024-NBK002`)
 2. Opsional: `-RequiredApps "Google Chrome","Microsoft Office"` untuk mengecek aplikasi standar.
 3. Jalankan **sebagai administrator** supaya BitLocker dan sebagian data baterai terbaca.
 4. Di Jejak: **Maintenance → buka PM aset → kartu "Pengecekan otomatis" → unggah file `report-….json` tadi.**
@@ -136,14 +136,12 @@ diberikan), 13 antivirus, 16 firewall (termasuk firewall antivirus pihak ketiga 
 Yang tidak bisa dibaca skrip ditandai **cek manual**, tidak pernah diisi "baik" secara asal. Item fisik (kebersihan,
 kondisi casing, kabel, dsb.) tetap diperiksa teknisi.
 
-**Paket 1 folder (`tools/pm-check/`)**: salin foldernya ke flashdisk. `Cek-Laptop.bat` menjalankan `pm-check.ps1` sebagai
-admin dan menyimpan hasil ke subfolder `hasil`; `Upload-ke-Jejak.bat` menjalankan `pm-upload.ps1 -StartPm -Ask -CreateAssets`
-(unit aset baru diatur di baris atas file .bat). Petunjuk singkat ada di `BACA-SAYA.txt`.
+**Paket 1 folder (`tools/pm-check/`)**: salin foldernya ke flashdisk. Isinya hanya `Jejak-PM.bat` (menu: 1 cek laptop, minta admin sendiri;
+2 upload dengan rencana + Y/N, buat aset baru, mulai PM) dan `jejak-pm.ps1`. Unit aset baru diatur di baris atas file .bat. Petunjuk singkat ada di `BACA-SAYA.txt`.
 
-**Unggah banyak hasil sekaligus (`tools/pm-check/pm-upload.ps1`)**
+**Unggah banyak hasil sekaligus (`tools/pm-check/jejak-pm.ps1` (menu 2))**
 Kumpulkan file hasil dari banyak laptop di satu folder, lalu dari laptop yang ada internetnya:
-`powershell -ExecutionPolicy RemoteSigned -File .\pm-upload.ps1 -Folder D:\hasil-pm -User admin -DryRun` untuk simulasi,
-lalu ulangi tanpa `-DryRun`. Skrip mencocokkan tiap file ke aset (nomor aset, lalu hostname, lalu serial BIOS) dan ke
+`Jejak-PM.bat` → menu 2 (rencana ditampilkan dulu, lalu konfirmasi Y/N). Skrip mencocokkan tiap file ke aset (nomor aset, lalu hostname, lalu serial BIOS) dan ke
 jadwal PM aset itu yang belum selesai, lalu mengunggahnya. PM yang belum dimulai dilewati, kecuali pakai `-StartPm`.
 Kalau satu aset punya beberapa file, hanya yang terbaru yang diunggah. File yang berhasil dipindah ke subfolder
 `terkirim`, dan semua hasil dicatat di `upload-log-<waktu>.csv`. Akun butuh akses ubah PM.

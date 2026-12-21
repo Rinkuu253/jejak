@@ -1,39 +1,39 @@
-JEJAK - ALAT PM (1 folder)
+JEJAK PM (1 folder)
 Created with SatuInti
 
 Isi folder:
-  Cek-Laptop.bat       Jalankan di laptop yang mau dicek. Minta izin admin, tanya nomor aset,
-                       lalu simpan hasil ke folder "hasil" (report-<NAMAKOMPUTER>-<waktu WIB>.json).
-                       Hanya membaca, tidak mengubah apa pun, tidak pakai internet.
-  Upload-ke-Jejak.bat  Jalankan di laptop yang ada internet. Login ke Jejak, tampilkan rencana,
-                       tanya Y/N, lalu unggah semua file di folder "hasil".
-  pm-check.ps1         Skrip pengecekan (dipanggil Cek-Laptop.bat).
-  pm-upload.ps1        Skrip unggah (dipanggil Upload-ke-Jejak.bat).
+  Jejak-PM.bat   Klik dua kali. Menu: 1 = cek laptop ini, 2 = upload hasil ke Jejak.
+                 Pengaturan (alamat Jejak, unit untuk aset baru) ada di baris atas file ini.
+  jejak-pm.ps1   Skripnya (dipanggil Jejak-PM.bat).
+  hasil\         Tempat file hasil cek (report-<NAMAKOMPUTER>-<waktu WIB>.json).
 
-Opsional:
-  licenses.csv         Taruh di folder ini (kolom BU,Version,PIDKEY) supaya lisensi Office dicocokkan
-                       ke BU. Hanya 5 karakter terakhir kunci yang dipakai; kunci lengkap tidak masuk
-                       laporan. Jangan dibagikan atau dimasukkan ke repo.
-
-Data yang dikumpulkan Cek-Laptop: model, serial BIOS, CPU, RAM, OS, disk, TPM, domain/Entra ID,
-BitLocker (status, ID, dan RECOVERY KEY), lisensi Windows/Office (5 karakter
-terakhir), Office terpasang, kartu jaringan (MAC asli, IP), kesehatan baterai, plus checklist PM.
-Karena berisi recovery key, simpan folder "hasil" dengan aman dan hapus dari flashdisk setelah diunggah.
+Supaya tidak muncul peringatan "Unknown Publisher":
+  Sebelum ekstrak zip: klik kanan zip > Properties > centang Unblock > OK, lalu ekstrak.
+  Kalau sudah terlanjur diekstrak, peringatan hanya muncul sekali: Jejak-PM.bat langsung
+  menghapus tanda "diunduh dari internet" di folder ini.
 
 Cara pakai:
   1. Salin folder ini ke flashdisk.
-  2. Di tiap laptop: klik dua kali Cek-Laptop.bat, isi nomor aset (kalau tahu).
-  3. Di laptop yang ada internet: klik dua kali Upload-ke-Jejak.bat, isi username dan password.
-     Periksa rencananya, lalu ketik Y.
+  2. Di tiap laptop: Jejak-PM.bat > 1. Setujui izin administrator, isi nomor aset (kalau tahu).
+  3. Di laptop yang ada internet: Jejak-PM.bat > 2. Isi username dan password Jejak,
+     periksa rencananya, lalu ketik Y.
+
+Data yang dikumpulkan: checklist PM, model, serial BIOS, CPU, RAM, OS, disk, TPM, domain/Entra ID,
+BitLocker (status, ID, dan RECOVERY KEY), lisensi Windows/Office (5 karakter terakhir), Office
+terpasang, kartu jaringan (MAC asli, IP), kesehatan baterai.
+Karena berisi recovery key, simpan folder "hasil" dengan aman dan hapus dari flashdisk setelah diunggah.
+
+Opsional: licenses.csv (kolom BU,Version,PIDKEY) di folder ini supaya lisensi Office dicocokkan ke BU.
+Hanya 5 karakter terakhir kunci yang dipakai. Jangan dibagikan atau dimasukkan ke repo.
 
 Yang dilakukan saat upload:
   - Tiap file dicocokkan ke aset lewat nomor aset, lalu hostname, lalu serial BIOS.
-  - Laptop yang belum ada di Jejak dibuatkan asetnya di unit UNIT_ASET_BARU (atur di baris atas
-    Upload-ke-Jejak.bat), asal file-nya punya nomor aset. Kosongkan UNIT_ASET_BARU kalau tidak mau.
+  - Laptop yang belum ada di Jejak dibuatkan asetnya di unit JEJAK_UNIT (atur di Jejak-PM.bat),
+    asal file-nya punya nomor aset. Kosongkan JEJAK_UNIT kalau tidak mau.
   - Kalau aset punya jadwal PM yang belum selesai, PM-nya dimulai lalu hasil diunggah.
     Centang manual teknisi tidak ditimpa.
   - Satu laptop dengan beberapa file: hanya yang terbaru yang diunggah.
   - File yang berhasil dipindah ke hasil\terkirim. Catatan lengkap di hasil\upload-log-<waktu>.csv.
-  - Aset baru belum punya jadwal PM: buat jadwalnya di Jejak, lalu jalankan Upload-ke-Jejak.bat lagi.
+  - Aset baru belum punya jadwal PM: buat jadwalnya di Jejak, lalu upload lagi.
 
 Akun Jejak yang dipakai butuh akses: Aset lihat, Aset tambah (untuk aset baru), PM ubah.
