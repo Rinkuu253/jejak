@@ -22,3 +22,13 @@ lerna-debug.log*
 # temp directory
 .temp
 .tmp
+
+# Project
+node_modules
+.next
+.env
+.env.local
+*.log
+.DS_Store
+*.tsbuildinfo
+.claude/settings.local.json
