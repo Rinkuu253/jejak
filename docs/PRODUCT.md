@@ -118,14 +118,15 @@ panel samping. Tombol di tabel mengarah ke halaman tersebut.
 
 ## 6. Alat PM (`tools/pm-check/pm-check.ps1`)
 
-Skrip PowerShell yang **hanya membaca** informasi laptop Windows dan menulis satu file `report.json`. Tidak mengubah
+Skrip PowerShell yang **hanya membaca** informasi laptop Windows dan menulis satu file `report-<NAMAKOMPUTER>-<yyyyMMdd-HHmmss>.json`
+(waktu WIB/UTC+7, mis. `report-LAPTOP-IT01-20261221-151230.json`). Tidak mengubah
 pengaturan, tidak memasang apa pun, tidak memakai jaringan.
 
 **Cara pakai**
 1. Di laptop yang dicek: `powershell -ExecutionPolicy RemoteSigned -File .\pm-check.ps1 -AssetNumber ACM-IT8024-NBK002`
 2. Opsional: `-RequiredApps "Google Chrome","Microsoft Office"` untuk mengecek aplikasi standar.
 3. Jalankan **sebagai administrator** supaya BitLocker dan sebagian data baterai terbaca.
-4. Di Jejak: **Maintenance → buka PM aset → kartu "Pengecekan otomatis" → unggah `report.json`.**
+4. Di Jejak: **Maintenance → buka PM aset → kartu "Pengecekan otomatis" → unggah file `report-….json` tadi.**
 
 **Item yang terisi otomatis** (nomor = kolom "Nomor item di hasil alat" pada template checklist):
 3 akses admin, 6 kesehatan disk, 7 RAM dan disk, 8 baterai, 11 update Windows, 12 aplikasi standar (kalau daftar

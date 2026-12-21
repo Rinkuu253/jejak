@@ -279,7 +279,7 @@ Editor template checklist memang tidak punya papan desain; tampilannya hanya dis
 
 ### 6.7 Alat PM (`tools/pm-check/pm-check.ps1`)
 
-- Skrip PowerShell baca-saja untuk laptop Windows; menulis `report.json` yang diterima `parseDeviceReport`
+- Skrip PowerShell baca-saja untuk laptop Windows; menulis `report-<COMPUTERNAME>-<yyyyMMdd-HHmmss WIB>.json` (default; `-OutFile` untuk nama lain) yang diterima `parseDeviceReport`
   (`domain/maintenance.ts`). Item terisi: 3, 6, 7, 8, 11, 12 (hanya dengan `-RequiredApps`), 13, 16, 17, 18, 19, 22.
   Yang gagal dibaca ditandai `check`, bukan `ok`.
 - Kartu "Pengecekan otomatis" di `MaintenanceDetailScreen.tsx` memakai hasil ini.
