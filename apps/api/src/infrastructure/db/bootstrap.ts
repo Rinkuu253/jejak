@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, createHmac, pbkdf2Sync, randomBytes } from "node:crypto";
 import { count, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
@@ -33,6 +33,16 @@ export async function bootstrap() {
   }
 }
 
+/** SCRAM-SHA-256 verifier (RFC 5802/7677, Postgres format) with a salt derived from the password, so it is stable. */
+function scramVerifier(password: string, iterations = 4096) {
+  const salt = createHmac("sha256", password).update("jejak:scram-salt").digest().subarray(0, 16);
+  const salted = pbkdf2Sync(password.normalize("NFKC"), salt, iterations, 32, "sha256");
+  const hmac = (key: Buffer, text: string) => createHmac("sha256", key).update(text).digest();
+  const storedKey = createHash("sha256").update(hmac(salted, "Client Key")).digest();
+  const serverKey = hmac(salted, "Server Key");
+  return `SCRAM-SHA-256$${iterations}:${salt.toString("base64")}$${storedKey.toString("base64")}:${serverKey.toString("base64")}`;
+}
+
 async function ensureAppRole(owner: postgres.Sql) {
   const role = env.appDbUser; // validated as a plain identifier in config
   const [{ db }] = await owner<{ db: string }[]>`select current_database() as db`;
@@ -42,10 +52,13 @@ async function ensureAppRole(owner: postgres.Sql) {
   try {
     // Postgres 16+ lets only a superuser touch SUPERUSER/BYPASSRLS on ALTER, even to turn them off, so an existing role
     // just gets its login and password refreshed; the attribute check above and below keeps it unprivileged.
+    // The password is sent as a fixed SCRAM verifier, so re-running this leaves it byte-identical: a pooler that caches
+    // it (Supabase Supavisor) would otherwise refuse the app login for a while after every deploy.
+    const password = literal(scramVerifier(env.appDbPassword));
     await owner.unsafe(
       exists
-        ? `ALTER ROLE ${role} LOGIN PASSWORD ${literal(env.appDbPassword)}`
-        : `CREATE ROLE ${role} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD ${literal(env.appDbPassword)}`,
+        ? `ALTER ROLE ${role} LOGIN PASSWORD ${password}`
+        : `CREATE ROLE ${role} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD ${password}`,
     );
   } catch (e) {
     throw new Error(
