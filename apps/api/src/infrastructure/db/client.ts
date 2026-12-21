@@ -4,15 +4,27 @@ import postgres from "postgres";
 import { env } from "../../config/env";
 import * as schema from "./schema";
 
-/** Same server and database as DATABASE_URL, but logged in as the RLS-bound app role. */
+/**
+ * Same server and database as DATABASE_URL, but logged in as the RLS-bound app role.
+ * A pooler login such as Supabase's `user.projectref` keeps its `.projectref` tenant suffix.
+ */
 export const appDatabaseUrl = (() => {
   const u = new URL(env.databaseUrl);
-  u.username = env.appDbUser;
-  u.password = env.appDbPassword;
+  const tenant = u.hostname.endsWith(".pooler.supabase.com") ? (decodeURIComponent(u.username).match(/\.[^.]+$/)?.[0] ?? "") : "";
+  u.username = encodeURIComponent(env.appDbUser + tenant);
+  u.password = encodeURIComponent(env.appDbPassword);
   return u.toString();
 })();
 
-const client = postgres(appDatabaseUrl, { max: 10, onnotice: () => {} });
+const client = postgres(appDatabaseUrl, {
+  max: env.db.poolMax,
+  // A transaction pooler (e.g. Supabase port 6543) does not support prepared statements.
+  prepare: env.db.prepare,
+  // Serverless: close idle connections (seconds) so they don't pile up at the pooler. 0 = never.
+  idle_timeout: env.db.idleTimeout || undefined,
+  connect_timeout: env.db.connectTimeout,
+  onnotice: () => {},
+});
 export const db = drizzle(client, { schema });
 export type Db = typeof db;
 export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];

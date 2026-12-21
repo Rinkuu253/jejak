@@ -21,8 +21,11 @@ export async function bootstrap() {
   const owner = postgres(env.databaseUrl, { max: 1, onnotice: () => {} });
   const odb = drizzle(owner, { schema: s });
   try {
+    // Two deployments building at once must not migrate the same database side by side.
+    await owner`select pg_advisory_lock(hashtext('jejak:bootstrap'))`;
     await migrate(odb, { migrationsFolder: "./drizzle" });
     await ensureAppRole(owner);
+    await closeSupabaseDataApi(owner);
     await upsertReferenceData(odb);
     await seedFirstRun(odb);
   } finally {
@@ -53,6 +56,24 @@ async function ensureAppRole(owner: postgres.Sql) {
     -- History is append-only: the app may only flip asset_events.doc_status.
     REVOKE UPDATE, DELETE, TRUNCATE ON asset_events, kb_versions FROM ${role};
     GRANT UPDATE (doc_status) ON asset_events TO ${role};
+  `);
+}
+
+/**
+ * On Supabase, the anon and authenticated roles back the public Data API (PostgREST). Jejak never uses it, so they
+ * get nothing in this schema: functions are executable by PUBLIC by default, which would let anyone with the
+ * project's anon key call them (e.g. next_doc_number). Elsewhere these roles don't exist and this does nothing.
+ */
+async function closeSupabaseDataApi(owner: postgres.Sql) {
+  const roles = (await owner<{ rolname: string }[]>`select rolname from pg_roles where rolname in ('anon', 'authenticated')`).map((r) => r.rolname);
+  if (roles.length === 0) return;
+  const list = roles.join(", ");
+  await owner.unsafe(`
+    REVOKE ALL ON ALL TABLES IN SCHEMA public FROM ${list};
+    REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM ${list};
+    REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC, ${list};
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+    GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO ${env.appDbUser};
   `);
 }
 
