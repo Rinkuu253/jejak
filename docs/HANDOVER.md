@@ -283,7 +283,7 @@ Editor template checklist memang tidak punya papan desain; tampilannya hanya dis
   (`domain/maintenance.ts`). Item terisi: 3, 6, 7, 8, 11, 12 (hanya dengan `-RequiredApps`), 13, 16, 17, 18, 19, 22.
   Yang gagal dibaca ditandai `check`, bukan `ok`.
 - `device` di laporan (teks datar, maks 200 karakter per nilai) juga memuat isi referensi sysinfo Mat: domain/Entra ID, TPM,
-  BitLocker per drive (status + ID recovery key; recovery key sendiri sengaja tidak disimpan), lisensi Windows/Office
+  BitLocker per drive (status, ID, dan recovery key di `bitlocker_N_recovery_key`; keputusan Mat 21 Des 2026, jadi `device_info`/payload berisi rahasia), lisensi Windows/Office
   (5 karakter terakhir, dicocokkan ke `licenses.csv` opsional yang di-.gitignore), Office C2R, NIC fisik (MAC asli, mode, IP),
   baterai dari `powercfg /batteryreport` (health, cycle). Kueri lisensi dan baterai jalan paralel (runspace).
 - Kartu "Pengecekan otomatis" di `MaintenanceDetailScreen.tsx` memakai hasil ini.

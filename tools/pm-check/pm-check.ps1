@@ -14,7 +14,7 @@
   Pakai -OutFile kalau mau nama atau folder lain.
 
   Selain checklist, file juga berisi data perangkat: model, serial BIOS, CPU, RAM, OS, disk, TPM,
-  domain/Entra ID, BitLocker (status dan ID recovery key, TANPA kunci pemulihannya), lisensi
+  domain/Entra ID, BitLocker (status, ID dan recovery key), lisensi
   Windows/Office (hanya 5 karakter terakhir kunci), Office terpasang, kartu jaringan (MAC asli, IP),
   dan kesehatan baterai (powercfg /batteryreport).
 
@@ -143,7 +143,8 @@ try {
   Set-Device "tpm" $(if ($null -ne $t.TpmPresent) { "Present=$($t.TpmPresent), Ready=$($t.TpmReady)" } else { "Unavailable" })
 } catch { Set-Device "tpm" "Unavailable (perlu administrator)" }
 
-# Semua drive terenkripsi. Kunci pemulihan TIDAK disimpan di file ini; hanya ID-nya, untuk dicari di AD/Entra.
+# Semua drive terenkripsi, termasuk recovery key-nya (keputusan Mat): file laporan dan data perangkat di Jejak
+# jadi berisi kunci pemulihan laptop, simpan dan bagikan dengan hati-hati.
 if ($isAdmin) {
   try {
     $enc = @(Get-BitLockerVolume -ErrorAction Stop | Where-Object { $_.VolumeStatus -ne "FullyDecrypted" -or $_.ProtectionStatus -eq "On" })
@@ -151,9 +152,14 @@ if ($isAdmin) {
     $i = 0
     foreach ($bv in $enc) {
       $i++
-      $ids = @($bv.KeyProtector | Where-Object { $_.KeyProtectorType -eq "RecoveryPassword" } | ForEach-Object { $_.KeyProtectorId })
-      $rk = if ($ids.Count -gt 0) { "ID recovery key " + ($ids -join ", ") } else { "tanpa recovery key" }
+      $rks = @($bv.KeyProtector | Where-Object { $_.KeyProtectorType -eq "RecoveryPassword" })
+      $rk = if ($rks.Count -gt 0) { "ID recovery key " + (($rks | ForEach-Object { $_.KeyProtectorId }) -join ", ") } else { "tanpa recovery key" }
       Set-Device ("bitlocker_" + $i) ("{0} {1} (Protection: {2}), {3}" -f $bv.MountPoint, $bv.VolumeStatus, $bv.ProtectionStatus, $rk)
+      $k = 0
+      foreach ($r in $rks) {
+        $k++
+        Set-Device ("bitlocker_" + $i + "_recovery_key" + $(if ($k -gt 1) { "_$k" } else { "" })) $r.RecoveryPassword
+      }
     }
   } catch {}
 }
