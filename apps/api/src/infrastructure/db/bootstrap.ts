@@ -36,16 +36,25 @@ export async function bootstrap() {
 async function ensureAppRole(owner: postgres.Sql) {
   const role = env.appDbUser; // validated as a plain identifier in config
   const [{ db }] = await owner<{ db: string }[]>`select current_database() as db`;
-  const exists = (await owner`select 1 from pg_roles where rolname = ${role}`).length > 0;
+  const [found] = await owner<{ elevated: boolean }[]>`
+    select rolsuper or rolbypassrls or rolcreaterole or rolcreatedb as elevated from pg_roles where rolname = ${role}`;
+  const exists = !!found;
   try {
+    // Postgres 16+ lets only a superuser touch SUPERUSER/BYPASSRLS on ALTER, even to turn them off, so an existing role
+    // just gets its login and password refreshed; the attribute check above and below keeps it unprivileged.
     await owner.unsafe(
-      `${exists ? "ALTER" : "CREATE"} ROLE ${role} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD ${literal(env.appDbPassword)}`,
+      exists
+        ? `ALTER ROLE ${role} LOGIN PASSWORD ${literal(env.appDbPassword)}`
+        : `CREATE ROLE ${role} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD ${literal(env.appDbPassword)}`,
     );
   } catch (e) {
     throw new Error(
       `Could not ${exists ? "update" : "create"} the database role "${role}". The DATABASE_URL login needs CREATEROLE ` +
         `(or create the role yourself: CREATE ROLE ${role} LOGIN NOBYPASSRLS PASSWORD '...'). Cause: ${(e as Error).message}`,
     );
+  }
+  if (found?.elevated) {
+    throw new Error(`The database role "${role}" has SUPERUSER, BYPASSRLS, CREATEROLE or CREATEDB; row level security needs it plain. Remove those first.`);
   }
   await owner.unsafe(`
     GRANT CONNECT ON DATABASE "${db.replace(/"/g, '""')}" TO ${role};
