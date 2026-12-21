@@ -135,6 +135,14 @@ diberikan), 13 antivirus, 16 firewall (termasuk firewall antivirus pihak ketiga 
 Yang tidak bisa dibaca skrip ditandai **cek manual**, tidak pernah diisi "baik" secara asal. Item fisik (kebersihan,
 kondisi casing, kabel, dsb.) tetap diperiksa teknisi.
 
+**Unggah banyak hasil sekaligus (`tools/pm-check/pm-upload.ps1`)**
+Kumpulkan file hasil dari banyak laptop di satu folder, lalu dari laptop yang ada internetnya:
+`powershell -ExecutionPolicy RemoteSigned -File .\pm-upload.ps1 -Folder D:\hasil-pm -User admin -DryRun` untuk simulasi,
+lalu ulangi tanpa `-DryRun`. Skrip mencocokkan tiap file ke aset (nomor aset, lalu hostname, lalu serial BIOS) dan ke
+jadwal PM aset itu yang belum selesai, lalu mengunggahnya. PM yang belum dimulai dilewati, kecuali pakai `-StartPm`.
+Kalau satu aset punya beberapa file, hanya yang terbaru yang diunggah. File yang berhasil dipindah ke subfolder
+`terkirim`, dan semua hasil dicatat di `upload-log-<waktu>.csv`. Akun butuh akses ubah PM.
+
 **Batasan jujur**
 - Hanya Windows. Belum ada versi macOS/Linux.
 - Belum diuji pada laptop dengan Kaspersky atau tanpa hak admin.
