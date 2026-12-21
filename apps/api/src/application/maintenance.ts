@@ -116,15 +116,24 @@ export function planSchedule(d: Deps, s: Session, id: string, i: PlanRequest) {
     if (via && !AGREED_VIA.includes(via as (typeof AGREED_VIA)[number])) throw new DomainError("Pilihan \"Lewat\" tidak dikenal");
     const newAt = new Date(`${i.date}T${i.time}:00+07:00`);
 
+    const agreedWith = text(i.agreedWith);
+    let moved = false;
     if (!sch.plannedAt || sch.plannedAt.getTime() !== newAt.getTime()) {
       // The first agreed date isn't a "change", so it is logged as IT's and not counted toward the limit.
       const requestedBy = sch.plannedAt ? i.requestedBy ?? "user" : "it";
       if (!REVISION_REQUESTERS.includes(requestedBy as (typeof REVISION_REQUESTERS)[number])) throw new DomainError("Pilih siapa yang minta ganti jadwal");
+      if (sch.status === "overdue" && !text(i.reason)) throw new DomainError("Jadwal ini sudah lewat batas waktu; alasannya wajib diisi");
       const reason = text(i.reason) ?? (sch.plannedAt ? null : "Jadwal disepakati");
-      if (sch.plannedAt && requestedBy !== "it" && sch.revisionCount + 1 >= sch.maxRevisions && !reason) {
-        throw new DomainError("Ini ganti jadwal terakhir yang diizinkan; alasannya wajib diisi");
+      const counted = requestedBy === "user" || requestedBy === "no_show";
+      if (sch.plannedAt && !reason) {
+        if (requestedBy === "it" || requestedBy === "escalation") throw new DomainError("Tulis alasan ganti jadwal dari tim IT / eskalasi");
+        if (counted && sch.revisionCount + 1 >= sch.maxRevisions) throw new DomainError("Ini ganti jadwal terakhir yang diizinkan; alasannya wajib diisi");
       }
+      // Escalation: the final date is set by IT with the approver (e.g. the manager) on record.
+      if (requestedBy === "escalation" && !agreedWith) throw new DomainError("Eskalasi: isi \"Disepakati dengan\" dengan nama yang menyetujui (mis. manager)");
+      // Rules (limit, window, overdue, escalation lock) are enforced in pm_reschedule().
       await r.pm.reschedule(id, newAt, requestedBy, reason, s.userId);
+      moved = true;
     }
 
     let technicianId = sch.technicianId;
@@ -132,13 +141,12 @@ export function planSchedule(d: Deps, s: Session, id: string, i: PlanRequest) {
       technicianId = text(i.technicianId);
       if (technicianId && !(await r.users.person(technicianId))) throw new DomainError("Teknisi tidak ditemukan");
     }
-    const agreedWith = text(i.agreedWith);
     await r.pm.update(id, {
       agreedWith,
       agreedVia: via,
-      agreedAt: agreedWith ? new Date() : null,
+      agreedAt: agreedWith ? (agreedWith === sch.agreedWith && !moved ? sch.agreedAt ?? new Date() : new Date()) : null,
       technicianId,
-      status: agreedWith ? "agreed" : sch.status === "overdue" ? "overdue" : "planned",
+      status: agreedWith ? "agreed" : sch.status === "overdue" && !moved ? "overdue" : "planned",
     });
   });
 }
@@ -284,7 +292,8 @@ export function finishSchedule(d: Deps, s: Session, id: string, overallCondition
     if (unchecked.length) throw new DomainError(`${unchecked.length} item belum dicek: ${unchecked.slice(0, 3).map((i) => i.label).join(", ")}${unchecked.length > 3 ? ", …" : ""}`);
 
     const finished = new Date();
-    const next = nextDueDate(finished, sch.intervalMonths);
+    // Next PM follows the plan (due date + interval), so the yearly campaign doesn't drift with each late finish.
+    const next = nextDueDate(String(sch.dueDate), sch.intervalMonths);
     await r.pm.update(id, { status: "done", finishedAt: finished, overallCondition: overallCondition!, nextDueDate: next });
 
     const ok = sch.items.filter((i) => i.result?.result === "ok").length;
@@ -545,7 +554,8 @@ export function deleteTemplateItem(d: Deps, s: Session, templateId: string, item
   return d.uow(s, async (r) => {
     const tpl = await r.pm.template(templateId);
     if (!tpl) throw new NotFoundError("Template checklist tidak ditemukan");
-    await r.pm.deleteItem(itemId);
+    if (!tpl.items.some((i) => i.id === itemId)) throw new NotFoundError("Item pemeriksaan tidak ditemukan");
+    return r.pm.deleteItem(itemId);
   });
 }
 

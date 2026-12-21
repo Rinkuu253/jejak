@@ -72,6 +72,7 @@ export const REQUESTED_BY_LABEL: Record<string, string> = {
   user: "Pemakai / atasannya (dihitung)",
   it: "Tim IT (tidak dihitung)",
   no_show: "Pemakai tidak ada di tempat (dihitung)",
+  escalation: "Eskalasi: tanggal final dari IT (tidak dihitung, dikunci)",
 };
 export const PM_CONDITION_LABEL: Record<string, string> = { good: "Baik", fair: "Cukup, ada catatan", poor: "Buruk, perlu tindakan" };
 export const FOLLOW_UP_LABEL: Record<string, string> = { replace_part: "Usulan ganti part", handled: "Sudah ditangani saat PM", monitor: "Pantau di PM berikutnya" };

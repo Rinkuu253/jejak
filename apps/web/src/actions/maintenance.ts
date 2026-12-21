@@ -215,10 +215,15 @@ export async function deleteTemplateItemAction(_: PmState, f: FormData): Promise
   const templateId = str(f, "templateId")!;
   const itemId = str(f, "itemId")!;
 
-  const res = await apiWrite("DELETE", `/pm/templates/${templateId}/items/${itemId}`);
+  const res = await apiWrite<{ deleted?: boolean; deactivated?: boolean }>("DELETE", `/pm/templates/${templateId}/items/${itemId}`);
   if (!res.ok) return fail(res.error);
   revalidatePath("/maintenance/templates");
-  return { notice: "Item pemeriksaan dihapus.", at: Date.now() };
+  return {
+    notice: res.data?.deactivated
+      ? "Item sudah dipakai di jadwal PM, jadi dinonaktifkan (tidak dihapus). Jadwal dan laporan lama tetap utuh."
+      : "Item pemeriksaan dihapus.",
+    at: Date.now(),
+  };
 }
 
 export async function moveItemOrderAction(_: PmState, f: FormData): Promise<PmState> {

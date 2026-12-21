@@ -89,9 +89,14 @@ export function parseDeviceReport(raw: unknown): DeviceReport {
   };
 }
 
-/** Next PM date after finishing: interval months later. */
-export function nextDueDate(from: Date, intervalMonths: number) {
-  const d = new Date(from);
-  d.setMonth(d.getMonth() + intervalMonths);
-  return d.toISOString().slice(0, 10);
+/**
+ * Next PM date: the schedule's due date (YYYY-MM-DD) plus the interval, not the day it was finished, so a yearly
+ * campaign doesn't drift. Month ends clamp (31 Jan + 1 month = 28/29 Feb).
+ */
+export function nextDueDate(dueDate: string, intervalMonths: number) {
+  const [y, m, d] = dueDate.slice(0, 10).split("-").map(Number);
+  const first = new Date(Date.UTC(y, m - 1 + intervalMonths, 1));
+  const lastDay = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  first.setUTCDate(Math.min(d, lastDay));
+  return first.toISOString().slice(0, 10);
 }

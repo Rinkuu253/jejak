@@ -15,6 +15,20 @@
       "when": 1793961392816,
       "tag": "0001_rls_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797837066959,
+      "tag": "0002_pm_schedule_items",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797837094437,
+      "tag": "0003_pm_rules_and_asset_flow",
+      "breakpoints": true
     }
   ]
 }

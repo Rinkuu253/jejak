@@ -17,6 +17,7 @@ import {
   pmFindings,
   pmResults,
   pmRevisions,
+  pmScheduleItems,
   pmSchedules,
   units,
   users,
@@ -266,7 +267,17 @@ export const pmRepository = (tx: Tx): PmRepository => {
     },
 
     async deleteItem(itemId) {
+      // An item some schedule was held to stays (deactivated), so its locked checklist and results keep their reference.
+      const [{ used }] = await tx
+        .select({ used: sql<number>`count(*)::int` })
+        .from(pmScheduleItems)
+        .where(eq(pmScheduleItems.itemId, itemId));
+      if (used > 0) {
+        await tx.update(pmChecklistItems).set({ isActive: false }).where(eq(pmChecklistItems.id, itemId));
+        return { deleted: false, deactivated: true };
+      }
       await tx.delete(pmChecklistItems).where(eq(pmChecklistItems.id, itemId));
+      return { deleted: true, deactivated: false };
     },
 
     async reorderItems(templateId, itemIds) {
@@ -291,7 +302,14 @@ export const pmRepository = (tx: Tx): PmRepository => {
       await tx
         .update(pmSchedules)
         .set({ status: "overdue", updatedAt: new Date() })
-        .where(and(inArray(pmSchedules.status, ["planned", "agreed"]), sql`${pmSchedules.windowEnd} < (now() at time zone 'Asia/Jakarta')::date`));
+        .where(
+          and(
+            inArray(pmSchedules.status, ["planned", "agreed"]),
+            sql`${pmSchedules.windowEnd} < (now() at time zone 'Asia/Jakarta')::date`,
+            // A late PM moved to a day still ahead stays planned until that day passes.
+            sql`(${pmSchedules.plannedAt} is null or (${pmSchedules.plannedAt} at time zone 'Asia/Jakarta')::date < (now() at time zone 'Asia/Jakarta')::date)`,
+          ),
+        );
     },
 
     async summary(campaignId) {
@@ -382,13 +400,21 @@ export const pmRepository = (tx: Tx): PmRepository => {
         .leftJoin(tech, eq(tech.id, pmSchedules.technicianId))
         .where(eq(pmSchedules.id, id));
       if (!row) return null;
-      const { templateId, ...detail } = row;
+      const { templateId: _templateId, ...detail } = row;
 
+      // The checklist as it was locked for this schedule, not the template as it is today.
       const items = await tx
-        .select()
-        .from(pmChecklistItems)
-        .where(and(eq(pmChecklistItems.templateId, templateId), eq(pmChecklistItems.isActive, true)))
-        .orderBy(asc(pmChecklistItems.sortOrder));
+        .select({
+          id: pmScheduleItems.itemId,
+          sortOrder: pmScheduleItems.sortOrder,
+          itemGroup: pmScheduleItems.itemGroup,
+          label: pmScheduleItems.label,
+          checkType: pmScheduleItems.checkType,
+          autoKey: pmScheduleItems.autoKey,
+        })
+        .from(pmScheduleItems)
+        .where(eq(pmScheduleItems.scheduleId, id))
+        .orderBy(asc(pmScheduleItems.sortOrder), asc(pmScheduleItems.label));
       const itemIds = items.map((i) => i.id);
       const [results, guides, votes, findings, photos, revisions, [report]] = await Promise.all([
         tx.select().from(pmResults).where(eq(pmResults.scheduleId, id)),
@@ -404,7 +430,7 @@ export const pmRepository = (tx: Tx): PmRepository => {
           .select({
             id: pmFindings.id,
             itemId: pmFindings.itemId,
-            itemLabel: pmChecklistItems.label,
+            itemLabel: sql<string | null>`coalesce(${pmScheduleItems.label}, ${pmChecklistItems.label})`,
             description: pmFindings.description,
             actionTaken: pmFindings.actionTaken,
             partReplaced: pmFindings.partReplaced,
@@ -415,6 +441,7 @@ export const pmRepository = (tx: Tx): PmRepository => {
           })
           .from(pmFindings)
           .leftJoin(pmChecklistItems, eq(pmChecklistItems.id, pmFindings.itemId))
+          .leftJoin(pmScheduleItems, and(eq(pmScheduleItems.scheduleId, pmFindings.scheduleId), eq(pmScheduleItems.itemId, pmFindings.itemId)))
           .leftJoin(author, eq(author.id, pmFindings.createdBy))
           .where(eq(pmFindings.scheduleId, id))
           .orderBy(asc(pmFindings.createdAt)),
