@@ -206,8 +206,7 @@ export const pmRoutes = new Elysia({ prefix: "/pm" })
   .delete(
     "/templates/:id/items/:itemId",
     async ({ session, params }) => {
-      await pm.deleteTemplateItem(deps, me(session), params.id, params.itemId);
-      return { ok: true };
+      return { ok: true, ...(await pm.deleteTemplateItem(deps, me(session), params.id, params.itemId)) };
     },
     {
       beforeHandle: requires("pm.update"),

@@ -16,6 +16,13 @@ export function PlanForm({ schedule: s, technicians, backHref }: { schedule: Sch
   const [state, onSubmit, pending] = useFormAction<PmState>(planAction, {});
   const atLimit = s.revisionCount >= s.maxRevisions;
   const lastAllowed = s.revisionCount + 1 >= s.maxRevisions;
+  const escalated = s.revisions.some((r) => r.requestedBy === "escalation");
+  const late = s.status === "overdue";
+  // Late PMs may move to any working day from today on (the window stays, so it still counts as late).
+  const today = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
+  const allowed = (v: string) =>
+    v === "it" ? true : v === "escalation" ? atLimit && !escalated : !atLimit && !escalated;
+  const defaultRequester = escalated ? "it" : atLimit ? "escalation" : "user";
   return (
     <div className="flex flex-col gap-6">
       <form onSubmit={onSubmit} className="flex flex-col gap-5 rounded-lg border border-line bg-card p-6">
@@ -24,14 +31,21 @@ export function PlanForm({ schedule: s, technicians, backHref }: { schedule: Sch
         <p className="t-label m-0 text-ink-muted">
           Catat tanggal yang sudah disepakati dengan atasan pemakai. Batas waktu: {formatRange(s.windowStart, s.windowEnd)}, hanya hari kerja.
         </p>
-        {s.plannedAt && atLimit && (
+        {s.plannedAt && (atLimit || escalated) && (
           <div className="rounded-md bg-warning-bg px-4 py-3 text-warning-fg">
-            Jadwal ini sudah diganti {s.revisionCount} kali (batas {s.maxRevisions}). Penggantian berikutnya hanya bisa atas permintaan tim IT.
+            {escalated
+              ? "Tanggal final sudah ditetapkan lewat eskalasi. Hanya tim IT yang bisa memindahkannya, dengan alasan."
+              : `Jadwal ini sudah diganti ${s.revisionCount} kali (batas ${s.maxRevisions}). Tetapkan tanggal final lewat eskalasi: isi "Disepakati dengan" dengan nama yang menyetujui (mis. manager) dan tulis alasannya.`}
+          </div>
+        )}
+        {late && (
+          <div className="rounded-md bg-warning-bg px-4 py-3 text-warning-fg">
+            Batas waktu PM ini sudah lewat. Pindahkan ke hari kerja mulai hari ini dan tulis alasannya; PM tetap tercatat terlambat di laporan.
           </div>
         )}
         <div className="grid grid-cols-2 gap-3">
           <FormField label="Tanggal">
-            <Input name="date" type="date" min={s.windowStart} max={s.windowEnd} defaultValue={s.plannedAt ? dateInputValue(new Date(s.plannedAt)) : s.dueDate} required />
+            <Input name="date" type="date" min={late ? today : s.windowStart} max={late ? undefined : s.windowEnd} defaultValue={s.plannedAt ? dateInputValue(new Date(s.plannedAt)) : s.dueDate} required />
           </FormField>
           <FormField label="Jam"><Input name="time" type="time" defaultValue={s.plannedAt ? timeInputValue(s.plannedAt) : "09:00"} required /></FormField>
         </div>
@@ -49,14 +63,28 @@ export function PlanForm({ schedule: s, technicians, backHref }: { schedule: Sch
             {technicians.map((p) => <option key={p.id} value={p.id}>{p.fullName}</option>)}
           </Select>
         </FormField>
+        {!s.plannedAt && late && (
+          <FormField label="Alasan terlambat" hint="Wajib diisi.">
+            <Textarea name="reason" className="min-h-[72px]" placeholder="mis. pemakai cuti panjang" required />
+          </FormField>
+        )}
         {s.plannedAt && (
           <>
             <FormField label="Kalau ganti jadwal, siapa yang minta?">
-              <Select name="requestedBy" defaultValue={atLimit ? "it" : "user"}>
-                {Object.entries(REQUESTED_BY_LABEL).map(([v, l]) => <option key={v} value={v} disabled={atLimit && v !== "it"}>{l}</option>)}
+              <Select name="requestedBy" defaultValue={defaultRequester}>
+                {Object.entries(REQUESTED_BY_LABEL).map(([v, l]) => <option key={v} value={v} disabled={!allowed(v)}>{l}</option>)}
               </Select>
             </FormField>
-            <FormField label="Alasan" hint={lastAllowed ? "Wajib: ini penggantian terakhir yang diizinkan." : undefined}>
+            <FormField
+              label="Alasan"
+              hint={
+                late || atLimit || escalated
+                  ? "Wajib diisi."
+                  : lastAllowed
+                    ? "Wajib kalau pemakai yang minta: ini penggantian terakhir yang diizinkan. Selalu wajib kalau tim IT yang minta."
+                    : "Wajib kalau tim IT yang minta."
+              }
+            >
               <Textarea name="reason" className="min-h-[72px]" placeholder="mis. closing akhir bulan" />
             </FormField>
           </>

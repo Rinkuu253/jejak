@@ -388,6 +388,29 @@ export const pmSchedules = pgTable(
   ],
 );
 
+/**
+ * The checklist a schedule is held to, copied from its template when the schedule is made.
+ * Editing a template later changes new campaigns only: finished reports keep the items and labels they were done with.
+ */
+export const pmScheduleItems = pgTable(
+  "pm_schedule_items",
+  {
+    unitId: uuid("unit_id").notNull().references(() => units.id),
+    scheduleId: uuid("schedule_id").notNull().references(() => pmSchedules.id, { onDelete: "cascade" }),
+    itemId: uuid("item_id").notNull().references(() => pmChecklistItems.id),
+    sortOrder: integer("sort_order").notNull(),
+    itemGroup: text("item_group").notNull(),
+    label: text("label").notNull(),
+    checkType: text("check_type").notNull(),
+    autoKey: integer("auto_key"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.scheduleId, t.itemId] }),
+    oneOf("pm_schedule_items_check_type_check", t.checkType, v.CHECK_TYPES),
+    index("pm_schedule_items_item_idx").on(t.itemId),
+  ],
+);
+
 export const pmRevisions = pgTable(
   "pm_revisions",
   {

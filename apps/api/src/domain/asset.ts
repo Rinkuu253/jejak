@@ -82,6 +82,14 @@ export function applyEvent(state: AssetState, raw: EventInput): AssetState {
   const accessories = clean(raw.accessories);
   const next: AssetState = { ...state };
 
+  // Flow guards: the data stays loose, but a closed asset can't quietly come back into use.
+  if (state.status === "disposed" && raw.type !== "correction") {
+    throw new DomainError("Aset ini sudah dihapuskan. Riwayatnya hanya bisa dikoreksi.");
+  }
+  if (state.status === "lost" && !["return", "dispose", "correction"].includes(raw.type)) {
+    throw new DomainError("Aset ini tercatat hilang. Catat pengembalian (ditemukan) atau penghapusan dulu.");
+  }
+
   switch (raw.type) {
     case "handover":
       if (!raw.picUserId) throw new DomainError("Pilih penerima dulu");

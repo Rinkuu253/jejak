@@ -300,6 +300,21 @@ Berita Acara dan Laporan PM (`drawFooter` di `infrastructure/pdf/layout.ts`, bar
 - Halaman yang butuh login belum diuji di HP sungguhan; Docker tidak tersedia di mesin dev, jadi uji dilakukan di produksi.
 - Daftar roadmap §7 di bawah sebagian sudah usang; pakai §6.9 dan `docs/PRODUCT.md` §7 sebagai daftar terkini.
 
+### 6.10 Aturan PM & flow aset (21 Desember 2026)
+
+- **Checklist dikunci per jadwal:** tabel baru `pm_schedule_items` (migrasi `0002`, RLS di `0003`). `pm_generate` menyalin
+  item aktif template ke tiap jadwal; halaman PM, `report.json` dan PDF membaca salinan ini. Mengubah template hanya
+  berlaku untuk kampanye berikutnya. Item yang sudah dipakai jadwal tidak dihapus, tapi dinonaktifkan. Jadwal lama
+  di-backfill dari item aktif + item yang sudah punya hasil/temuan (label hari migrasi).
+- **PM berikutnya** = due date + interval kampanye (`nextDueDate(dueDate, months)`), bukan tanggal selesai.
+- **Ganti jadwal (`pm_reschedule`):** `user`/`no_show` dihitung; `it` tidak dihitung tapi wajib alasan; setelah batas
+  tercapai, tanggal final lewat `escalation` (sekali, wajib alasan + "Disepakati dengan" = yang menyetujui). Setelah
+  eskalasi hanya `it` yang bisa memindahkan.
+- **PM terlambat** bisa dijadwal ulang ke hari kerja mulai hari ini (wajib alasan). `window_end` tidak diubah, jadi tetap
+  terhitung terlambat di laporan; `markOverdue` tidak menandai ulang selama tanggal barunya belum lewat.
+- **Flow aset:** aset `lost` hanya bisa `return` (ditemukan), `dispose`, atau `correction` (`applyEvent` + `asset_assign`).
+  Aset `disposed` tetap hanya bisa dikoreksi.
+
 ## 7. Apa yang Perlu Dikerjakan Selanjutnya (Backlog Roadmap)
 
 Berikut adalah daftar pekerjaan yang tersisa, diurutkan berdasarkan prioritas dan kesiapan skema database:

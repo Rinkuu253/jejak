@@ -408,7 +408,8 @@ export interface PmRepository {
   deleteTemplate(id: string): Promise<{ deleted: boolean; deactivated: boolean }>;
   addItem(templateId: string, item: { itemGroup: string; label: string; checkType: "auto" | "manual"; autoKey?: number | null; sortOrder?: number }): Promise<string>;
   updateItem(itemId: string, patch: { itemGroup?: string; label?: string; checkType?: "auto" | "manual"; autoKey?: number | null; sortOrder?: number; isActive?: boolean }): Promise<void>;
-  deleteItem(itemId: string): Promise<void>;
+  /** Deactivates instead of deleting when a schedule's locked checklist uses the item. */
+  deleteItem(itemId: string): Promise<{ deleted: boolean; deactivated: boolean }>;
   reorderItems(templateId: string, itemIds: string[]): Promise<void>;
   assetGroups(): Promise<string[]>;
   /** Planned/agreed schedules whose window has passed become "overdue". */
