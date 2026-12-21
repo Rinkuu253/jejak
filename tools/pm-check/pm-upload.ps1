@@ -19,7 +19,13 @@
   Kalau satu aset punya beberapa file, hanya yang paling baru yang diunggah.
   Hasil centang manual teknisi tidak ditimpa (aturan Jejak).
 
-  Akun yang dipakai harus punya akses "PM: ubah" (pm.update) dan "Aset: lihat".
+  Dengan -CreateAssets, laptop yang belum ada di Jejak dibuatkan asetnya, asal filenya punya
+  nomor aset (pm-check dijalankan dengan -AssetNumber). Isinya: nomor aset, deskripsi = model,
+  nomor seri = serial BIOS, nama perangkat = hostname. Aset baru belum punya jadwal PM, jadi
+  filenya tetap di folder dan bisa diunggah lagi setelah jadwal PM dibuat.
+
+  Akun yang dipakai harus punya akses "PM: ubah" (pm.update) dan "Aset: lihat"
+  (plus "Aset: tambah" untuk -CreateAssets).
 
 .EXAMPLE
   powershell -ExecutionPolicy RemoteSigned -File .\pm-upload.ps1 -Folder D:\hasil-pm -User admin -DryRun
@@ -30,6 +36,10 @@
   .\pm-upload.ps1 -Folder D:\hasil-pm -User admin -StartPm
 
   Unggah semuanya. PM yang belum dimulai otomatis ditandai "sedang dikerjakan" dulu.
+.EXAMPLE
+  .\pm-upload.ps1 -Folder D:\hasil-pm -User admin -CreateAssets -Unit ACM -DryRun
+
+  Cek laptop mana yang akan dibuatkan aset baru di unit ACM.
 #>
 param(
   # Folder berisi file hasil pm-check (*.json). Default: folder saat ini.
@@ -43,7 +53,11 @@ param(
   # Hanya cek kecocokan, tidak memulai PM, tidak mengunggah, tidak memindahkan file.
   [switch]$DryRun,
   # Jangan pindahkan file yang berhasil ke subfolder "terkirim".
-  [switch]$KeepFiles
+  [switch]$KeepFiles,
+  # Buat aset baru untuk laptop yang belum ada di Jejak (butuh nomor aset di file).
+  [switch]$CreateAssets,
+  # Kode unit untuk aset baru (mis. ACM). Kosong = unit akun yang login.
+  [string]$Unit = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -78,6 +92,7 @@ function Invoke-Api([string]$Method, [string]$Path, $Body = $null, [System.Net.H
   $text = $res.Content.ReadAsStringAsync().GetAwaiter().GetResult()
   $data = $null
   if ($text) { try { $data = $text | ConvertFrom-Json } catch { } }
+  $script:lastStatus = [int]$res.StatusCode
   if (-not $res.IsSuccessStatusCode) {
     $msg = if ($data -and $data.message) { [string]$data.message } else { "HTTP " + [int]$res.StatusCode }
     throw $msg
@@ -122,8 +137,8 @@ if (-not $files) { Write-Host "Tidak ada file .json di $Folder" -ForegroundColor
 $log = New-Object System.Collections.ArrayList
 function Add-Log($File, [string]$Status, [string]$Asset, [string]$Message) {
   [void]$log.Add([pscustomobject]@{ File = $File; Status = $Status; AssetNumber = $Asset; Message = $Message })
-  $color = switch ($Status) { "terkirim" { "Green" } "simulasi" { "Cyan" } "dilewati" { "Yellow" } default { "Red" } }
-  Write-Host ("  [{0,-8}] {1}  {2}  {3}" -f $Status, $File, $Asset, $Message) -ForegroundColor $color
+  $color = switch ($Status) { "terkirim" { "Green" } "aset baru" { "Green" } "simulasi" { "Cyan" } "dilewati" { "Yellow" } default { "Red" } }
+  Write-Host ("  [{0,-9}] {1}  {2}  {3}" -f $Status, $File, $Asset, $Message) -ForegroundColor $color
 }
 
 $reports = New-Object System.Collections.ArrayList
@@ -143,13 +158,17 @@ foreach ($f in $files) {
     AssetNumber = Get-Field $raw @("assetnumber", "asset", "nomoraset")
     Hostname = Get-Field $raw @("hostname", "computername", "host")
     BiosSerial = Get-Field $raw @("biosserial", "serial", "serialnumber")
+    Model = $(if ($raw.device) { Get-Field $raw.device @("model") } else { $null })
   })
 }
 
 # ---------------------------------------------------------------- cari aset
 
 function Find-AssetNumber($r) {
-  if ($r.AssetNumber) { return $r.AssetNumber }
+  if ($r.AssetNumber) {
+    try { [void](Invoke-Api "GET" ("/assets/" + (Enc $r.AssetNumber))); return $r.AssetNumber }
+    catch { if ($script:lastStatus -ne 404) { throw } }
+  }
   if ($r.Hostname) {
     $res = Invoke-Api "GET" ("/assets?pageSize=100&q=" + (Enc $r.Hostname))
     $hit = @($res.items | Where-Object { $_.hostname -and $_.hostname.ToLower() -eq $r.Hostname.ToLower() })
@@ -162,6 +181,25 @@ function Find-AssetNumber($r) {
     if ($hit.Count -eq 1) { return $hit[0].assetNumber }
   }
   return $null
+}
+
+# ---------------------------------------------------------------- aset baru
+
+$unitId = $null
+if ($CreateAssets -and $Unit) {
+  $u = @(Invoke-Api "GET" "/units") | ForEach-Object { $_ } | Where-Object { $_.code -eq $Unit }
+  if (-not $u) { Write-Host "Unit $Unit tidak ditemukan atau tidak bisa kamu akses." -ForegroundColor Red; exit 1 }
+  $unitId = @($u)[0].id
+}
+
+function New-Asset($r) {
+  $fields = @{ asset_number = $r.AssetNumber }
+  if ($r.Model) { $fields["asset_description"] = $r.Model }
+  if ($r.BiosSerial) { $fields["serial_number"] = $r.BiosSerial }
+  if ($r.Hostname) { $fields["machine_device_name"] = $r.Hostname }
+  $body = @{ fields = $fields }
+  if ($unitId) { $body["unitId"] = $unitId }
+  [void](Invoke-Api "POST" "/assets" $body)
 }
 
 # ---------------------------------------------------------------- jadwal PM
@@ -199,9 +237,15 @@ function Pick-Schedule([string]$AssetNumber) {
 $resolved = New-Object System.Collections.ArrayList
 foreach ($r in $reports) {
   try { $num = Find-AssetNumber $r } catch { Add-Log $r.File.Name "gagal" "" "$_"; continue }
+  if (-not $num -and $CreateAssets -and $r.AssetNumber) {
+    if ($DryRun) { Add-Log $r.File.Name "simulasi" $r.AssetNumber "Aset belum ada, akan dibuat"; continue }
+    try { New-Asset $r } catch { Add-Log $r.File.Name "gagal" $r.AssetNumber "Gagal membuat aset: $_"; continue }
+    Add-Log $r.File.Name "aset baru" $r.AssetNumber ("Aset dibuat" + $(if ($r.Model) { " (" + $r.Model + ")" } else { "" }) + ". Buat jadwal PM-nya, lalu jalankan skrip ini lagi untuk mengunggah")
+    continue
+  }
   if (-not $num) {
     $who = (@($r.Hostname, $r.BiosSerial) | Where-Object { $_ }) -join " / "
-    Add-Log $r.File.Name "dilewati" "" "Aset tidak ditemukan ($who). Isi -AssetNumber saat pm-check, atau isi hostname aset di Jejak"
+    Add-Log $r.File.Name "dilewati" "" "Aset tidak ditemukan ($who). Isi -AssetNumber saat pm-check (dan pakai -CreateAssets kalau asetnya belum ada di Jejak)"
     continue
   }
   $r | Add-Member -NotePropertyName Asset -NotePropertyValue $num

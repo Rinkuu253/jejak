@@ -288,7 +288,8 @@ Editor template checklist memang tidak punya papan desain; tampilannya hanya dis
 - Skrip memuat tulisan "Created with SatuInti" dan `generated_by` di `report.json`.
 
 - `pm-upload.ps1`: unggah massal hasil alat lewat API (`POST /auth/login`, `GET /assets?q=`, `GET /pm/schedules?tab=all`
-  per kampanye, `POST /pm/schedules/:id/start` dengan `-StartPm`, `POST /pm/schedules/:id/report`). Hanya pakai
+  per kampanye, `POST /pm/schedules/:id/start` dengan `-StartPm`, `POST /pm/schedules/:id/report`). `-CreateAssets` memanggil
+  `GET /assets/:number` lalu `POST /assets` (field `asset_number`, `asset_description`, `serial_number`, `machine_device_name`). Hanya pakai
   `System.Net.Http`, jalan di Windows PowerShell 5.1. Diuji dengan API tiruan, belum dengan API asli.
 
 ### 6.8 Watermark "Created with SatuInti"

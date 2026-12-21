@@ -142,6 +142,8 @@ lalu ulangi tanpa `-DryRun`. Skrip mencocokkan tiap file ke aset (nomor aset, la
 jadwal PM aset itu yang belum selesai, lalu mengunggahnya. PM yang belum dimulai dilewati, kecuali pakai `-StartPm`.
 Kalau satu aset punya beberapa file, hanya yang terbaru yang diunggah. File yang berhasil dipindah ke subfolder
 `terkirim`, dan semua hasil dicatat di `upload-log-<waktu>.csv`. Akun butuh akses ubah PM.
+Tambah `-CreateAssets -Unit <kode unit>` untuk membuat aset yang belum ada di Jejak dari file yang punya nomor aset
+(pm-check dengan `-AssetNumber`): deskripsi = model, nomor seri = serial BIOS, nama perangkat = hostname.
 
 **Batasan jujur**
 - Hanya Windows. Belum ada versi macOS/Linux.
