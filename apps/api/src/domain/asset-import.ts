@@ -62,5 +62,7 @@ export function parseCondition(v?: string): AssetCondition | null | undefined {
   return hit ?? null; // null = filled in but not understood
 }
 
+/** Numbers made by the PM tool for laptops without one ("ACM-TMP-<BIOS serial>"); only these can be renamed. */
+export const isTemporaryAssetNumber = (n: string) => /-TMP-/i.test(n);
 export const isCriticality = (v?: string) => !v || CRITICALITIES.some((c) => c.toLowerCase() === v.trim().toLowerCase());
 export const isNumberText = (v?: string) => !v || /^-?[0-9]+(\.[0-9]+)?$/.test(v.replace(/,/g, "").trim());

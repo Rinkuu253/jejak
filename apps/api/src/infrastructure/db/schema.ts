@@ -112,7 +112,8 @@ export const assets = pgTable(
     area: text("area"),
     owningDepartment: text("owning_department"),
     assetGroup: text("asset_group"),
-    parentAssetNumber: text("parent_asset_number"),
+    // Parent by UUID (Mat's rule: links between records use ids, never the human-facing number).
+    parentAssetId: uuid("parent_asset_id"),
     wipAccountingClass: text("wip_accounting_class"),
     opmNumber: text("opm_number"),
     faAssetNumber: text("fa_asset_number"),
@@ -137,12 +138,13 @@ export const assets = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
-    foreignKey({ name: "assets_parent_fk", columns: [t.parentAssetNumber], foreignColumns: [t.assetNumber] }),
+    foreignKey({ name: "assets_parent_fk", columns: [t.parentAssetId], foreignColumns: [t.id] }).onDelete("set null"),
     oneOf("assets_criticality_check", t.criticality, v.CRITICALITIES),
     oneOf("assets_status_check", t.status, v.ASSET_STATUSES),
     oneOf("assets_condition_check", t.condition, v.ASSET_CONDITIONS),
     index("assets_unit_status_idx").on(t.unitId, t.status),
     index("assets_pic_idx").on(t.picUserId),
+    index("assets_parent_idx").on(t.parentAssetId),
     index("assets_serial_idx").on(t.serialNumber),
   ],
 );

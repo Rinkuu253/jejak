@@ -93,6 +93,8 @@ export interface AssetRecord {
   area: string | null;
   owningDepartment: string | null;
   assetGroup: string | null;
+  parentAssetId: string | null;
+  /** The parent's number, for display. */
   parentAssetNumber: string | null;
   wipAccountingClass: string | null;
   opmNumber: string | null;
@@ -421,7 +423,7 @@ export interface PmRepository {
   reschedule(id: string, newAt: Date, requestedBy: string, reason: string | null, by: string): Promise<void>;
   update(id: string, patch: SchedulePatch): Promise<void>;
   setResult(s: { id: string; unitId: string }, itemId: string, r: { result: string; source: "auto" | "manual"; value: string | null; note: string | null; guideVersionId?: string | null }, by: string): Promise<void>;
-  saveDeviceReport(s: { id: string; unitId: string; assetId: string }, r: { assetNumber: string | null; hostname: string | null; biosSerial: string | null; matchedBy: string; payload: unknown }, by: string): Promise<void>;
+  saveDeviceReport(s: { id: string | null; unitId: string; assetId: string }, r: { assetNumber: string | null; hostname: string | null; biosSerial: string | null; matchedBy: string; payload: unknown }, by: string): Promise<void>;
   updateAssetDevice(assetId: string, d: { deviceInfo: Record<string, unknown>; biosSerial: string | null; hostname: string | null }, by: string): Promise<void>;
   addFinding(s: { id: string; unitId: string }, f: FindingInput, by: string): Promise<string>;
   updateFinding(scheduleId: string, findingId: string, f: Partial<FindingInput>): Promise<boolean>;
@@ -484,6 +486,8 @@ export interface AssetRepository {
   findByNumberOrSerial(q: string, unitId?: string): Promise<AssetRecord | null>;
   facets(unitId?: string): Promise<{ groups: string[]; departments: string[]; locations: string[] }>;
   locations(unitId?: string): Promise<string[]>;
+  /** Changes an asset's number (a label only: every link uses the asset id). */
+  renumber(assetId: string, to: string): Promise<void>;
 }
 export interface EventRepository {
   listForAsset(assetId: string): Promise<EventRecord[]>;

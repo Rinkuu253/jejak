@@ -16,8 +16,12 @@ const lastEventType = sql<EventType | null>`(select e.event_type from asset_even
   order by e.occurred_at desc, e.created_at desc limit 1)`;
 const lastEventAt = sql<Date | null>`(select max(e.occurred_at) from asset_events e where e.asset_id = "assets"."id")`;
 
+/** The parent's number, for display; the link itself is parent_asset_id. */
+const parentAssetNumber = sql<string | null>`(select p.asset_number from assets p where p.id = "assets"."parent_asset_id")`;
+
 const columns = {
   ...getTableColumns(assets),
+  parentAssetNumber,
   picName: pic.fullName,
   picDepartment: pic.department,
   createdByName: creator.fullName,
@@ -126,6 +130,11 @@ export const assetRepository = (tx: Tx): AssetRepository => {
         .where(and(unitId ? eq(assets.unitId, unitId) : undefined, isNotNull(assets.location)))
         .orderBy(assets.location);
       return rows.map((r) => r.v!);
+    },
+
+    async renumber(assetId, to) {
+      // Everything links to the asset by id, so only the label changes.
+      await tx.update(assets).set({ assetNumber: to, updatedAt: new Date() }).where(eq(assets.id, assetId));
     },
   };
 };

@@ -4,6 +4,7 @@ import { assetLabelsPdf } from "../../application/asset-labels";
 import { changePassword, login } from "../../application/auth";
 import { NotFoundError } from "../../application/errors";
 import type { Session } from "../../application/ports";
+import { uploadAssetReport } from "../../application/maintenance";
 import { recordEvent } from "../../application/record-event";
 import { scopeUnit } from "../../application/scope";
 import { DomainError, RECORDABLE_EVENT_TYPES, type EventType } from "../../domain/asset";
@@ -174,6 +175,24 @@ export const routes = new Elysia()
     beforeHandle: requires("assets.update"),
     body: t.Object({ fields: t.Record(t.String(), t.String()) }),
   })
+
+  // PM tool report.json for an asset with no PM in progress (bulk upload): refreshes the asset's device info only.
+  .post(
+    "/assets/:number/device-report",
+    async ({ session, params, body }) => {
+      const file = body.file;
+      if (!(file instanceof File) || file.size === 0) throw new DomainError("Pilih file hasil alat PM dulu");
+      if (file.size > 5 * 1024 * 1024) throw new DomainError("File hasil alat terlalu besar");
+      let raw: unknown;
+      try {
+        raw = JSON.parse(await file.text());
+      } catch {
+        throw new DomainError("File bukan JSON yang valid");
+      }
+      return uploadAssetReport({ uow }, me(session), params.number, raw);
+    },
+    { beforeHandle: requires("assets.update"), type: "multipart/form-data", body: t.Object({ file: t.Any() }) },
+  )
 
   // Choices for the "Tambah aset" form: people for the starting PIC, and existing values to suggest.
   .get(

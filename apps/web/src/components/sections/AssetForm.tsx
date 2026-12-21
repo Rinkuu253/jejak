@@ -10,7 +10,7 @@ import { FormFooter, FormSection } from "@/components/blocks/FormSection";
 import { FormMessage } from "@/components/blocks/FormMessage";
 import { SubmitButton } from "@/components/blocks/SubmitButton";
 import type { Person, Unit } from "@/lib/api";
-import { ASSET_FIELD_GROUPS } from "@/lib/asset-fields";
+import { ASSET_FIELD_GROUPS, isTemporaryAssetNumber } from "@/lib/asset-fields";
 import { CONDITION_LABEL, type AssetCondition } from "@/lib/labels";
 import { useFormAction } from "@/lib/use-form-action";
 
@@ -20,7 +20,7 @@ const GRID = "grid grid-cols-1 gap-4 md:grid-cols-2";
 
 /**
  * "Tambah aset" (no `edit`) and "Ubah data" (`edit` given). Editing changes master fields only: the number and unit are
- * fixed, and PIC / location / condition change through Catat perubahan so they stay in the history.
+ * fixed (except a temporary "-TMP-" number from the PM tool, which can be replaced once), and PIC / location / condition change through Catat perubahan so they stay in the history.
  */
 export function AssetForm({ units, defaultUnitId, options, edit }: {
   units: Unit[];
@@ -48,10 +48,17 @@ export function AssetForm({ units, defaultUnitId, options, edit }: {
             </Select>
           </FormField>
           {edit ? (
-            <FormField label="Nomor aset" hint="Tidak bisa diganti: dipakai di label QR, riwayat, dan dokumen.">
-              <input type="hidden" name="assetNumber" value={edit.assetNumber} />
-              <Input value={edit.assetNumber} readOnly disabled />
-            </FormField>
+            isTemporaryAssetNumber(edit.assetNumber) ? (
+              <FormField label="Nomor aset" hint="Nomor sementara dari alat PM. Ganti dengan nomor aset asli; setelah itu tidak bisa diganti lagi.">
+                <input type="hidden" name="assetNumber" value={edit.assetNumber} />
+                <Input name="asset_number" defaultValue={edit.assetNumber} required autoComplete="off" />
+              </FormField>
+            ) : (
+              <FormField label="Nomor aset" hint="Tidak bisa diganti: dipakai di label QR, riwayat, dan dokumen.">
+                <input type="hidden" name="assetNumber" value={edit.assetNumber} />
+                <Input value={edit.assetNumber} readOnly disabled />
+              </FormField>
+            )
           ) : (
             <FormField label="Nomor aset" hint="Isi label QR, unik di semua unit. Tidak bisa diganti setelah disimpan.">
               <Input name="asset_number" placeholder={`mis. ${unit?.code ?? "ACM"}-IT8024-NBK001`} required autoComplete="off" />

@@ -552,7 +552,7 @@ function Invoke-PmUpload {
   $log = New-Object System.Collections.ArrayList
   function Add-Log($File, [string]$Status, [string]$Asset, [string]$Message) {
     [void]$log.Add([pscustomobject]@{ File = $File; Status = $Status; AssetNumber = $Asset; Message = $Message })
-    $color = switch ($Status) { "terkirim" { "Green" } "aset baru" { "Green" } "simulasi" { "Cyan" } "dilewati" { "Yellow" } default { "Red" } }
+    $color = switch ($Status) { "terkirim" { "Green" } "simulasi" { "Cyan" } "dilewati" { "Yellow" } default { "Red" } }
     Write-Host ("  [{0,-9}] {1}  {2}  {3}" -f $Status, $File, $Asset, $Message) -ForegroundColor $color
   }
 
@@ -607,8 +607,16 @@ function Invoke-PmUpload {
     $unitId = @($u)[0].id
   }
 
-  function New-Asset($r) {
-    $fields = @{ asset_number = $r.AssetNumber }
+  # Nomor untuk laptop tanpa nomor aset: <UNIT>-TMP-<serial BIOS atau hostname>. Bisa diganti ke nomor asli
+  # di Jejak (Ubah data). Primary key aset tetap UUID.
+  function Get-TempNumber($r) {
+    $id = if ($r.BiosSerial) { $r.BiosSerial } else { $r.Hostname }
+    if (-not $id -or -not $Unit) { return $null }
+    return ($Unit.ToUpper() + "-TMP-" + (($id -replace "[^A-Za-z0-9]", "").ToUpper()))
+  }
+
+  function New-Asset($r, [string]$Number) {
+    $fields = @{ asset_number = $Number }
     if ($r.Model) { $fields["asset_description"] = $r.Model }
     if ($r.BiosSerial) { $fields["serial_number"] = $r.BiosSerial }
     if ($r.Hostname) { $fields["machine_device_name"] = $r.Hostname }
@@ -655,15 +663,23 @@ function Invoke-PmUpload {
     $resolved = New-Object System.Collections.ArrayList
     foreach ($r in $reports) {
       try { $num = Find-AssetNumber $r } catch { Add-Log $r.File.Name "gagal" "" "$_"; continue }
-      if (-not $num -and $CreateAssets -and $r.AssetNumber) {
-        if ($DryRun) { Add-Log $r.File.Name "simulasi" $r.AssetNumber "Aset belum ada, akan dibuat"; continue }
-        try { New-Asset $r } catch { Add-Log $r.File.Name "gagal" $r.AssetNumber "Gagal membuat aset: $_"; continue }
-        Add-Log $r.File.Name "aset baru" $r.AssetNumber ("Aset dibuat" + $(if ($r.Model) { " (" + $r.Model + ")" } else { "" }) + ". Buat jadwal PM-nya, lalu jalankan skrip ini lagi untuk mengunggah")
-        continue
+      $r | Add-Member -NotePropertyName IsNew -NotePropertyValue $false -Force
+      if (-not $num -and $CreateAssets) {
+        $newNum = if ($r.AssetNumber) { $r.AssetNumber } else { Get-TempNumber $r }
+        if ($newNum) {
+          $what = if ($r.AssetNumber) { "Aset dibuat" } else { "Aset dibuat dengan nomor sementara (ganti ke nomor asli di Jejak > Ubah data)" }
+          if ($DryRun) {
+            Add-Log $r.File.Name "simulasi" $newNum ($what.Replace("Aset dibuat", "Aset belum ada, akan dibuat") + ", lalu data perangkat diunggah")
+            continue
+          }
+          try { New-Asset $r $newNum } catch { Add-Log $r.File.Name "gagal" $newNum "Gagal membuat aset: $_"; continue }
+          $num = $newNum
+          $r.IsNew = $true
+        }
       }
       if (-not $num) {
         $who = (@($r.Hostname, $r.BiosSerial) | Where-Object { $_ }) -join " / "
-        Add-Log $r.File.Name "dilewati" "" "Aset tidak ditemukan ($who). Isi -AssetNumber saat pm-check (dan pakai -CreateAssets kalau asetnya belum ada di Jejak)"
+        Add-Log $r.File.Name "dilewati" "" "Aset tidak ditemukan ($who). Isi unit aset baru (JEJAK_UNIT di Jejak-PM.bat) supaya asetnya dibuat"
         continue
       }
       $r | Add-Member -NotePropertyName Asset -NotePropertyValue $num -Force
@@ -676,27 +692,33 @@ function Invoke-PmUpload {
       $r = $sorted[0]
       foreach ($old in ($sorted | Select-Object -Skip 1)) { Add-Log $old.File.Name "dilewati" $old.Asset ("Ada file lebih baru: " + $r.File.Name) }
 
+      # Ada PM yang bisa diisi: unggah ke PM (checklist + data perangkat). Kalau tidak: hanya data perangkat ke aset.
       $sch = Pick-Schedule $r.Asset
-      if (-not $sch) { Add-Log $r.File.Name "dilewati" $r.Asset "Tidak ada jadwal PM yang belum selesai untuk aset ini"; continue }
-      $label = "jatuh tempo " + $sch.dueDate
+      if ($sch -and $sch.status -ne "in_progress" -and -not $StartPm) { $sch = $null }
+      $label = if ($sch) { "PM jatuh tempo " + $sch.dueDate } else { $null }
+      $newNote = if ($r.IsNew) { "Aset baru dibuat. " } else { "" }
 
-      if ($sch.status -ne "in_progress" -and -not $StartPm) {
-        Add-Log $r.File.Name "dilewati" $r.Asset "PM belum dimulai ($label). Mulai di Jejak, atau jalankan lagi dengan -StartPm"
-        continue
-      }
       if ($DryRun) {
-        $what = if ($sch.status -eq "in_progress") { "akan diunggah" } else { "akan dimulai lalu diunggah" }
-        Add-Log $r.File.Name "simulasi" $r.Asset "Cocok dengan PM $label, $what"
+        $what = if (-not $sch) { "Belum ada PM yang berjalan; data perangkat akan diunggah ke aset" }
+          elseif ($sch.status -eq "in_progress") { "Cocok dengan $label, akan diunggah" }
+          else { "Cocok dengan $label, akan dimulai lalu diunggah" }
+        Add-Log $r.File.Name "simulasi" $r.Asset $what
         continue
       }
       try {
-        if ($sch.status -ne "in_progress") { [void](Invoke-Api "POST" ("/pm/schedules/" + $sch.id + "/start")) }
         $form = New-Object System.Net.Http.MultipartFormDataContent
         $bytes = New-Object System.Net.Http.ByteArrayContent (, [IO.File]::ReadAllBytes($r.File.FullName))
         $bytes.Headers.ContentType = [System.Net.Http.Headers.MediaTypeHeaderValue]::Parse("application/json")
-        $form.Add($bytes, "file", $r.File.Name)
-        $out = Invoke-Api "POST" ("/pm/schedules/" + $sch.id + "/report") -Content $form
-        Add-Log $r.File.Name "terkirim" $r.Asset ("PM $label, $($out.mapped)/$($out.total) item terisi, dicocokkan lewat $($out.matchedBy)")
+        # Nama field dan file diberi tanda kutip: .NET tidak menambahkannya, dan parser multipart Bun menolaknya.
+        $form.Add($bytes, "`"file`"", "`"" + $r.File.Name + "`"")
+        if ($sch) {
+          if ($sch.status -ne "in_progress") { [void](Invoke-Api "POST" ("/pm/schedules/" + $sch.id + "/start")) }
+          $out = Invoke-Api "POST" ("/pm/schedules/" + $sch.id + "/report") -Content $form
+          Add-Log $r.File.Name "terkirim" $r.Asset ($newNote + "$label, $($out.mapped)/$($out.total) item terisi, dicocokkan lewat $($out.matchedBy)")
+        } else {
+          $out = Invoke-Api "POST" ("/assets/" + (Enc $r.Asset) + "/device-report") -Content $form
+          Add-Log $r.File.Name "terkirim" $r.Asset ($newNote + "Data perangkat tersimpan di aset ($($out.fields) data). Belum ada PM yang berjalan, jadi checklist belum diisi")
+        }
         if (-not $KeepFiles) {
           if (-not (Test-Path -LiteralPath $sentDir)) { [void](New-Item -ItemType Directory -Path $sentDir) }
           # File lama aset yang sama ikut dipindah, supaya tidak terunggah menimpa yang baru saat dijalankan lagi.

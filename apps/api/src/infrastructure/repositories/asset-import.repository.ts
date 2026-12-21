@@ -73,18 +73,18 @@ export const assetImportRepository = (tx: Tx): AssetImportRepository => ({
   },
 
   async clearParent(assetId) {
-    await tx.update(assets).set({ parentAssetNumber: null }).where(eq(assets.id, assetId));
+    await tx.update(assets).set({ parentAssetId: null }).where(eq(assets.id, assetId));
   },
 
   async exportRows(unitId) {
     const rows = await tx
-      .select({ a: assets, unitCode: units.code, picLogin: pic.username })
+      .select({ a: assets, unitCode: units.code, picLogin: pic.username, parentNumber: sql<string | null>`(select p.asset_number from assets p where p.id = ${assets.parentAssetId})` })
       .from(assets)
       .innerJoin(units, eq(units.id, assets.unitId))
       .leftJoin(pic, eq(pic.id, assets.picUserId))
       .where(unitId ? eq(assets.unitId, unitId) : undefined)
       .orderBy(asc(units.code), asc(assets.assetNumber));
-    return rows.map(({ a, unitCode, picLogin }) => ({
+    return rows.map(({ a, unitCode, picLogin, parentNumber }) => ({
       asset_number: a.assetNumber,
       unit_code: unitCode,
       asset_description: a.description,
@@ -93,7 +93,7 @@ export const assetImportRepository = (tx: Tx): AssetImportRepository => ({
       asset_criticality: a.criticality,
       area: a.area,
       owning_department: a.owningDepartment,
-      parent_asset_number: a.parentAssetNumber,
+      parent_asset_number: parentNumber,
       wip_accounting_class: a.wipAccountingClass,
       opm_number: a.opmNumber,
       fa_asset_number: a.faAssetNumber,

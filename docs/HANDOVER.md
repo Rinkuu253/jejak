@@ -290,6 +290,13 @@ Editor template checklist memang tidak punya papan desain; tampilannya hanya dis
 - **Belum diuji:** laptop dengan Kaspersky, tanpa hak admin, dan skrip tanpa tanda tangan digital di lingkungan antivirus ketat.
   Belum ada code-signing; `Jejak-PM.bat` menjalankan `Unblock-File` di foldernya supaya peringatan "Unknown Publisher"
   hanya muncul sekali, dan elevasi admin memanggil `powershell.exe` (bukan .bat) supaya tidak muncul dua kali.
+- Laptop tanpa nomor aset: upload membuat aset bernomor sementara `<UNIT>-TMP-<serial BIOS>` (`isTemporaryAssetNumber`).
+  Hanya nomor `-TMP-` yang boleh diganti, sekali, lewat **Ubah data** (`PATCH /assets/:number` dengan `fields.asset_number`,
+  `renumber`). Aset tanpa PM berjalan menerima data perangkat lewat `POST /assets/:number/device-report`
+  (`uploadAssetReport`: `device_reports` tanpa `schedule_id`, `device_info`/hostname/serial BIOS diperbarui, checklist tidak).
+- Aturan Mat (21 Des 2026): semua relasi antar-record memakai UUID; nomor aset/dokumen hanya label unik. Migrasi `0004`
+  mengganti `assets.parent_asset_number` (FK ke nomor) menjadi `parent_asset_id` (FK ke `assets.id`); nomor induk untuk
+  tampilan diambil lewat subquery, dan impor Excel tetap menerima nomor induk lalu menyimpannya sebagai id.
 - Paket = `Jejak-PM.bat` + `jejak-pm.ps1` (fungsi `Invoke-PmCheck` dan `Invoke-PmUpload`, menu `-Mode Menu|Check|Upload`).
 - Skrip memuat tulisan "Created with SatuInti" dan `generated_by` di `report.json`.
 

@@ -218,6 +218,35 @@ export function uploadReport(d: Deps, s: Session, id: string, raw: unknown) {
   });
 }
 
+/**
+ * PM tool report for an asset without a PM in progress (bulk upload): stored as a device report with no schedule and
+ * the asset's device info refreshed. Checklist results are not touched.
+ */
+export function uploadAssetReport(d: Deps, s: Session, assetNumber: string, raw: unknown) {
+  const report = parseDeviceReport(raw);
+  return d.uow(s, async (r) => {
+    const asset = await r.assets.findByNumber(assetNumber);
+    if (!asset || (s.unitId && s.unitId !== asset.unitId)) throw new NotFoundError("Aset tidak ditemukan");
+    if (report.assetNumber && report.assetNumber !== asset.assetNumber) {
+      throw new DomainError(`File hasil alat ini untuk ${report.assetNumber}, bukan ${asset.assetNumber}`);
+    }
+    const matchedBy = report.assetNumber
+      ? "asset_number"
+      : report.biosSerial && (report.biosSerial === asset.biosSerial || report.biosSerial === asset.serialNumber)
+        ? "bios_serial"
+        : report.hostname && asset.hostname && report.hostname.toLowerCase() === asset.hostname.toLowerCase()
+          ? "hostname"
+          : "manual";
+    await r.pm.saveDeviceReport({ id: null, unitId: asset.unitId, assetId: asset.id }, { ...report, matchedBy, payload: raw }, s.userId);
+    await r.pm.updateAssetDevice(
+      asset.id,
+      { deviceInfo: { ...asset.deviceInfo, ...report.device, checked_at: new Date().toISOString() }, biosSerial: report.biosSerial, hostname: report.hostname },
+      s.userId,
+    );
+    return { matchedBy, fields: Object.keys(report.device).length };
+  });
+}
+
 function findingInput(i: Partial<Record<keyof FindingInput, string>>): Partial<FindingInput> {
   const out: Partial<FindingInput> = {};
   if (i.followUp !== undefined) {

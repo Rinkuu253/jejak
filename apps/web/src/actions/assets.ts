@@ -27,7 +27,8 @@ export async function createAssetAction(_: FormState, f: FormData): Promise<Form
 export async function updateAssetAction(_: FormState, f: FormData): Promise<FormState> {
   const number = str(f, "assetNumber");
   const res = await apiWrite<{ assetNumber: string }>("PATCH", `/assets/${encodeURIComponent(number)}`, {
-    fields: Object.fromEntries(ASSET_FIELD_KEYS.filter((k) => k !== "asset_number").map((k) => [k, str(f, k)])),
+    // asset_number is only on the form for a temporary number; the API renames the asset when it differs.
+    fields: Object.fromEntries(ASSET_FIELD_KEYS.filter((k) => k !== "asset_number" || f.has(k)).map((k) => [k, str(f, k)])),
   });
   if (!res.ok) return { error: res.error };
   revalidatePath("/", "layout");

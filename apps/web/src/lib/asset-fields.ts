@@ -40,6 +40,9 @@ export const ASSET_FIELD_GROUPS: { title: string; fields: AssetField[] }[] = [
   },
 ];
 
+/** Numbers made by the PM tool for laptops without one ("ACM-TMP-<BIOS serial>"); only these can be renamed. */
+export const isTemporaryAssetNumber = (n: string) => /-TMP-/i.test(n);
+
 /** Fields of the first section, laid out by hand in AssetForm. */
 const IDENTITY_KEYS = ["asset_number", "asset_description", "asset_group", "serial_number", "asset_criticality", "message"];
 
