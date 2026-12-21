@@ -6,9 +6,14 @@
 .DESCRIPTION
   Skrip ini tidak mengubah pengaturan, tidak memasang apa pun, tidak memakai jaringan,
   dan tidak menjalankan kode dari luar. Isinya hanya membaca informasi sistem lewat
-  perintah Windows standar, lalu menulis hasilnya ke report.json.
+  perintah Windows standar, lalu menulis hasilnya ke satu file JSON.
 
-  Upload report.json di Jejak: Maintenance > buka PM aset > kartu "Pengecekan otomatis".
+  Nama file default: report-<NAMAKOMPUTER>-<yyyyMMdd-HHmmss>.json, waktunya WIB (UTC+7)
+  apa pun zona waktu laptopnya. Contoh: report-LAPTOP-IT01-20261221-151230.json.
+  Jadi hasil dari banyak laptop bisa dikumpulkan di satu folder tanpa saling menimpa.
+  Pakai -OutFile kalau mau nama atau folder lain.
+
+  Upload file itu di Jejak: Maintenance > buka PM aset > kartu "Pengecekan otomatis".
   Nomor di kolom "No" cocok dengan "Nomor item di hasil alat" pada template checklist.
 
 .EXAMPLE
@@ -22,7 +27,8 @@
 param(
   # Nomor aset di Jejak. Kalau kosong, Jejak mencocokkan lewat serial BIOS atau hostname.
   [string]$AssetNumber = "",
-  [string]$OutFile = ".\report.json",
+  # Kosong = report-<NAMAKOMPUTER>-<yyyyMMdd-HHmmss WIB>.json di folder saat ini.
+  [string]$OutFile = "",
   # Daftar aplikasi standar (sebagian nama cukup). Kosong = item 12 tidak diisi (isi manual).
   [string[]]$RequiredApps = @(),
   # Update Windows dianggap baik kalau pembaruan terakhir tidak lebih lama dari ini.
@@ -220,6 +226,12 @@ $report["device"] = $device
 $report["items"] = @($items)
 
 $json = $report | ConvertTo-Json -Depth 5
+if (-not $OutFile) {
+  # Waktu WIB (UTC+7) dipakai di nama file, tidak ikut zona waktu laptop.
+  $wib = [DateTime]::UtcNow.AddHours(7).ToString("yyyyMMdd-HHmmss")
+  $name = ($env:COMPUTERNAME -replace '[^A-Za-z0-9_.-]', '_')
+  $OutFile = ".\report-$name-$wib.json"
+}
 $path = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutFile)
 [IO.File]::WriteAllText($path, $json, (New-Object System.Text.UTF8Encoding($false)))
 
