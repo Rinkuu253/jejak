@@ -13,6 +13,14 @@
   Jadi hasil dari banyak laptop bisa dikumpulkan di satu folder tanpa saling menimpa.
   Pakai -OutFile kalau mau nama atau folder lain.
 
+  Selain checklist, file juga berisi data perangkat: model, serial BIOS, CPU, RAM, OS, disk, TPM,
+  domain/Entra ID, BitLocker (status dan ID recovery key, TANPA kunci pemulihannya), lisensi
+  Windows/Office (hanya 5 karakter terakhir kunci), Office terpasang, kartu jaringan (MAC asli, IP),
+  dan kesehatan baterai (powercfg /batteryreport).
+
+  Opsional: taruh licenses.csv (kolom BU,Version,PIDKEY) di folder yang sama untuk mencocokkan
+  lisensi Office ke BU. Kunci lengkapnya tidak ikut ke laporan. Jangan masukkan file itu ke repo.
+
   Upload file itu di Jejak: Maintenance > buka PM aset > kartu "Pengecekan otomatis".
   Nomor di kolom "No" cocok dengan "Nomor item di hasil alat" pada template checklist.
 
@@ -62,6 +70,42 @@ function Read-ProductState([int]$State) {
 
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 
+# Nilai di "device" harus teks pendek (Jejak menyimpan maksimal 200 karakter per nilai).
+function Set-Device([string]$Key, $Value) {
+  if ($null -eq $Value) { return }
+  $t = ([string]$Value).Trim()
+  if (-not $t) { return }
+  if ($t.Length -gt 200) { $t = $t.Substring(0, 197) + "..." }
+  $device[$Key] = $t
+}
+
+# ---- kueri lambat dijalankan paralel: lisensi Windows/Office dan laporan baterai ----
+$pool = [RunspaceFactory]::CreateRunspacePool(1, 3)
+$pool.Open()
+$psLic = [PowerShell]::Create()
+$psLic.RunspacePool = $pool
+[void]$psLic.AddScript({
+  @(Get-CimInstance SoftwareLicensingProduct -Filter "PartialProductKey IS NOT NULL" -ErrorAction SilentlyContinue)
+})
+$hLic = $psLic.BeginInvoke()
+$psBatt = [PowerShell]::Create()
+$psBatt.RunspacePool = $pool
+[void]$psBatt.AddScript({
+  $wb = @(Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue)
+  $xmlPath = Join-Path $env:TEMP ("batt_" + [guid]::NewGuid().ToString("N") + ".xml")
+  $null = powercfg /batteryreport /xml /output $xmlPath 2>$null
+  $rep = @()
+  if (Test-Path $xmlPath) {
+    try {
+      [xml]$bx = Get-Content $xmlPath -ErrorAction Stop
+      if ($bx.BatteryReport.Batteries.Battery) { $rep = @($bx.BatteryReport.Batteries.Battery) }
+    } catch {}
+    Remove-Item $xmlPath -Force -ErrorAction SilentlyContinue
+  }
+  @{ WB = $wb; Rep = $rep }
+})
+$hBatt = $psBatt.BeginInvoke()
+
 # ---- info perangkat ----
 $cs = $null; $os = $null; $bios = $null; $cpu = $null
 try { $cs = Get-CimInstance Win32_ComputerSystem } catch {}
@@ -74,8 +118,73 @@ if ($cs) {
   $device["model"] = ("{0} {1}" -f $cs.Manufacturer, $cs.Model).Trim()
   $device["ram_gb"] = [string][math]::Round($cs.TotalPhysicalMemory / 1GB, 1)
 }
-if ($os) { $device["os"] = ("{0} (build {1})" -f $os.Caption, $os.BuildNumber).Trim() }
+if ($os) { $device["os"] = ("{0} {1} (build {2})" -f $os.Caption, $os.OSArchitecture, $os.BuildNumber).Trim() }
 if ($bios) { $device["bios_version"] = ([string]$bios.SMBIOSBIOSVersion).Trim() }
+Set-Device "computer_name" $env:COMPUTERNAME
+if ($bios) { Set-Device "bios_serial" $bios.SerialNumber }
+if ($cs) { Set-Device "domain" $(if ($cs.PartOfDomain) { "Domain: " + $cs.Domain } else { "Workgroup: " + $cs.Domain }) }
+
+# Entra ID (Azure AD) dari dsregcmd.
+try {
+  $ds = @{}
+  foreach ($line in @(dsregcmd /status 2>$null)) {
+    if ($line -match '^\s*([^:]+?)\s*:\s*(.+?)\s*$') { $ds[$matches[1].Trim()] = $matches[2].Trim() }
+  }
+  if ($ds.Count -gt 0) {
+    $aad = if ($ds["AzureAdJoined"]) { $ds["AzureAdJoined"] } else { "N/A" }
+    $parts = @($(if ($aad -eq "YES" -and $ds["TenantName"]) { "AzureAD=YES (" + $ds["TenantName"] + ")" } else { "AzureAD=$aad" }))
+    if ($ds["WorkplaceJoined"] -eq "YES") { $parts += ("Workplace=YES" + $(if ($ds["WorkplaceTenantName"]) { " (" + $ds["WorkplaceTenantName"] + ")" } else { "" })) }
+    Set-Device "entra_id" ($parts -join " | ")
+  }
+} catch {}
+
+try {
+  $t = Get-Tpm -ErrorAction Stop
+  Set-Device "tpm" $(if ($null -ne $t.TpmPresent) { "Present=$($t.TpmPresent), Ready=$($t.TpmReady)" } else { "Unavailable" })
+} catch { Set-Device "tpm" "Unavailable (perlu administrator)" }
+
+# Semua drive terenkripsi. Kunci pemulihan TIDAK disimpan di file ini; hanya ID-nya, untuk dicari di AD/Entra.
+if ($isAdmin) {
+  try {
+    $enc = @(Get-BitLockerVolume -ErrorAction Stop | Where-Object { $_.VolumeStatus -ne "FullyDecrypted" -or $_.ProtectionStatus -eq "On" })
+    if ($enc.Count -eq 0) { Set-Device "bitlocker" "Tidak ada drive terenkripsi" }
+    $i = 0
+    foreach ($bv in $enc) {
+      $i++
+      $ids = @($bv.KeyProtector | Where-Object { $_.KeyProtectorType -eq "RecoveryPassword" } | ForEach-Object { $_.KeyProtectorId })
+      $rk = if ($ids.Count -gt 0) { "ID recovery key " + ($ids -join ", ") } else { "tanpa recovery key" }
+      Set-Device ("bitlocker_" + $i) ("{0} {1} (Protection: {2}), {3}" -f $bv.MountPoint, $bv.VolumeStatus, $bv.ProtectionStatus, $rk)
+    }
+  } catch {}
+}
+
+# Kartu jaringan fisik: MAC asli (bukan acak), mode MAC, IP.
+try {
+  $nets = @(Get-NetAdapter -ErrorAction Stop | Where-Object { $_.HardwareInterface -eq $true -and $_.Virtual -eq $false } |
+    Sort-Object @{ Expression = { if ($_.Name -match "Wi-?Fi|WLAN|Wireless") { 0 } else { 1 } } }, Name)
+  $fmt = { param($h) if ($h.Length -eq 12) { $h -replace "(.{2})(?=.)", '$1-' } else { $h } }
+  $i = 0
+  foreach ($n in $nets) {
+    $i++
+    $ip = if ($n.Status -eq "Up") { (Get-NetIPAddress -InterfaceIndex $n.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue | Select-Object -First 1).IPAddress } else { $null }
+    $cur = ([string]$n.MacAddress -replace "[^0-9A-Fa-f]", "").ToUpper()
+    $perm = ([string]$n.PermanentAddress -replace "[^0-9A-Fa-f]", "").ToUpper()
+    $curFmt = & $fmt $cur
+    $fixed = if ($perm.Length -eq 12) { & $fmt $perm } else { $curFmt }
+    $local = if ($cur.Length -ge 2) { ([Convert]::ToInt32($cur.Substring(0, 2), 16) -band 2) -ne 0 } else { $false }
+    $mode = if ($perm.Length -eq 12 -and $cur -ne $perm) { "Randomized ($curFmt)" } elseif ($local) { "Randomized / Local" } else { "Fixed" }
+    $link = if ($ip) { "$($n.Status) ($ip)" } else { [string]$n.Status }
+    Set-Device ("net_" + $i) ("{0}: MAC {1} [{2}], {3}" -f $n.Name, $fixed, $mode, $link)
+  }
+} catch {}
+
+# Office terpasang (Click-to-Run).
+$c2rYear = $null
+$c2r = Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Office\ClickToRun\Configuration" -ErrorAction SilentlyContinue
+if ($c2r -and $c2r.ProductReleaseIds) {
+  Set-Device "office_installed" ("{0} ({1}, v{2})" -f $c2r.ProductReleaseIds, $c2r.Platform, $c2r.VersionToReport)
+  if ($c2r.ProductReleaseIds -match "(2019|2021|2024)") { $c2rYear = $matches[1] }
+} else { Set-Device "office_installed" "Tidak terpasang" }
 
 # ---- 3: akses admin ----
 Run-Check 3 {
@@ -100,8 +209,93 @@ Run-Check 7 {
   $vol = Get-CimInstance Win32_LogicalDisk -Filter ("DeviceID='{0}'" -f $sysDrive)
   $freePct = [math]::Round(([double]$vol.FreeSpace / [double]$vol.Size) * 100)
   $device["disk_sistem_gb"] = [string][math]::Round($vol.Size / 1GB)
+  Set-Device "drive_sistem" ("{0} {1} GB kosong / {2} GB total" -f $sysDrive, [math]::Round($vol.FreeSpace / 1GB, 1), [math]::Round($vol.Size / 1GB, 1))
   $text = "RAM terpakai $ramUsedPct%, disk $sysDrive sisa $freePct%"
   if ($ramUsedPct -gt 90 -or $freePct -lt 10) { Add-Item 7 "ng" $text } else { Add-Item 7 "ok" $text }
+}
+
+# ---- hasil kueri paralel ----
+$lics = @(); $battRes = $null
+try { $lics = @($psLic.EndInvoke($hLic)) } catch {}
+try { $battRes = $psBatt.EndInvoke($hBatt) | Select-Object -First 1 } catch {}
+$psLic.Dispose(); $psBatt.Dispose(); $pool.Close(); $pool.Dispose()
+
+$licMap = @{ 0 = "Unlicensed"; 1 = "Licensed"; 2 = "OOB Grace"; 3 = "OOT Grace"; 4 = "Non-Genuine Grace"; 5 = "Notification"; 6 = "Extended Grace" }
+function Lic-Status($l) { $s = $licMap[[int]$l.LicenseStatus]; if (-not $s) { $s = "Code " + $l.LicenseStatus }; $s }
+
+# Lisensi Windows: hanya 5 karakter terakhir kunci yang dibaca Windows (dan disimpan di sini).
+$i = 0
+foreach ($w in @($lics | Where-Object { $_.ApplicationID -eq "55c92734-d682-4d71-983e-d6ec3f16059f" })) {
+  $i++
+  Set-Device $(if ($i -eq 1) { "windows_license" } else { "windows_license_$i" }) ("{0} | {1} | key ...{2}" -f $w.Name, (Lic-Status $w), $w.PartialProductKey)
+}
+if ($i -eq 0) { Set-Device "windows_license" "Tidak ada kunci aktif terdeteksi" }
+
+# Lisensi Office, dicocokkan ke licenses.csv (BU,Version,PIDKEY) kalau file itu ada di folder skrip.
+# Yang dipakai dari CSV hanya BU, versi, dan 5 karakter terakhir kunci; kunci lengkap tidak ikut ke laporan.
+$dbEntries = @()
+$licDb = Join-Path $PSScriptRoot "licenses.csv"
+if (Test-Path $licDb) {
+  try {
+    $dbEntries = @(Import-Csv $licDb -ErrorAction Stop | Where-Object {
+        $_.BU -and $_.Version -and $_.PIDKEY -and (@("", "key", "N/A", "NONE") -notcontains $_.PIDKEY.Trim())
+      } | ForEach-Object {
+        $k = ($_.PIDKEY.Trim() -replace "[^A-Za-z0-9]", "").ToUpper()
+        [pscustomobject]@{ BU = $_.BU.Trim(); Version = $_.Version.Trim(); Last5 = $(if ($k.Length -ge 5) { $k.Substring($k.Length - 5) } else { $k }) }
+      })
+  } catch {}
+}
+$i = 0
+foreach ($o in @($lics | Where-Object { $_.ApplicationID -eq "0ff1ce15-a989-479d-af46-f275c6370663" })) {
+  $i++
+  $partial = if ($o.PartialProductKey) { ([string]$o.PartialProductKey).Trim().ToUpper() } else { "" }
+  $licYear = $null
+  if ($o.Name -match "Office\s*(19|21|24)") { $licYear = "20" + $matches[1] } elseif ($o.Name -match "(2019|2021|2024)") { $licYear = $matches[1] }
+  $match = @($dbEntries | Where-Object { $_.Last5 -eq $partial } | Select-Object -First 1)
+  if ($match) {
+    $m = $match[0]
+    $check = if ($c2rYear) { $(if ($m.Version -eq $c2rYear) { "OK, cocok dengan Office $c2rYear" } else { "TIDAK COCOK, Office terpasang $c2rYear, lisensi $($m.Version)" }) }
+      elseif ($licYear) { $(if ($m.Version -eq $licYear) { "OK, cocok dengan edisi $licYear" } else { "TIDAK COCOK, edisi $licYear, data $($m.Version)" }) }
+      else { "versi data $($m.Version)" }
+    $bu = "BU=$($m.BU), $check"
+  } elseif ($dbEntries.Count -gt 0) {
+    $bu = "BU tidak dikenal (key ...$partial tidak ada di licenses.csv)"
+    if ($c2rYear -and $licYear -and $c2rYear -ne $licYear) { $bu += ", TIDAK COCOK, Office terpasang $c2rYear, lisensi $licYear" }
+  } else { $bu = $null }
+  $text = "{0} | {1} | key ...{2}" -f $o.Name, (Lic-Status $o), $partial
+  if ($bu) { $text += " | " + $bu }
+  Set-Device $(if ($i -eq 1) { "office_license" } else { "office_license_$i" }) $text
+}
+if ($i -eq 0) { Set-Device "office_license" "Tidak ada kunci Office aktif terdeteksi" }
+
+# Detail baterai dari powercfg /batteryreport.
+$repBatts = @(); $wbs = @()
+if ($battRes) { $repBatts = @($battRes.Rep); $wbs = @($battRes.WB) }
+$battHealth = $null
+$statusMap = @{ 1 = "Pakai baterai"; 2 = "AC terhubung"; 3 = "Penuh"; 4 = "Rendah"; 5 = "Kritis"; 6 = "Mengisi"; 7 = "Mengisi (tinggi)"; 8 = "Mengisi (rendah)"; 9 = "Mengisi (kritis)"; 10 = "Tidak diketahui"; 11 = "Terisi sebagian" }
+$count = [math]::Max($repBatts.Count, $wbs.Count)
+for ($b = 0; $b -lt $count; $b++) {
+  $rb = if ($b -lt $repBatts.Count) { $repBatts[$b] } else { $null }
+  $w = if ($b -lt $wbs.Count) { $wbs[$b] } else { $null }
+  $parts = @()
+  if ($rb) {
+    $design = [double]$rb.DesignCapacity; $full = [double]$rb.FullChargeCapacity
+    $parts += ("{0} ({1}, {2})" -f $rb.Id, $rb.Manufacturer, $rb.Chemistry)
+    $parts += ("desain {0} mWh, penuh {1} mWh" -f $rb.DesignCapacity, $rb.FullChargeCapacity)
+    if ($design -gt 0) {
+      $h = [math]::Round(($full / $design) * 100, 1)
+      if ($null -eq $battHealth) { $battHealth = $h }
+      $grade = if ($h -ge 80) { "Good" } elseif ($h -ge 60) { "Fair" } else { "Degraded / Replace Soon" }
+      $parts += "health $h% ($grade)"
+    }
+    if ($rb.CycleCount) { $parts += ("cycle " + $rb.CycleCount) }
+  }
+  if ($w) {
+    $st = $statusMap[[int]$w.BatteryStatus]; if (-not $st) { $st = "Kode " + $w.BatteryStatus }
+    $parts += ("muatan {0}% ({1})" -f $w.EstimatedChargeRemaining, $st)
+  }
+  Set-Device $(if ($b -eq 0) { "battery" } else { "battery_" + ($b + 1) }) ($parts -join " | ")
+  if ($rb -and $rb.SerialNumber) { Set-Device $(if ($b -eq 0) { "battery_serial" } else { "battery_serial_" + ($b + 1) }) $rb.SerialNumber }
 }
 
 # ---- 8: kesehatan baterai ----
@@ -114,6 +308,7 @@ Run-Check 8 {
     $design = (Get-CimInstance -Namespace root\wmi -ClassName BatteryStaticData | Select-Object -First 1).DesignedCapacity
     if ($full -and $design) { $pct = [math]::Round(($full / $design) * 100) }
   } catch {}
+  if ($null -eq $pct -and $null -ne $battHealth) { $pct = [math]::Round($battHealth) }
   if ($null -eq $pct) { Add-Item 8 "check" ("Kapasitas desain tidak terbaca; muatan sekarang {0}%." -f $bat.EstimatedChargeRemaining); return }
   $text = "Kapasitas $pct% dari desain"
   if ($pct -ge 70) { Add-Item 8 "ok" $text } else { Add-Item 8 "ng" $text }

@@ -10,6 +10,15 @@ Isi folder:
   pm-check.ps1         Skrip pengecekan (dipanggil Cek-Laptop.bat).
   pm-upload.ps1        Skrip unggah (dipanggil Upload-ke-Jejak.bat).
 
+Opsional:
+  licenses.csv         Taruh di folder ini (kolom BU,Version,PIDKEY) supaya lisensi Office dicocokkan
+                       ke BU. Hanya 5 karakter terakhir kunci yang dipakai; kunci lengkap tidak masuk
+                       laporan. Jangan dibagikan atau dimasukkan ke repo.
+
+Data yang dikumpulkan Cek-Laptop: model, serial BIOS, CPU, RAM, OS, disk, TPM, domain/Entra ID,
+BitLocker (status + ID recovery key, TANPA kunci pemulihannya), lisensi Windows/Office (5 karakter
+terakhir), Office terpasang, kartu jaringan (MAC asli, IP), kesehatan baterai, plus checklist PM.
+
 Cara pakai:
   1. Salin folder ini ke flashdisk.
   2. Di tiap laptop: klik dua kali Cek-Laptop.bat, isi nomor aset (kalau tahu).
