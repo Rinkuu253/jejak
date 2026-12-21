@@ -1,0 +1,10 @@
+# Local testing only (never use on the server):
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up --build
+# Publishes the web app on localhost:3000 and uses host-only, non-secure cookies.
+services:
+  web:
+    ports:
+      - "3000:3000"
+    environment:
+      COOKIE_DOMAIN: ""
+      COOKIE_SECURE: "false"

@@ -1,0 +1,68 @@
+# Jejak — deploy with Coolify (Docker Compose build pack) or `docker compose up -d --build`.
+# PostgreSQL is external: point DATABASE_URL at your dedicated database.
+# Every variable below is declared here so Coolify lists them in its Environment Variables tab.
+# `${VAR:?}` = required (deploy fails if empty), `${VAR:-x}` = optional with default.
+
+services:
+  api:
+    build:
+      context: ./apps/api
+    restart: unless-stopped
+    # Internal only: no published port and no public domain. `web` reaches it as http://api:3001.
+    expose:
+      - "3001"
+    environment:
+      PORT: 3001
+      # Owner login: runs migrations at startup and creates the app login below. Needs CREATEROLE.
+      DATABASE_URL: ${DATABASE_URL:?}
+      # The API serves requests as this login (no BYPASSRLS), so row level security keeps units apart.
+      # Optional: by default its password is derived from DATABASE_URL, so nothing else to set.
+      APP_DB_USER: ${APP_DB_USER:-aset_app}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-}
+      # First part of every S3 key: {APP_ENV}/{unit}/{asset}/...
+      APP_ENV: ${APP_ENV:-prod}
+      JWT_SECRET: ${JWT_SECRET:?}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-12h}
+      # AWS S3. Leave the keys empty to use an instance/IAM role instead.
+      S3_REGION: ${S3_REGION:?}
+      S3_BUCKET: ${S3_BUCKET:?}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-false}
+      S3_SIGNED_URL_TTL_SECONDS: ${S3_SIGNED_URL_TTL_SECONDS:-300}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-20}
+      # First-run seed (only creates the admin when the users table is empty).
+      SEED_UNIT_CODE: ${SEED_UNIT_CODE:-ACM}
+      SEED_UNIT_NAME: ${SEED_UNIT_NAME:-PT Contoh Maju}
+      SEED_ADMIN_USERNAME: ${SEED_ADMIN_USERNAME:-admin}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@example.com}
+      SEED_ADMIN_NAME: ${SEED_ADMIN_NAME:-Admin IT}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  web:
+    build:
+      context: ./apps/web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      API_URL: http://api:3001
+      # Cookies are set for this domain (shared with its subdomains). Empty = host-only cookie.
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-asset-mgmt.satuinti.my.id}
+      # Set to false only when serving over plain http (no TLS in front).
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+    # Only service exposed to the public: attach your domain to `web` (port 3000) in Coolify.
+    # No host port is published; Coolify's proxy reaches it over the Docker network.
+    expose:
+      - "3000"

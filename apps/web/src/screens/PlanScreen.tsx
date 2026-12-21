@@ -1,0 +1,29 @@
+import { notFound, redirect } from "next/navigation";
+import { ButtonLink } from "@/components/elements/Button";
+import { PageHeader } from "@/components/blocks/PageHeader";
+import { PlanForm } from "@/components/sections/PlanForm";
+import { api, ApiError, requireCan, type Person, type ScheduleDetail } from "@/lib/api";
+
+export async function PlanScreen({ id }: { id: string }) {
+  const session = await requireCan("pm.view");
+  if (!session.permissions.includes("pm.update")) redirect("/maintenance");
+  const plan = await api<{ schedule: ScheduleDetail; technicians: Person[] }>(`/pm/schedules/${encodeURIComponent(id)}`).catch((e) => {
+    if (e instanceof ApiError && (e.status === 404 || e.status === 422)) return null;
+    throw e;
+  });
+  if (!plan) notFound();
+  const s = plan.schedule;
+
+  return (
+    <>
+      <PageHeader
+        title="Atur jadwal"
+        subtitle={<span className="t-id text-[13px]">{s.assetNumber} · {s.picName ?? "Stok IT"}</span>}
+        actions={<ButtonLink href="/maintenance" scroll={false}>Kembali ke daftar</ButtonLink>}
+      />
+      <div className="max-w-[720px]">
+        <PlanForm key={s.id} schedule={s} technicians={plan.technicians} backHref="/maintenance" />
+      </div>
+    </>
+  );
+}

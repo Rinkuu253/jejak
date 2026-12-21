@@ -1,0 +1,76 @@
+/* Aset IT design tokens — ported from the design system's tokens.css. */
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --surface-page: #f5f6fa;
+  --surface-card: #ffffff;
+  --surface-nav: #1e1b4b;
+  --ink: #161a2e;
+  --ink-muted: #5a607a;
+  --on-primary: #ffffff;
+  --on-accent: #ffffff;
+  --on-nav: #ffffff;
+  --nav-ink: #c9cbef;
+  --nav-ink-muted: #a5a8d6;
+  --border: #e2e4ee;
+  --border-subtle: #eef0f6;
+  --border-control: #7a8099;
+  --primary: #1d5bd6;
+  --primary-hover: #1747a8;
+  --primary-soft: #e8effc;
+  --accent: #6d3fd1;
+  --accent-hover: #5a31b3;
+  --accent-soft: #f0eafd;
+  --accent-fg: #5531a8;
+  --success-fg: #0f5f58;
+  --success-bg: #e6f4f2;
+  --success-solid: #0f766e;
+  --warning-fg: #8a4b00;
+  --warning-bg: #fff1e0;
+  --warning-solid: #b45309;
+  --danger-fg: #b42318;
+  --danger-bg: #fdecec;
+  --neutral-fg: #3d4357;
+  --neutral-bg: var(--border-subtle);
+  --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #1d5bd6;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-page: #0e1020;
+  --surface-card: #171a2e;
+  --surface-nav: #0a0b18;
+  --ink: #e8e9f5;
+  --ink-muted: #a3a7c2;
+  --on-primary: #0b1020;
+  --on-accent: #140c2e;
+  --on-nav: #ffffff;
+  --nav-ink: #c9cbef;
+  --nav-ink-muted: #9295c4;
+  --border: #2a2e48;
+  --border-subtle: #22253b;
+  --border-control: #6b7194;
+  --primary: #7ea8f8;
+  --primary-hover: #a3c1fb;
+  --primary-soft: #1c2a4f;
+  --accent: #b39bfa;
+  --accent-hover: #c9b8fc;
+  --accent-soft: #2a2150;
+  --accent-fg: #c4b2fc;
+  --success-fg: #5fd3c5;
+  --success-bg: #12302d;
+  --success-solid: #3bb8a8;
+  --warning-fg: #f5b56b;
+  --warning-bg: #3a2610;
+  --warning-solid: #e09442;
+  --danger-fg: #f59a92;
+  --danger-bg: #3d1715;
+  --neutral-fg: #c3c7da;
+  --neutral-bg: var(--border-subtle);
+  --focus-ring: 0 0 0 2px #171a2e, 0 0 0 4px #7ea8f8;
+}
+:root {
+  --control-height: 44px;
+  --tab-height: 48px;
+  --topbar-height: 64px;
+  --nav-width: 232px;
+  --thumb: 64px;
+}

@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1793961373694,
+      "tag": "0000_jejak_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793961392816,
+      "tag": "0001_rls_functions",
+      "breakpoints": true
+    }
+  ]
+}

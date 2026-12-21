@@ -1,0 +1,94 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { apiWrite } from "@/lib/api";
+
+export interface FormState { error?: string; notice?: string }
+
+const str = (f: FormData, k: string) => String(f.get(k) ?? "");
+const flag = (f: FormData, k: string) => f.get(k) === "on";
+
+/** Creates (then opens the new row in its drawer) or updates. */
+async function save(
+  form: FormData,
+  base: string,
+  createdPath: (id: string) => string,
+  body: Record<string, unknown>,
+  doneNotice: string,
+): Promise<FormState> {
+  const id = str(form, "id");
+  const res = id ? await apiWrite("PATCH", `${base}/${id}`, body) : await apiWrite<{ id: string }>("POST", base, body);
+  if (!res.ok) return { error: res.error };
+  revalidatePath("/", "layout");
+  if (!id) redirect(createdPath((res.data as { id: string }).id));
+  return { notice: doneNotice };
+}
+
+async function remove(form: FormData, base: string, page: string): Promise<FormState> {
+  const res = await apiWrite("DELETE", `${base}/${str(form, "id")}`);
+  if (!res.ok) return { error: res.error };
+  revalidatePath("/", "layout");
+  redirect(str(form, "back") || page);
+}
+
+// ---- users ----
+export async function saveUserAction(_: FormState, f: FormData): Promise<FormState> {
+  return save(
+    f,
+    "/master/users",
+    (id) => `/users/${id}`,
+    {
+      fullName: str(f, "fullName"),
+      username: str(f, "username"),
+      email: str(f, "email"),
+      department: str(f, "department"),
+      password: str(f, "password") || undefined,
+      roleId: str(f, "roleId"),
+      unitId: str(f, "unitId"),
+      active: flag(f, "active"),
+    },
+    "Perubahan pengguna disimpan",
+  );
+}
+export async function deleteUserAction(_: FormState, f: FormData) {
+  return remove(f, "/master/users", "/users");
+}
+export async function resetPasswordAction(_: FormState, f: FormData): Promise<FormState> {
+  const res = await apiWrite<{ password: string }>("POST", `/master/users/${str(f, "id")}/reset-password`);
+  if (!res.ok) return { error: res.error };
+  return { notice: `Password sementara: ${res.data.password}` };
+}
+
+// ---- roles ----
+export async function saveRoleAction(_: FormState, f: FormData): Promise<FormState> {
+  return save(
+    f,
+    "/master/roles",
+    (id) => `/roles?sel=${id}`,
+    {
+      name: str(f, "name"),
+      description: str(f, "description"),
+      allUnits: str(f, "scope") === "all",
+      permissions: f.getAll("perm").map(String),
+    },
+    "Perubahan role disimpan",
+  );
+}
+export async function deleteRoleAction(_: FormState, f: FormData) {
+  return remove(f, "/master/roles", "/roles");
+}
+
+// ---- units ----
+export async function saveUnitAction(_: FormState, f: FormData): Promise<FormState> {
+  return save(
+    f,
+    "/master/units",
+    (id) => `/units/${id}`,
+    { name: str(f, "name"), code: str(f, "code"), note: str(f, "note"), active: flag(f, "active") },
+    "Perubahan unit disimpan",
+  );
+}
+export async function deleteUnitAction(_: FormState, f: FormData) {
+  return remove(f, "/master/units", "/units");
+}
