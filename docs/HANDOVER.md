@@ -134,7 +134,7 @@ Policy `unit_isolation` di 15 tabel ber-`unit_id`:
 - Setiap request API: `auth-plugin` → `find_session(userId)` membaca ulang user, role, permission, status aktif, dan
   lock. **Nonaktifkan user / ubah role berlaku seketika**; tidak ada cache.
 - **Permission** = string `menu.action`. Menu (`domain/permissions.ts → MENUS`, disimpan di tabel `menus`):
-  `home, assets, record, pm, bitlocker, docs, report, users, roles, units, kb`. Aksi: `view, create, update, delete, export`.
+  `home, assets, record, pm, bitlocker, network, docs, report, users, roles, units, models, kb`. Aksi: `view, create, update, delete, export`.
   Disimpan sebagai satu baris `role_permissions` per menu (kolom `can_*`).
 - Role bawaan (`is_system`, tidak bisa dihapus): **Admin IT** (semua, semua unit), **Teknisi**, **Viewer**.
 - Pengaman di `application/master-data.ts`: tidak bisa menonaktifkan/menghapus/mengganti role atau unit akun
@@ -317,6 +317,20 @@ Editor template checklist memang tidak punya papan desain; tampilannya hanya dis
 - RLS mengikuti aset (`asset_visible`), bukan `unit_id`. Key lama tetap disimpan dan ditandai **Key lama** kalau laporan
   terbaru memuat key lain untuk drive yang sama.
 - Key disimpan sebagai teks biasa di database, dan belum ada catatan siapa yang membuka key.
+
+### 6.7b Daftar MAC (`/network`) dan Merek & tipe laptop (`/laptop-models`), migrasi `0006`
+
+- `network_macs`: satu baris per MAC. Baris milik aset memakai `asset_id` (hostname dan unit dibaca dari aset); perangkat yang
+  belum jadi aset memakai `unit_id` + `hostname` teks. Selalu salah satu (`network_macs_owner_check`), RLS mengikuti pemiliknya.
+- Upload alat PM mengisi baris `source = 'pm'` dari `net_N` (`networkCards` di `domain/network.ts`) dan menyambungkan baris manual
+  yang hostname atau MAC-nya cocok di unit yang sama. Baris `pm` hanya bisa diubah catatannya. Kartu yang tidak ada lagi di laporan
+  baru tetap disimpan, kecuali MAC acak. MAC yang sama boleh ada di dua aset (dongle USB); tanggal cek terbaru yang berlaku.
+- `laptop_models` dipakai bersama semua unit (tanpa RLS); hanya role semua-unit yang bisa mengubahnya. `assets.laptop_model_id`
+  diisi trigger `assets_set_laptop_model`: model dari Windows (`device_info.model`) dulu, lalu Merek + Model di data master.
+  Model master yang sama dengan hostname diabaikan, karena alat PM mengisi field itu dengan hostname saat membuat aset.
+- Yang dianggap laptop: Jenis perangkat berisi laptop/notebook, lalu ada data baterai, lalu grup aset. Kalau salah, isi Jenis perangkat.
+- `laptop_model_aliases` menyimpan semua ejaan sebuah tipe, jadi ganti nama dan gabung tidak batal saat laporan berikutnya masuk.
+  Gabung tidak bisa dibatalkan.
 
 ### 6.8 Watermark "Created with SatuInti"
 

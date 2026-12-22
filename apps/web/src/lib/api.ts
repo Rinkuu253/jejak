@@ -371,6 +371,40 @@ export interface BitlockerRow {
   isCurrent: boolean;
 }
 
+// ---------------------------------------------------------------- MAC addresses
+
+export interface MacRow {
+  id: string;
+  assetId: string | null;
+  assetNumber: string | null;
+  hostname: string | null;
+  picName: string | null;
+  unitId: string;
+  mac: string;
+  activeMac: string | null;
+  isRandom: boolean;
+  adapter: string | null;
+  lastIp: string | null;
+  source: "pm" | "manual";
+  note: string | null;
+  lastSeenAt: string | null;
+}
+export interface NetworkHost { id: string; assetNumber: string; hostname: string | null; unitId: string }
+
+// ---------------------------------------------------------------- laptop brands & types
+
+export interface LaptopModel {
+  id: string;
+  brand: string;
+  name: string;
+  note: string | null;
+  total: number;
+  inUse: number;
+  available: number;
+  repair: number;
+  gone: number;
+}
+
 // ---------------------------------------------------------------- reports
 
 export interface ReportOverview {

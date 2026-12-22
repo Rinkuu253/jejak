@@ -108,10 +108,12 @@ checklist hanya boleh punya satu panduan terbit.
 | Catat perubahan | Serah terima dan kejadian lain | `record` |
 | Maintenance | Kampanye, jadwal, pengerjaan PM, template checklist | `pm` |
 | BitLocker database | Recovery key laptop per drive, dicari lewat nomor aset, nama komputer, pemakai, atau ID key. Key baru tampil setelah klik **Lihat key** | `bitlocker` (bawaan hanya Admin IT) |
+| Daftar MAC | MAC address, kartu jaringan, dan IP terakhir per hostname. Terisi dari alat PM; perangkat lain bisa ditambah sendiri, juga yang belum jadi aset | `network` |
 | Dokumen | Berita Acara, unggah scan, arsip lama, aturan wajib | `docs` |
 | Audit fisik | Stock opname | `assets` |
 | Laporan | Statistik PM dan umur aset | `report` |
 | Panduan | Knowledge base | `kb` |
+| Merek & tipe laptop | Master merek dan tipe, dengan jumlah laptop per tipe (tanpa yang hilang atau dihapuskan). Bisa tambah, ganti nama, dan gabungkan tipe yang dobel | `models` |
 | Users / Role akses / Unit | Master data dan hak akses | `users` / `roles` / `units` |
 
 Form tambah/ubah (user, unit, panduan, kampanye, jadwal, template, unggah scan) dibuka di **halaman sendiri**, bukan

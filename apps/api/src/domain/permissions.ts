@@ -22,11 +22,13 @@ export const MENUS: readonly MenuDef[] = [
   { key: "pm", label: "Maintenance", group: "Aset", sortOrder: 40, actions: ALL },
   // "view" opens the list and lets the user reveal a recovery key.
   { key: "bitlocker", label: "BitLocker database", group: "Aset", sortOrder: 45, actions: ["view"] },
+  { key: "network", label: "Daftar MAC", group: "Aset", sortOrder: 47, actions: CRUD },
   { key: "docs", label: "Dokumen", group: "Aset", sortOrder: 50, actions: ["view", "create", "update", "export"] },
   { key: "report", label: "Laporan", group: "Umum", sortOrder: 60, actions: ["view", "export"] },
   { key: "users", label: "Pengguna", group: "Master data", sortOrder: 70, actions: ALL },
   { key: "roles", label: "Role & hak akses", group: "Master data", sortOrder: 80, actions: CRUD },
   { key: "units", label: "Unit", group: "Master data", sortOrder: 90, actions: CRUD },
+  { key: "models", label: "Merek & tipe laptop", group: "Master data", sortOrder: 95, actions: CRUD },
   { key: "kb", label: "Panduan & knowledge", group: "Master data", sortOrder: 100, actions: ALL },
 ];
 
@@ -60,7 +62,9 @@ export const DEFAULT_ROLES: { name: string; description: string; allUnits: boole
       assets: ["view", "create", "update", "export"],
       record: ["view", "create"],
       pm: ["view", "create", "update", "export"],
+      network: ["view", "create", "update"],
       docs: ["view", "create", "update", "export"],
+      models: ["view"],
       report: ["view", "export"],
       kb: ["view", "create", "update"],
     }),
@@ -73,7 +77,9 @@ export const DEFAULT_ROLES: { name: string; description: string; allUnits: boole
       home: ["view"],
       assets: ["view", "export"],
       pm: ["view", "export"],
+      network: ["view"],
       docs: ["view", "export"],
+      models: ["view"],
       report: ["view", "export"],
       kb: ["view"],
     }),

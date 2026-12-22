@@ -1,5 +1,6 @@
 import { DomainError } from "../domain/asset";
 import { splitRecoveryKeys } from "../domain/bitlocker";
+import { networkCards } from "../domain/network";
 import { nextDueDate, parseDeviceReport, type PmResult } from "../domain/maintenance";
 import { AGREED_VIA, FOLLOW_UPS, PM_CONDITIONS, REVISION_REQUESTERS } from "../domain/values";
 import { generatePmReportPdf, type PmReportPdfData } from "../infrastructure/pdf";
@@ -208,6 +209,7 @@ export function uploadReport(d: Deps, s: Session, id: string, raw: unknown) {
           : "manual";
     await r.pm.saveDeviceReport({ id: sch.id, unitId: sch.unitId, assetId: asset.id }, { ...report, matchedBy, payload: clean }, s.userId);
     await r.bitlocker.save(asset.id, keys, s.userId);
+    await r.network.saveReport(asset, report.hostname ?? asset.hostname, networkCards(report.device), s.userId);
 
     let mapped = 0;
     for (const it of report.items) {
@@ -250,6 +252,7 @@ export function uploadAssetReport(d: Deps, s: Session, assetNumber: string, raw:
           : "manual";
     await r.pm.saveDeviceReport({ id: null, unitId: asset.unitId, assetId: asset.id }, { ...report, matchedBy, payload: clean }, s.userId);
     await r.bitlocker.save(asset.id, keys, s.userId);
+    await r.network.saveReport(asset, report.hostname ?? asset.hostname, networkCards(report.device), s.userId);
     await r.pm.updateAssetDevice(
       asset.id,
       { deviceInfo: mergeDeviceInfo(asset.deviceInfo, report.device), biosSerial: report.biosSerial, hostname: report.hostname },

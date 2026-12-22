@@ -6,7 +6,7 @@ import { Input, Select } from "@/components/elements/Input";
 import { FormField } from "@/components/blocks/FormField";
 
 interface Props {
-  values: { q?: string; group?: string; department?: string; location?: string; status?: string; pageSize?: string };
+  values: { q?: string; group?: string; department?: string; location?: string; model?: string; status?: string; pageSize?: string };
   facets: { groups: string[]; departments: string[]; locations: string[] };
 }
 
@@ -40,6 +40,7 @@ export function AssetFilters({ values, facets }: Props) {
       className="flex flex-wrap items-end gap-3"
     >
       {values.status && <input type="hidden" name="status" value={values.status} />}
+      {values.model && <input type="hidden" name="model" value={values.model} />}
       {values.pageSize && <input type="hidden" name="pageSize" value={values.pageSize} />}
       <FormField label="Cari" className="flex-[2_1_260px]">
         <Input type="search" name="q" defaultValue={values.q} placeholder="Nomor aset, deskripsi, nomor seri, pemakai…" />

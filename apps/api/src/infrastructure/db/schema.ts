@@ -16,6 +16,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
@@ -102,6 +103,27 @@ export const users = pgTable(
 
 // ---------------------------------------------------------------- Aset & riwayat
 
+/** Master list of laptop brands and types, shared by all units. Filled by the assets_set_laptop_model trigger and by hand. */
+export const laptopModels = pgTable(
+  "laptop_models",
+  {
+    id: id(),
+    brand: text("brand").notNull(),
+    name: text("name").notNull(),
+    note: text("note"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("laptop_models_brand_name").on(sql`lower(${t.brand})`, sql`lower(${t.name})`)],
+);
+
+/** Every spelling that means a model ("dell latitude 5440"), so renaming or merging a model survives the next report. */
+export const laptopModelAliases = pgTable("laptop_model_aliases", {
+  id: id(),
+  modelId: uuid("model_id").notNull().references(() => laptopModels.id, { onDelete: "cascade" }),
+  key: text("key").notNull().unique(),
+});
+
 export const assets = pgTable(
   "assets",
   {
@@ -132,6 +154,8 @@ export const assets = pgTable(
     deviceInfo: jsonb("device_info").$type<Record<string, unknown>>().notNull().default({}),
     biosSerial: text("bios_serial"),
     hostname: text("hostname"),
+    /** Set by the assets_set_laptop_model trigger; null when the asset isn't a laptop or its type is unknown. */
+    laptopModelId: uuid("laptop_model_id").references(() => laptopModels.id),
     createdBy: uuid("created_by").references(() => users.id),
     updatedBy: uuid("updated_by").references(() => users.id),
     createdAt: createdAt(),
@@ -146,6 +170,7 @@ export const assets = pgTable(
     index("assets_pic_idx").on(t.picUserId),
     index("assets_parent_idx").on(t.parentAssetId),
     index("assets_serial_idx").on(t.serialNumber),
+    index("assets_laptop_model_idx").on(t.laptopModelId),
   ],
 );
 
@@ -465,6 +490,41 @@ export const bitlockerKeys = pgTable(
     lastSeenAt: ts("last_seen_at").notNull().defaultNow(),
   },
   (t) => [unique("bitlocker_keys_asset_key").on(t.assetId, t.recoveryKey)],
+);
+
+/**
+ * MAC addresses. A row belongs either to an asset (then hostname and unit come from the asset and follow it) or, for a
+ * device that isn't an asset yet, to a unit with its own hostname text.
+ */
+export const networkMacs = pgTable(
+  "network_macs",
+  {
+    id: id(),
+    assetId: uuid("asset_id").references(() => assets.id, { onDelete: "cascade" }),
+    unitId: uuid("unit_id").references(() => units.id),
+    hostname: text("hostname"),
+    /** "AA-BB-CC-DD-EE-FF" */
+    mac: text("mac").notNull(),
+    /** The random address in use when it differs from the card's own. */
+    activeMac: text("active_mac"),
+    isRandom: boolean("is_random").notNull().default(false),
+    adapter: text("adapter"),
+    lastIp: text("last_ip"),
+    source: text("source").$type<v.MacSource>().notNull().default("manual"),
+    note: text("note"),
+    lastSeenAt: ts("last_seen_at"),
+    createdBy: uuid("created_by").references(() => users.id),
+    updatedBy: uuid("updated_by").references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check("network_macs_owner_check", sql`(${t.assetId} is null) <> (${t.unitId} is null)`),
+    oneOf("network_macs_source_check", t.source, v.MAC_SOURCES),
+    unique("network_macs_asset_mac").on(t.assetId, t.mac),
+    unique("network_macs_unit_mac").on(t.unitId, t.mac),
+    index("network_macs_mac_idx").on(t.mac),
+  ],
 );
 
 export const pmResults = pgTable(

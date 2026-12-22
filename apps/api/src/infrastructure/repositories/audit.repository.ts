@@ -7,6 +7,7 @@ import { assets, auditItems, audits, users } from "../db/schema";
 const scanner = alias(users, "scanner");
 /** Same expression as the asset list (asset.repository): the model is not a column. */
 const model = sql<string | null>`coalesce(
+  (select concat_ws(' ', lm.brand, lm.name) from laptop_models lm where lm.id = "assets"."laptop_model_id"),
   nullif(trim(concat_ws(' ', "assets"."spec"->>'manufacture', "assets"."spec"->>'machine_device_name')), ''),
   "assets"."device_info"->>'model')`;
 

@@ -43,3 +43,6 @@ export const CHUNK_SOURCES = ["kb_version", "finding"] as const;
 
 export const PERMISSION_ACTIONS = ["view", "create", "update", "delete", "export"] as const;
 export type Action = (typeof PERMISSION_ACTIONS)[number];
+
+export const MAC_SOURCES = ["pm", "manual"] as const;
+export type MacSource = (typeof MAC_SOURCES)[number];

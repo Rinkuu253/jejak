@@ -4,6 +4,7 @@ import type { Tx } from "../db/client";
 
 /** Same expression as the asset list: the model is not a column. */
 const model = sql`coalesce(
+  (select concat_ws(' ', lm.brand, lm.name) from laptop_models lm where lm.id = a.laptop_model_id),
   nullif(trim(concat_ws(' ', a.spec->>'manufacture', a.spec->>'machine_device_name')), ''),
   a.device_info->>'model')`;
 /** Year the device was made, else the year it started being used. */

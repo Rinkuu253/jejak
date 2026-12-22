@@ -1,4 +1,5 @@
 import type { RecoveryKey } from "../domain/bitlocker";
+import type { NetworkCard } from "../domain/network";
 import type { AssetState, EventType } from "../domain/asset";
 import type { DocMode } from "../domain/documents";
 import type { MenuDef } from "../domain/permissions";
@@ -134,6 +135,7 @@ export interface AssetFilter {
   assetGroup?: string;
   department?: string;
   location?: string;
+  laptopModelId?: string;
   page: number;
   pageSize: number;
 }
@@ -755,7 +757,82 @@ export interface BitlockerRepository {
   reveal(id: string): Promise<string | null>;
 }
 
+// ---------------------------------------------------------------- MAC addresses
+
+export interface NetworkFilter { unitId?: string; q?: string; page: number; pageSize: number }
+export interface NetworkRow {
+  id: string;
+  /** Null for a device that isn't an asset (yet). */
+  assetId: string | null;
+  assetNumber: string | null;
+  hostname: string | null;
+  picName: string | null;
+  unitId: string;
+  mac: string;
+  activeMac: string | null;
+  isRandom: boolean;
+  adapter: string | null;
+  lastIp: string | null;
+  source: "pm" | "manual";
+  note: string | null;
+  lastSeenAt: Date | null;
+}
+export interface NetworkHost { id: string; assetNumber: string; hostname: string | null; unitId: string }
+export interface NetworkEntry {
+  assetId: string | null;
+  unitId: string | null;
+  hostname: string | null;
+  mac: string;
+  adapter: string | null;
+  lastIp: string | null;
+  note: string | null;
+}
+export interface NetworkRepository {
+  /** Cards of one PM tool report. Also links rows typed in earlier for this hostname or MAC. */
+  saveReport(asset: { id: string; unitId: string }, hostname: string | null, cards: NetworkCard[], by: string): Promise<void>;
+  list(f: NetworkFilter): Promise<{ items: NetworkRow[]; total: number }>;
+  get(id: string): Promise<NetworkRow | null>;
+  /** First row (in the units this session sees) that has the address. */
+  findMac(mac: string, exceptId?: string): Promise<NetworkRow | null>;
+  hosts(unitId?: string): Promise<NetworkHost[]>;
+  /** Assets of a unit whose hostname or asset number is exactly `q`, ignoring case. */
+  matchHost(q: string, unitId: string): Promise<NetworkHost[]>;
+  create(e: NetworkEntry, by: string): Promise<string>;
+  update(id: string, patch: Partial<NetworkEntry>, by: string): Promise<void>;
+  remove(id: string): Promise<void>;
+}
+
+// ---------------------------------------------------------------- laptop brands & types
+
+export interface LaptopModelRow {
+  id: string;
+  brand: string;
+  name: string;
+  note: string | null;
+  /** Laptops still owned: everything except lost and disposed. */
+  total: number;
+  inUse: number;
+  available: number;
+  repair: number;
+  /** Lost or disposed; not part of `total`. */
+  gone: number;
+}
+export interface LaptopModelInput { brand: string; name: string; note: string | null }
+export interface LaptopModelRepository {
+  list(f: { unitId?: string; q?: string }): Promise<LaptopModelRow[]>;
+  get(id: string): Promise<LaptopModelRow | null>;
+  /** The model a brand + type already stands for, also under an older or merged name. */
+  findByName(brand: string, name: string): Promise<{ id: string; brand: string; name: string } | null>;
+  create(m: LaptopModelInput): Promise<string>;
+  update(id: string, m: LaptopModelInput): Promise<void>;
+  /** Moves the assets and known spellings of `id` to `intoId`, then deletes `id`. */
+  merge(id: string, intoId: string): Promise<void>;
+  remove(id: string): Promise<void>;
+}
+
 export interface Repos {
+  network: NetworkRepository;
+  laptopModels: LaptopModelRepository;
   bitlocker: BitlockerRepository;
   reports: ReportRepository;
   audits: AuditRepository;

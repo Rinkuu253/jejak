@@ -23,6 +23,8 @@ import { documentRoutes } from "./document-routes";
 import { masterRoutes } from "./master-routes";
 import { auditRoutes } from "./audit-routes";
 import { bitlockerRoutes } from "./bitlocker-routes";
+import { laptopModelRoutes } from "./laptop-model-routes";
+import { networkRoutes } from "./network-routes";
 import { knowledgeRoutes } from "./knowledge-routes";
 import { pmRoutes } from "./pm-routes";
 import { reportRoutes } from "./report-routes";
@@ -50,6 +52,8 @@ export const routes = new Elysia()
   .use(knowledgeRoutes)
   .use(auditRoutes)
   .use(bitlockerRoutes)
+  .use(networkRoutes)
+  .use(laptopModelRoutes)
   .use(reportRoutes)
   .get("/health", () => ({ ok: true }))
 
@@ -96,6 +100,7 @@ export const routes = new Elysia()
             assetGroup: query.group || undefined,
             department: query.department || undefined,
             location: query.location || undefined,
+            laptopModelId: query.model || undefined,
             page,
             pageSize,
           }),
@@ -105,7 +110,7 @@ export const routes = new Elysia()
       }),
     {
       beforeHandle: requires("assets.view"),
-      query: t.Object({ unitId: str, status: str, q: str, group: str, department: str, location: str, page: str, pageSize: str }),
+      query: t.Object({ unitId: str, status: str, q: str, group: str, department: str, location: str, model: t.Optional(t.Union([t.String({ format: "uuid" }), t.Literal("")])), page: str, pageSize: str }),
     },
   )
 
@@ -202,8 +207,12 @@ export const routes = new Elysia()
     ({ session, query }) =>
       uow(me(session), async (r) => {
         const s = me(session);
-        const [people, facets] = await Promise.all([r.users.people(s.unitId ?? undefined), r.assets.facets(scopeUnit(s, query.unitId))]);
-        return { people, ...facets };
+        const [people, facets, models] = await Promise.all([
+          r.users.people(s.unitId ?? undefined),
+          r.assets.facets(scopeUnit(s, query.unitId)),
+          r.laptopModels.list({}),
+        ]);
+        return { people, ...facets, laptopModels: models.map(({ brand, name }) => ({ brand, name })) };
       }),
     { beforeHandle: requires("assets.create"), query: t.Object({ unitId: str }) },
   )

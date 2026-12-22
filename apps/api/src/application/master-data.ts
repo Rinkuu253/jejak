@@ -3,16 +3,12 @@ import { DomainError } from "../domain/asset";
 import { sanitizePermissions } from "../domain/permissions";
 import { ForbiddenError, NotFoundError } from "./errors";
 import type { Repos, Session, UnitOfWork, UserFilter } from "./ports";
+import { requireGlobal } from "./scope";
 
 export interface MasterDeps {
   uow: UnitOfWork;
   hashPassword: (plain: string) => Promise<string>;
 }
-
-/** Sessions limited to one unit (role without "Semua unit") cannot touch other units or global settings. */
-const requireGlobal = (s: Session) => {
-  if (s.unitId) throw new ForbiddenError("Hanya role dengan akses semua unit yang bisa mengubah ini");
-};
 
 const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const orNull = (v: unknown) => text(v) || null;

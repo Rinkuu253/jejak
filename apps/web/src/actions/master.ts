@@ -79,6 +79,36 @@ export async function deleteRoleAction(_: FormState, f: FormData) {
   return remove(f, "/master/roles", "/roles");
 }
 
+// ---- laptop brands & types ----
+export async function saveLaptopModelAction(_: FormState, f: FormData): Promise<FormState> {
+  return save(f, "/laptop-models", () => "/laptop-models", { brand: str(f, "brand"), name: str(f, "name"), note: str(f, "note") }, "Perubahan tipe disimpan");
+}
+export async function mergeLaptopModelAction(_: FormState, f: FormData): Promise<FormState> {
+  const into = str(f, "intoId");
+  if (!into) return { error: "Pilih tipe tujuan dulu" };
+  const res = await apiWrite("POST", `/laptop-models/${str(f, "id")}/merge`, { intoId: into });
+  if (!res.ok) return { error: res.error };
+  revalidatePath("/", "layout");
+  redirect(`/laptop-models/${into}`);
+}
+export async function deleteLaptopModelAction(_: FormState, f: FormData) {
+  return remove(f, "/laptop-models", "/laptop-models");
+}
+
+// ---- MAC addresses ----
+export async function saveMacAction(_: FormState, f: FormData): Promise<FormState> {
+  return save(
+    f,
+    "/network",
+    () => "/network",
+    { mac: str(f, "mac"), host: str(f, "host"), unitId: str(f, "unitId") || undefined, adapter: str(f, "adapter"), ip: str(f, "ip"), note: str(f, "note") },
+    "Perubahan MAC disimpan",
+  );
+}
+export async function deleteMacAction(_: FormState, f: FormData) {
+  return remove(f, "/network", "/network");
+}
+
 // ---- units ----
 export async function saveUnitAction(_: FormState, f: FormData): Promise<FormState> {
   return save(

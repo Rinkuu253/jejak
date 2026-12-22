@@ -8,6 +8,8 @@ import { dashboardRepository } from "./dashboard.repository";
 import { documentRepository } from "./document.repository";
 import { eventRepository } from "./event.repository";
 import { historyRepository } from "./history.repository";
+import { laptopModelRepository } from "./laptop-model.repository";
+import { networkRepository } from "./network.repository";
 import { knowledgeRepository } from "./knowledge.repository";
 import { pmRepository } from "./pm.repository";
 import { reportRepository } from "./report.repository";
@@ -30,6 +32,8 @@ const repos = (tx: Tx): Repos => ({
   audits: auditRepository(tx),
   reports: reportRepository(tx),
   bitlocker: bitlockerRepository(tx),
+  network: networkRepository(tx),
+  laptopModels: laptopModelRepository(tx),
 });
 
 export const unitOfWork: UnitOfWork = (session, work) =>
