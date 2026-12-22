@@ -217,7 +217,7 @@ export const routes = new Elysia()
         const [facets, models, employees, employeeDepartments] = await Promise.all([
           r.assets.facets(scopeUnit(s, query.unitId)),
           r.laptopModels.list({}),
-          r.employees.options(),
+          r.employees.options(s.permissions.includes("assets.view")),
           r.employees.departments(s.unitId ?? undefined),
         ]);
         return { ...facets, employees, employeeDepartments, laptopModels: models.map(({ brand, name }) => ({ brand, name })) };
@@ -281,15 +281,16 @@ export const routes = new Elysia()
       uow(me(session), async (r) => {
         const s = me(session);
         const unitId = scopeUnit(s, query.unitId) ?? s.homeUnitId;
-        const [rules, numbers, locations, units, employees, departments] = await Promise.all([
+        const [rules, numbers, locations, units, employees, departments, spares] = await Promise.all([
           r.documents.rules(),
           r.documents.peekNumbers(unitId, new Date()),
           r.assets.locations(unitId),
           r.units.list(s.unitId),
-          r.employees.options(),
+          r.employees.options(s.permissions.includes("assets.view")),
           r.employees.departments(s.unitId ?? undefined),
+          s.permissions.includes("assets.view") ? r.assets.spares(unitId) : [],
         ]);
-        return { rules: rules.filter((x) => x.required), numbers, locations, units: units.map(({ id, name }) => ({ id, name })), employees, departments };
+        return { rules: rules.filter((x) => x.required), numbers, locations, units: units.map(({ id, name }) => ({ id, name })), employees, departments, spares };
       }),
     { beforeHandle: requires("record.create"), query: t.Object({ unitId: str }) },
   )

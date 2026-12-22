@@ -21,7 +21,7 @@ export function LaptopModelForm({ model, models, canEdit, canDelete }: { model?:
       <form onSubmit={onSubmit} className="flex flex-col gap-6 rounded-lg border border-line bg-card p-6">
         <fieldset disabled={!canEdit} className="m-0 flex flex-col gap-4 border-0 p-0">
           <input type="hidden" name="id" value={model?.id ?? ""} />
-          <FormField label="Merek"><SuggestInput name="brand" options={[...new Set(models.map((m) => m.brand))]} defaultValue={model?.brand} placeholder="mis. Lenovo" maxLength={60} required /></FormField>
+          <FormField label="Merek"><SuggestInput name="brand" options={[...new Set(models.map((m) => m.brand))]} defaultValue={model?.brand} placeholder="Cari atau ketik, mis. Lenovo" maxLength={60} required /></FormField>
           <FormField label="Tipe" hint={model ? "Boleh diganti ke nama yang lebih enak dibaca. Hasil alat PM berikutnya tetap masuk ke tipe ini." : undefined}>
             <Input name="name" defaultValue={model?.name} placeholder="mis. ThinkPad E14 Gen 5" maxLength={120} required autoComplete="off" />
           </FormField>

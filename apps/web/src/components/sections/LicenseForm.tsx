@@ -9,6 +9,7 @@ import { FormFooter, FormSection } from "@/components/blocks/FormSection";
 import { SubmitButton } from "@/components/blocks/SubmitButton";
 import { ButtonLink } from "@/components/elements/Button";
 import { Input, Select, Textarea } from "@/components/elements/Input";
+import { SuggestInput } from "@/components/elements/SuggestInput";
 import type { LicenseRow, LicenseTarget, Unit } from "@/lib/api";
 import { LICENSE_TARGET_LABEL } from "@/lib/labels";
 import { useFormAction } from "@/lib/use-form-action";
@@ -19,8 +20,9 @@ const TARGET_HINT: Record<LicenseTarget, string> = {
   email: "Lisensi email, mis. Microsoft 365. Pemakainya ikut pemilik akun email.",
 };
 
-export function LicenseForm({ row, units, defaultUnitId, canEdit, canDelete }: {
+export function LicenseForm({ row, vendors, units, defaultUnitId, canEdit, canDelete }: {
   row?: LicenseRow;
+  vendors: string[];
   units: Unit[];
   defaultUnitId: string;
   canEdit: boolean;
@@ -37,7 +39,7 @@ export function LicenseForm({ row, units, defaultUnitId, canEdit, canDelete }: {
         <fieldset disabled={!canEdit} className="m-0 flex flex-col gap-6 border-0 p-0">
           <FormSection title={row ? "Data lisensi" : "Lisensi"}>
             <FormField label="Nama lisensi"><Input name="name" defaultValue={row?.name} placeholder="mis. Microsoft 365 Business Basic" maxLength={160} required autoComplete="off" /></FormField>
-            <FormField label="Vendor"><Input name="vendor" defaultValue={row?.vendor ?? ""} placeholder="mis. Microsoft" maxLength={120} /></FormField>
+            <FormField label="Vendor"><SuggestInput name="vendor" options={vendors} defaultValue={row?.vendor ?? ""} placeholder="Cari atau ketik, mis. Microsoft" maxLength={120} /></FormField>
             <FormField label="Dipasang ke" hint={locked ? "Tidak bisa diganti selama masih terpasang." : TARGET_HINT[target]}>
               <Select name="target" value={target} onChange={(e) => setTarget(e.target.value as LicenseTarget)} disabled={locked}>
                 {(Object.keys(LICENSE_TARGET_LABEL) as LicenseTarget[]).map((t) => <option key={t} value={t}>{LICENSE_TARGET_LABEL[t]}</option>)}

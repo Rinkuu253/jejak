@@ -10,13 +10,13 @@ import { FormField } from "@/components/blocks/FormField";
 import { FormFooter, FormSection } from "@/components/blocks/FormSection";
 import { FormMessage } from "@/components/blocks/FormMessage";
 import { SubmitButton } from "@/components/blocks/SubmitButton";
-import type { EmployeeRef, Unit } from "@/lib/api";
+import type { EmployeeOption, Unit } from "@/lib/api";
 import { EmployeeField } from "@/components/sections/EmployeeField";
 import { ASSET_FIELD_GROUPS, isTemporaryAssetNumber } from "@/lib/asset-fields";
 import { CONDITION_LABEL, type AssetCondition } from "@/lib/labels";
 import { useFormAction } from "@/lib/use-form-action";
 
-export interface AssetOptions { groups: string[]; departments: string[]; locations: string[]; employees: EmployeeRef[]; employeeDepartments: string[]; laptopModels: { brand: string; name: string }[] }
+export interface AssetOptions { groups: string[]; departments: string[]; locations: string[]; employees: EmployeeOption[]; employeeDepartments: string[]; laptopModels: { brand: string; name: string }[] }
 
 const GRID = "grid grid-cols-1 gap-4 md:grid-cols-2";
 
@@ -35,8 +35,11 @@ export function AssetForm({ units, defaultUnitId, options, edit }: {
   const unit = units.find((u) => u.id === unitId);
   const v = edit?.values ?? {};
   const back = edit ? `/assets/${encodeURIComponent(edit.assetNumber)}` : "/assets";
-  const brands = [...new Set(options.laptopModels.map((m) => m.brand))];
-  const models = [...new Set(options.laptopModels.map((m) => m.name))];
+  const suggestions: Record<string, string[] | undefined> = {
+    owning_department: options.departments,
+    manufacture: [...new Set(options.laptopModels.map((m) => m.brand))],
+    machine_device_name: [...new Set(options.laptopModels.map((m) => m.name))],
+  };
   const singleUnit = !!edit || units.length < 2;
 
   return (
@@ -69,7 +72,7 @@ export function AssetForm({ units, defaultUnitId, options, edit }: {
           )}
           <FormField label="Deskripsi"><Input name="asset_description" defaultValue={v.asset_description} placeholder="mis. BA17ITBAN006" /></FormField>
           <FormField label="Grup aset" hint="Dipakai untuk filter Jenis dan template maintenance.">
-            <SuggestInput name="asset_group" defaultValue={v.asset_group} placeholder="mis. IT.NBPC-ACM" options={options.groups} />
+            <SuggestInput name="asset_group" defaultValue={v.asset_group} placeholder="Cari atau ketik, mis. IT.NBPC-ACM" options={options.groups} />
           </FormField>
           <FormField label="No. seri"><Input name="serial_number" defaultValue={v.serial_number} /></FormField>
           <FormField label="Tingkat kritis">
@@ -88,7 +91,7 @@ export function AssetForm({ units, defaultUnitId, options, edit }: {
         <FormSection title="Kondisi awal">
           <div className={GRID}>
             <EmployeeField label="Pemakai" hint="Kosong = di stok IT. Kalau diisi, tercatat sebagai serah terima di riwayat." employees={options.employees} departments={options.employeeDepartments} unitId={unitId} />
-            <FormField label="Lokasi"><SuggestInput name="location" placeholder="mis. Kantor pusat · Lt.5" options={options.locations} /></FormField>
+            <FormField label="Lokasi"><SuggestInput name="location" placeholder="Cari atau ketik lokasi" options={options.locations} /></FormField>
             <FormField label="Kondisi">
               <Select name="condition" defaultValue="new">
                 <option value="">Belum diisi</option>
@@ -105,13 +108,11 @@ export function AssetForm({ units, defaultUnitId, options, edit }: {
           <div className={GRID}>
             {g.fields.map((f) => (
               <FormField key={f.key} label={f.label} hint={f.hint}>
-                <SuggestInput
-                  name={f.key}
-                  defaultValue={v[f.key]}
-                  placeholder={f.placeholder}
-                  inputMode={f.numeric ? "numeric" : undefined}
-                  options={f.departments ? options.departments : f.key === "manufacture" ? brands : f.key === "machine_device_name" ? models : []}
-                />
+                {suggestions[f.key] ? (
+                  <SuggestInput name={f.key} defaultValue={v[f.key]} placeholder={`Cari atau ketik${f.placeholder ? `, ${f.placeholder}` : ""}`} options={suggestions[f.key]!} />
+                ) : (
+                  <Input name={f.key} defaultValue={v[f.key]} placeholder={f.placeholder} inputMode={f.numeric ? "numeric" : undefined} />
+                )}
               </FormField>
             ))}
           </div>

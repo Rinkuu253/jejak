@@ -4,16 +4,17 @@ import { useState } from "react";
 import { planAction, type PmState } from "@/actions/maintenance";
 import { ButtonLink } from "@/components/elements/Button";
 import { Input, Select, Textarea } from "@/components/elements/Input";
+import { SuggestInput } from "@/components/elements/SuggestInput";
 import { FormField } from "@/components/blocks/FormField";
 import { FormFooter } from "@/components/blocks/FormSection";
 import { FormMessage } from "@/components/blocks/FormMessage";
 import { SubmitButton } from "@/components/blocks/SubmitButton";
-import type { Person, ScheduleDetail } from "@/lib/api";
+import type { EmployeeOption, Person, ScheduleDetail } from "@/lib/api";
 import { dateInputValue, formatDateTime, formatRange, timeInputValue } from "@/lib/format";
 import { AGREED_VIA_LABEL, REQUESTED_BY_LABEL } from "@/lib/labels";
 import { useFormAction } from "@/lib/use-form-action";
 
-export function PlanForm({ schedule: s, technicians, backHref }: { schedule: ScheduleDetail; technicians: Person[]; backHref: string }) {
+export function PlanForm({ schedule: s, technicians, people, backHref }: { schedule: ScheduleDetail; people: EmployeeOption[]; technicians: Person[]; backHref: string }) {
   const [state, onSubmit, pending] = useFormAction<PmState>(planAction, {});
   const atLimit = s.revisionCount >= s.maxRevisions;
   const lastAllowed = s.revisionCount + 1 >= s.maxRevisions;
@@ -58,7 +59,13 @@ export function PlanForm({ schedule: s, technicians, backHref }: { schedule: Sch
           <FormField label="Jam"><Input name="time" type="time" value={slot.time} onChange={(e) => setSlot({ ...slot, time: e.target.value })} required /></FormField>
         </div>
         <FormField label="Disepakati dengan" hint={needsApprover ? "Nama yang menyetujui tanggal final, mis. manager." : "Kosongkan kalau belum ada kesepakatan."}>
-          <Input name="agreedWith" defaultValue={s.agreedWith ?? ""} placeholder="Nama atasan pemakai" required={needsApprover} />
+          <SuggestInput
+            name="agreedWith"
+            options={people.map((e) => ({ value: e.id, label: e.fullName, text: e.fullName, hint: e.department ?? undefined }))}
+            defaultValue={s.agreedWith ?? ""}
+            placeholder="Cari atau ketik nama atasan"
+            required={needsApprover}
+          />
         </FormField>
         <FormField label="Lewat">
           <Select name="agreedVia" defaultValue={s.agreedVia ?? "whatsapp"}>

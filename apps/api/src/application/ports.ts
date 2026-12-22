@@ -504,6 +504,8 @@ export interface AssetRepository {
   findByNumberOrSerial(q: string, unitId?: string): Promise<AssetRecord | null>;
   facets(unitId?: string): Promise<{ groups: string[]; departments: string[]; locations: string[] }>;
   locations(unitId?: string): Promise<string[]>;
+  /** In stock and ready to lend out. */
+  spares(unitId: string): Promise<{ assetNumber: string; hostname: string | null; description: string | null }[]>;
   /** Changes an asset's number (a label only: every link uses the asset id). */
   renumber(assetId: string, to: string): Promise<void>;
 }
@@ -838,6 +840,8 @@ export interface NetworkRepository {
 
 /** Someone who holds assets or email accounts. Not a login: most have no Jejak account. */
 export interface EmployeeRef { id: string; unitId: string; fullName: string; employeeNo: string | null; department: string | null; isActive: boolean }
+/** What a form needs to tell people apart; `holding` = asset numbers, empty for someone who may not see assets. */
+export interface EmployeeOption extends EmployeeRef { unitCode: string; holding: string[] }
 export interface EmployeeRow extends EmployeeRef {
   unitCode: string;
   jobTitle: string | null;
@@ -867,13 +871,14 @@ export interface EmployeeRepository {
   get(id: string): Promise<EmployeeRow | null>;
   holdings(id: string): Promise<EmployeeHoldings>;
   /** Active employees to suggest in forms. */
-  options(unitId?: string): Promise<EmployeeRef[]>;
+  options(withAssets: boolean): Promise<EmployeeOption[]>;
   /** Same name in the unit, ignoring case and extra spaces; active and inactive. */
   byName(name: string, unitId: string): Promise<EmployeeRef[]>;
   byUser(userId: string): Promise<EmployeeRef | null>;
   linkUser(id: string, userId: string): Promise<void>;
   /** Departments in use, on employees and on Jejak accounts. */
   departments(unitId?: string): Promise<string[]>;
+  jobTitles(): Promise<string[]>;
   create(e: EmployeeEntry): Promise<string>;
   update(id: string, e: EmployeeEntry): Promise<void>;
   /** Moves assets, emails and licences of `id` to `intoId`, then deletes `id`. */
@@ -961,6 +966,8 @@ export interface LicenseAssignmentRow {
 export type LicenseTargetRef = { assetId: string } | { employeeId: string } | { emailId: string };
 export interface LicenseRepository {
   list(f: LicenseFilter): Promise<{ items: LicenseRow[]; total: number }>;
+  /** Vendors in use, to suggest in the form. */
+  vendors(): Promise<string[]>;
   get(id: string): Promise<LicenseRow | null>;
   assignments(id: string): Promise<LicenseAssignmentRow[]>;
   /** Active assets or emails of the licence's unit that don't have it yet. */

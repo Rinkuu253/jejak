@@ -30,6 +30,8 @@ function day(v: string | undefined, label: string) {
 
 export const listLicenses = (d: Deps, s: Session, f: LicenseFilter) => d.uow(s, (r) => r.licenses.list({ ...f, unitId: scopeUnit(s, f.unitId) }));
 
+export const licenseVendors = (d: Deps, s: Session) => d.uow(s, (r) => r.licenses.vendors());
+
 async function load(r: Repos, id: string) {
   const row = await r.licenses.get(id);
   if (!row) throw new NotFoundError("Lisensi tidak ditemukan");
@@ -44,7 +46,7 @@ export const licenseOptions = (d: Deps, s: Session, id: string) =>
   d.uow(s, async (r) => {
     const l = await load(r, id);
     if (l.target !== "employee") return { candidates: await r.licenses.candidates(l), employees: [], departments: [] };
-    const [employees, departments] = await Promise.all([r.employees.options(), r.employees.departments(l.unitId)]);
+    const [employees, departments] = await Promise.all([r.employees.options(s.permissions.includes("assets.view")), r.employees.departments(l.unitId)]);
     return { candidates: [], employees, departments };
   });
 

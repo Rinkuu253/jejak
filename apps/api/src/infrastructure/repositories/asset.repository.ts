@@ -137,6 +137,13 @@ export const assetRepository = (tx: Tx): AssetRepository => {
       return rows.map((r) => r.v!);
     },
 
+    spares: (unitId) =>
+      tx
+        .select({ assetNumber: assets.assetNumber, hostname: assets.hostname, description: assets.description })
+        .from(assets)
+        .where(and(eq(assets.unitId, unitId), eq(assets.status, "available")))
+        .orderBy(assets.assetNumber),
+
     async renumber(assetId, to) {
       // Everything links to the asset by id, so only the label changes.
       await tx.update(assets).set({ assetNumber: to, updatedAt: new Date() }).where(eq(assets.id, assetId));

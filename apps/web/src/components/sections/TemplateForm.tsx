@@ -35,7 +35,7 @@ export function TemplateForm({ template, existingTemplates = [], existingGroups 
         <SuggestInput
           name="assetGroup"
           defaultValue={template?.assetGroup ?? ""}
-          placeholder="mis. NBPC, PRN, MON, Server"
+          placeholder="Cari atau ketik, mis. NBPC"
           options={existingGroups}
         />
       </FormField>

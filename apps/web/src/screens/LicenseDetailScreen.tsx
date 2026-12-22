@@ -24,9 +24,10 @@ export async function LicenseDetailScreen({ id }: { id?: string }) {
     if (e instanceof ApiError && (e.status === 404 || e.status === 422)) return notFound();
     throw e;
   };
-  const [detail, options, units, selected] = await Promise.all([
+  const [detail, options, vendors, units, selected] = await Promise.all([
     path ? api<LicenseDetail>(path).catch(orNotFound) : undefined,
     path && canUpdate ? api<LicenseOptions>(`${path}/options`).catch(orNotFound) : undefined,
+    api<string[]>("/licenses/vendors"),
     getUnits(),
     selectedUnit(),
   ]);
@@ -94,6 +95,7 @@ export async function LicenseDetailScreen({ id }: { id?: string }) {
       <LicenseForm
         key={row ? `${row.id}:${row.used > 0}` : "new"}
         row={row}
+        vendors={vendors}
         units={choices}
         defaultUnitId={row?.unitId ?? session.unitId ?? (choices.some((u) => u.id === selected) ? selected! : session.homeUnitId)}
         canEdit={row ? canUpdate : true}

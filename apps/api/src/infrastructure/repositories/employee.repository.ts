@@ -6,6 +6,7 @@ import { assets, emailAccounts, employees, laptopModels, licenseAssignments, lic
 
 const like = (q: string) => `%${q.replace(/[%_\\]/g, "\\$&")}%`;
 const assetCount = sql<number>`(select count(*)::int from assets a where a.employee_id = "employees"."id")`;
+const assetNumbers = sql<string[]>`(select coalesce(json_agg(a.asset_number order by a.asset_number), '[]'::json) from assets a where a.employee_id = "employees"."id")`;
 const emailCount = sql<number>`(select count(*)::int from email_accounts m where m.employee_id = "employees"."id")`;
 const stillHolding = sql`(exists (select 1 from assets a where a.employee_id = "employees"."id")
   or exists (select 1 from email_accounts m where m.employee_id = "employees"."id" and m.is_active)
@@ -83,11 +84,12 @@ export const employeeRepository = (tx: Tx): EmployeeRepository => {
       return { assets: held, emails, licenses: licensed };
     },
 
-    options: (unitId) =>
+    options: (withAssets) =>
       tx
-        .select(ref)
+        .select({ ...ref, unitCode: units.code, holding: withAssets ? assetNumbers : sql<string[]>`'[]'::json` })
         .from(employees)
-        .where(and(eq(employees.isActive, true), unitId ? eq(employees.unitId, unitId) : undefined))
+        .innerJoin(units, eq(units.id, employees.unitId))
+        .where(eq(employees.isActive, true))
         .orderBy(asc(sql`lower(${employees.fullName})`), asc(employees.id)),
 
     byName: (name, unitId) =>
@@ -111,6 +113,11 @@ export const employeeRepository = (tx: Tx): EmployeeRepository => {
         tx.selectDistinct({ v: users.department }).from(users).where(and(unitId ? eq(users.unitId, unitId) : undefined, isNotNull(users.department))),
       ]);
       return [...new Set([...a, ...b].map((x) => x.v!).filter(Boolean))].sort((x, y) => x.localeCompare(y, "id"));
+    },
+
+    async jobTitles() {
+      const rows = await tx.selectDistinct({ v: employees.jobTitle }).from(employees).where(isNotNull(employees.jobTitle)).orderBy(employees.jobTitle);
+      return rows.map((r) => r.v!);
     },
 
     async create(e) {

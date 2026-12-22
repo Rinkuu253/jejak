@@ -50,7 +50,7 @@ export function TemplateItemForm({ templateId, item, existingGroups = [], backHr
         <SuggestInput
           name="itemGroup"
           defaultValue={item?.itemGroup ?? "Perangkat keras"}
-          placeholder="mis. Perangkat keras, Software & OS, Keamanan"
+          placeholder="Cari atau ketik, mis. Keamanan"
           options={groups}
           required
         />

@@ -25,6 +25,7 @@ export const licenseRoutes = new Elysia({ prefix: "/licenses" })
       }),
     { beforeHandle: requires("licenses.view"), query: t.Object({ unitId: str, q: str, category: str, state: str, page: str, pageSize: str }) },
   )
+  .get("/vendors", ({ session }) => licenses.licenseVendors({ uow }, me(session)), { beforeHandle: requires("licenses.view") })
   .get("/:id", ({ session, params }) => licenses.getLicense({ uow }, me(session), params.id), { beforeHandle: requires("licenses.view"), ...idParam })
   .get("/:id/options", ({ session, params }) => licenses.licenseOptions({ uow }, me(session), params.id), { beforeHandle: requires("licenses.update"), ...idParam })
   .post("/", async ({ session, body }) => ({ id: await licenses.createLicense({ uow }, me(session), body) }), { beforeHandle: requires("licenses.create"), body })

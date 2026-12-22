@@ -2,10 +2,10 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { Icon } from "@/components/elements/Icon";
+import { Icon, type IconName } from "@/components/elements/Icon";
 import { cn } from "@/lib/cn";
 
-export interface Option { value: string; label: string; /** What SuggestInput types when picked; defaults to `value`. */ text?: string; hint?: string; disabled?: boolean; group?: string }
+export interface Option { value: string; label: string; /** What SuggestInput types when picked; defaults to `value`. */ text?: string; hint?: string; icon?: IconName; disabled?: boolean; group?: string }
 
 const GAP = 4;
 const EDGE = 8;
@@ -115,6 +115,7 @@ export function OptionList({ anchor, listId, options, active, selected, onActive
                 i === active && !o.disabled && "bg-primary-soft",
               )}
             >
+              {o.icon && <span className="flex text-primary"><Icon name={o.icon} /></span>}
               <span className="min-w-0 flex-1 break-words">
                 <span className={o.value === selected ? "font-medium" : undefined}>{o.label}</span>
                 {o.hint && <span className="block t-caption text-ink-muted">{o.hint}</span>}

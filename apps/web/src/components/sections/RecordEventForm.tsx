@@ -160,7 +160,7 @@ export function RecordEventForm({ asset, events, options, userName, now, initial
                   current={asset.employeeId ? { id: asset.employeeId, name: asset.picName ?? "" } : undefined}
                   value={picName}
                   onChange={setPicName}
-                  placeholder={kind === "correction" ? "Kosongkan kalau tidak diubah" : "Pilih atau ketik nama"}
+                  placeholder={kind === "correction" ? "Kosongkan kalau tidak diubah" : "Cari atau ketik nama"}
                   required={kind === "handover"}
                 />
               ) : kind !== "dispose" && (
@@ -174,7 +174,7 @@ export function RecordEventForm({ asset, events, options, userName, now, initial
                   options={options.locations}
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
-                  placeholder={kind === "return" || kind === "dispose" ? "Gudang IT" : "Pilih atau ketik lokasi"}
+                  placeholder={kind === "return" || kind === "dispose" ? "Gudang IT" : "Cari atau ketik lokasi"}
                   required={kind === "handover" || kind === "move"}
                 />
               </FormField>
@@ -211,8 +211,11 @@ export function RecordEventForm({ asset, events, options, userName, now, initial
               </FormField>
               <FormField label="No. tiket (kalau ada)"><Input name="ticketNo" placeholder="mis. INC-004512" /></FormField>
               <FormField label="Perkiraan selesai"><Input name="estimatedDone" type="date" /></FormField>
-              <FormField label="Perangkat pengganti sementara" hint="Otomatis tercatat sebagai pinjaman di perangkat itu (harus berstatus tersedia).">
-                <Input name="replacementNumber" placeholder="Nomor aset dari stok" disabled={!asset.picName} />
+              <FormField label="Perangkat pengganti sementara" hint={options.spares.length ? "Pilih dari stok yang tersedia. Otomatis tercatat sebagai pinjaman di perangkat itu." : "Belum ada perangkat yang tersedia di stok unit ini."}>
+                <Select name="replacementNumber" defaultValue="" disabled={!asset.picName}>
+                  <option value="">Tidak ada</option>
+                  {options.spares.map((a) => <option key={a.assetNumber} value={a.assetNumber}>{[a.assetNumber, a.hostname, a.description].filter(Boolean).join(" · ")}</option>)}
+                </Select>
               </FormField>
             </div>
           )}

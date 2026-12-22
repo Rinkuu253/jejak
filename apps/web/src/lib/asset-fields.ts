@@ -1,7 +1,7 @@
 import type { Asset } from "@/lib/api";
 
 /** Master-data fields of an asset, grouped for the "Tambah aset" and "Ubah data" forms. Keys match the Excel template (apps/api domain/asset-import.ts). */
-export interface AssetField { key: string; label: string; hint?: string; placeholder?: string; departments?: boolean; numeric?: boolean }
+export interface AssetField { key: string; label: string; hint?: string; placeholder?: string; numeric?: boolean }
 
 export const ASSET_FIELD_GROUPS: { title: string; fields: AssetField[] }[] = [
   {
@@ -22,7 +22,7 @@ export const ASSET_FIELD_GROUPS: { title: string; fields: AssetField[] }[] = [
     title: "Organisasi",
     fields: [
       { key: "area", label: "Area" },
-      { key: "owning_department", label: "Departemen pemilik", placeholder: "mis. 3RGIT", departments: true },
+      { key: "owning_department", label: "Departemen pemilik", placeholder: "mis. 3RGIT" },
       { key: "room_location", label: "Ruangan" },
       { key: "line_produksi", label: "Line produksi" },
       { key: "parent_asset_number", label: "Aset induk", hint: "Nomor aset induk yang sudah terdaftar." },
