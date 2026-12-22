@@ -36,7 +36,7 @@ const allowedKinds = (status: AssetStatus): Kind[] =>
 
 /** What usually happens next for an asset in this state, so the form opens on it. */
 const likelyKind = (a: Asset): Kind =>
-  a.status === "available" ? "handover" : a.status === "repair" ? (a.picUserId ? "handover" : "return") : a.status === "lost" ? "return" : a.status === "disposed" ? "correction" : "move";
+  a.status === "available" ? "handover" : a.status === "repair" ? (a.picName ? "handover" : "return") : a.status === "lost" ? "return" : a.status === "disposed" ? "correction" : "move";
 
 const DOC_MODES: { key: DocMode; label: string; desc: string }[] = [
   { key: "generate", label: "Buat dari aplikasi", desc: "PDF siap cetak berisi data aset dan QR untuk upload balik" },
@@ -54,7 +54,7 @@ function preview(kind: Kind, asset: Asset, picName: string | null, location: str
   const status: AssetStatus =
     kind === "return" ? "available" : kind === "repair" ? "repair" : kind === "lost" ? "lost" : kind === "dispose" ? "disposed" : kind === "handover" ? "in_use" : asset.status;
   const holder =
-    kind === "handover" ? picName ?? "[Pilih penerima]"
+    kind === "handover" ? picName ?? "[Nama penerima]"
     : kind === "correction" ? picName ?? holderOf(asset)
     : kind === "return" ? "Stok IT"
     : kind === "dispose" ? "—"
@@ -79,15 +79,20 @@ export function RecordEventForm({ asset, events, options, userName, now, initial
   const [kind, setKind] = useState<Kind>(() => allowed.find((k) => k === initialKind) ?? likelyKind(asset));
   const [docMode, setDocMode] = useState<DocMode>("generate");
   // Back from repair usually means back to the same person.
-  const [picId, setPicId] = useState(() => (asset.status === "repair" && options.people.some((p) => p.id === asset.picUserId) ? asset.picUserId! : ""));
+  const [handoverTo, setHandoverTo] = useState(asset.status === "repair" ? asset.picName ?? "" : "");
+  const [correctHolder, setCorrectHolder] = useState("");
+  const [unitId, setUnitId] = useState(asset.unitId);
   const [location, setLocation] = useState("");
   const [hasFiles, setHasFiles] = useState(false);
 
   const sel = TYPES.find((t) => t.key === kind)!;
   const rule = options.rules.find((r) => r.eventType === kind) ?? null;
   const nextNumber = rule ? options.numbers[rule.prefix] : null;
-  const person = options.people.find((p) => p.id === picId) ?? null;
-  const result = preview(kind, asset, person?.fullName ?? null, location);
+  const picName = kind === "correction" ? correctHolder : handoverTo;
+  const setPicName = kind === "correction" ? setCorrectHolder : setHandoverTo;
+  const result = preview(kind, asset, picName.trim() || null, location);
+  const unitName = (id: string) => options.units.find((u) => u.id === id)?.name ?? "—";
+  const withUnit = kind === "handover" && options.units.length > 1;
   const docState = !rule ? { label: "Tidak wajib", tone: "neutral" as const } : docMode === "upload" ? { label: "Lengkap", tone: "success" as const } : { label: "Menunggu tanda tangan", tone: "warning" as const };
   const pickPerson = kind === "handover" || kind === "correction";
   const withLocation = kind === "handover" || kind === "return" || kind === "move" || kind === "correction" || kind === "dispose";
@@ -145,13 +150,16 @@ export function RecordEventForm({ asset, events, options, userName, now, initial
           {(pickPerson || withLocation) && (
             <div className={GRID}>
               {pickPerson ? (
-                <FormField label={kind === "correction" ? "Pemakai yang benar" : "Penerima"} hint={kind === "handover" ? "Unit aset ikut unit penerima." : undefined}>
-                  <Select name="picUserId" value={picId} onChange={(e) => setPicId(e.target.value)} required={kind === "handover"}>
-                    <option value="" disabled={kind !== "correction"}>{kind === "correction" ? "Tidak diubah" : "Pilih penerima"}</option>
-                    {options.people.map((p) => (
-                      <option key={p.id} value={p.id}>{p.fullName}{p.department ? ` · ${p.department}` : ""}</option>
-                    ))}
-                  </Select>
+                <FormField label={kind === "correction" ? "Pemakai yang benar" : "Penerima"}>
+                  <Input
+                    name="picName"
+                    value={picName}
+                    onChange={(e) => setPicName(e.target.value)}
+                    placeholder={kind === "correction" ? "Kosongkan kalau tidak diubah" : "Nama penerima"}
+                    maxLength={120}
+                    autoComplete="off"
+                    required={kind === "handover"}
+                  />
                 </FormField>
               ) : kind !== "dispose" && (
                 <FormField label={kind === "return" ? "Dikembalikan oleh" : "Pemakai"}>
@@ -168,6 +176,13 @@ export function RecordEventForm({ asset, events, options, userName, now, initial
                   required={kind === "handover" || kind === "move"}
                 />
               </FormField>
+              {withUnit && (
+                <FormField label="Unit aset">
+                  <Select name="unitId" value={unitId} onChange={(e) => setUnitId(e.target.value)}>
+                    {options.units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+                  </Select>
+                </FormField>
+              )}
               {(kind === "handover" || kind === "return" || kind === "correction") && (
                 <FormField label="Kondisi">
                   <Select name="condition" defaultValue={kind === "correction" ? "" : asset.condition ?? "good"}>
@@ -195,7 +210,7 @@ export function RecordEventForm({ asset, events, options, userName, now, initial
               <FormField label="No. tiket (kalau ada)"><Input name="ticketNo" placeholder="mis. INC-004512" /></FormField>
               <FormField label="Perkiraan selesai"><Input name="estimatedDone" type="date" /></FormField>
               <FormField label="Perangkat pengganti sementara" hint="Otomatis tercatat sebagai pinjaman di perangkat itu (harus berstatus tersedia).">
-                <Input name="replacementNumber" placeholder="Nomor aset dari stok" disabled={!asset.picUserId} />
+                <Input name="replacementNumber" placeholder="Nomor aset dari stok" disabled={!asset.picName} />
               </FormField>
             </div>
           )}
@@ -274,6 +289,7 @@ export function RecordEventForm({ asset, events, options, userName, now, initial
                 ["Status", <StatusChip key="a" status={asset.status} />, <StatusChip key="b" status={result.status} />],
                 ["Dipakai oleh", holderOf(asset), result.holder],
                 ["Lokasi", asset.location ?? "—", result.loc],
+                ...(withUnit ? [["Unit", unitName(asset.unitId), unitName(unitId)]] : []),
                 ["Dokumen", "—", <Chip key="d" tone={docState.tone}>{docState.label}</Chip>],
               ].map(([label, current, next]) => (
                 <tr key={label as string} className="border-t border-line-subtle align-top">

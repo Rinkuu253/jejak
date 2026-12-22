@@ -24,6 +24,7 @@ import {
 } from "../db/schema";
 
 const pic = alias(users, "pic");
+const holderName = sql<string | null>`coalesce(${pic.fullName}, ${assets.picName})`;
 const tech = alias(users, "tech");
 const author = alias(users, "author");
 
@@ -54,7 +55,7 @@ const rowColumns = {
   assetNumber: assets.assetNumber,
   description: assets.description,
   model,
-  picName: pic.fullName,
+  picName: holderName,
   picDepartment: pic.department,
   dueDate: pmSchedules.dueDate,
   windowStart: pmSchedules.windowStart,
@@ -347,7 +348,7 @@ export const pmRepository = (tx: Tx): PmRepository => {
       const where = and(
         eq(pmSchedules.campaignId, f.campaignId),
         TAB[f.tab],
-        f.q ? or(ilike(assets.assetNumber, like(f.q)), ilike(assets.description, like(f.q)), ilike(pic.fullName, like(f.q))) : undefined,
+        f.q ? or(ilike(assets.assetNumber, like(f.q)), ilike(assets.description, like(f.q)), sql`${holderName} ilike ${like(f.q)}`) : undefined,
       );
       const [items, [{ total }]] = await Promise.all([
         base()

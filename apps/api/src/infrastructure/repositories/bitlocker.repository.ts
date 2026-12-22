@@ -5,6 +5,7 @@ import type { Tx } from "../db/client";
 import { assets, bitlockerKeys, users } from "../db/schema";
 
 const pic = alias(users, "pic");
+const holderName = sql<string | null>`coalesce(${pic.fullName}, ${assets.picName})`;
 const like = (q: string) => `%${q.replace(/[%_\\]/g, "\\$&")}%`;
 
 export const bitlockerRepository = (tx: Tx): BitlockerRepository => ({
@@ -29,7 +30,7 @@ export const bitlockerRepository = (tx: Tx): BitlockerRepository => ({
             ilike(assets.hostname, like(f.q)),
             ilike(assets.biosSerial, like(f.q)),
             ilike(assets.serialNumber, like(f.q)),
-            ilike(pic.fullName, like(f.q)),
+            sql`${holderName} ilike ${like(f.q)}`,
             ilike(bitlockerKeys.keyId, like(f.q.replace(/[{}]/g, ""))),
           )
         : undefined,
@@ -42,7 +43,7 @@ export const bitlockerRepository = (tx: Tx): BitlockerRepository => ({
           assetNumber: assets.assetNumber,
           description: assets.description,
           hostname: assets.hostname,
-          picName: pic.fullName,
+          picName: holderName,
           drive: bitlockerKeys.drive,
           keyId: bitlockerKeys.keyId,
           lastSeenAt: bitlockerKeys.lastSeenAt,

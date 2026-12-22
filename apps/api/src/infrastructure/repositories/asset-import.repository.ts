@@ -99,7 +99,7 @@ export const assetImportRepository = (tx: Tx): AssetImportRepository => ({
       fa_asset_number: a.faAssetNumber,
       net_book_value: a.netBookValue,
       ...a.spec,
-      pic: picLogin,
+      pic: picLogin ?? a.picName,
       location: a.location,
       condition: a.condition ? CONDITION_LABEL[a.condition] : null,
       accessories: a.accessories,

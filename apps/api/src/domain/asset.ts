@@ -52,8 +52,9 @@ export interface AssetState {
 
 export interface EventInput {
   type: EventType;
-  picUserId?: string;
+  /** Holder as typed. picUserId is only set when that name is still the linked account. */
   picName?: string;
+  picUserId?: string;
   location?: string;
   condition?: AssetCondition;
   accessories?: string;
@@ -80,6 +81,7 @@ const clean = (v?: string) => (v && v.trim() ? v.trim() : undefined);
 export function applyEvent(state: AssetState, raw: EventInput): AssetState {
   const location = clean(raw.location);
   const accessories = clean(raw.accessories);
+  const picName = clean(raw.picName);
   const next: AssetState = { ...state };
 
   // Flow guards: the data stays loose, but a closed asset can't quietly come back into use.
@@ -92,9 +94,9 @@ export function applyEvent(state: AssetState, raw: EventInput): AssetState {
 
   switch (raw.type) {
     case "handover":
-      if (!raw.picUserId) throw new DomainError("Pilih penerima dulu");
+      if (!picName) throw new DomainError("Nama penerima wajib diisi");
       if (!location) throw new DomainError("Lokasi baru wajib diisi");
-      Object.assign(next, { status: "in_use", picUserId: raw.picUserId, picName: raw.picName ?? null, location });
+      Object.assign(next, { status: "in_use", picUserId: raw.picUserId ?? null, picName, location });
       break;
     case "return":
       Object.assign(next, { status: "available", picUserId: null, picName: null, location: location ?? STOCK_LOCATION });
@@ -116,7 +118,7 @@ export function applyEvent(state: AssetState, raw: EventInput): AssetState {
       Object.assign(next, { status: "disposed", picUserId: null, picName: null, location: location ?? STOCK_LOCATION });
       break;
     case "correction":
-      if (raw.picUserId) Object.assign(next, { picUserId: raw.picUserId, picName: raw.picName ?? null });
+      if (picName) Object.assign(next, { picUserId: raw.picUserId ?? null, picName });
       if (location) next.location = location;
       break;
     default:
@@ -129,13 +131,12 @@ export function applyEvent(state: AssetState, raw: EventInput): AssetState {
 
 const SNAP_KEYS: [keyof AssetState, keyof Snapshot][] = [
   ["status", "status"],
-  ["picUserId", "pic_user_id"],
   ["location", "location"],
   ["condition", "condition"],
   ["accessories", "accessories"],
 ];
 
-/** Only the fields that changed, before and after. pic_name is kept whenever the PIC changed. */
+/** Only the fields that changed, before and after. pic_user_id and pic_name always go together. */
 export function diffSnapshots(before: AssetState, after: AssetState): { before: Snapshot; after: Snapshot } {
   const b: Snapshot = {};
   const a: Snapshot = {};
@@ -145,9 +146,9 @@ export function diffSnapshots(before: AssetState, after: AssetState): { before: 
       (a as Record<string, unknown>)[key] = after[field];
     }
   }
-  if ("pic_user_id" in a) {
-    b.pic_name = before.picName;
-    a.pic_name = after.picName;
+  if (before.picUserId !== after.picUserId || before.picName !== after.picName) {
+    Object.assign(b, { pic_user_id: before.picUserId, pic_name: before.picName });
+    Object.assign(a, { pic_user_id: after.picUserId, pic_name: after.picName });
   }
   return { before: b, after: a };
 }

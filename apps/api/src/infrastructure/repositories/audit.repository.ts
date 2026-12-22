@@ -75,7 +75,7 @@ export const auditRepository = (tx: Tx): AuditRepository => ({
         assetNumber: assets.assetNumber,
         description: assets.description,
         model,
-        picName: users.fullName,
+        picName: sql<string | null>`coalesce(${users.fullName}, ${assets.picName})`,
         assetLocation: assets.location,
         result: auditItems.result,
         scannedAt: auditItems.scannedAt,
@@ -126,7 +126,7 @@ export const auditRepository = (tx: Tx): AuditRepository => ({
         model,
         assetGroup: assets.assetGroup,
         location: assets.location,
-        picName: users.fullName,
+        picName: sql<string | null>`coalesce(${users.fullName}, ${assets.picName})`,
         picDepartment: users.department,
       })
       .from(assets)

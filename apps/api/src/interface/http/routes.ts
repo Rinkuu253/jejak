@@ -268,13 +268,13 @@ export const routes = new Elysia()
       uow(me(session), async (r) => {
         const s = me(session);
         const unitId = scopeUnit(s, query.unitId) ?? s.homeUnitId;
-        const [rules, numbers, locations, people] = await Promise.all([
+        const [rules, numbers, locations, units] = await Promise.all([
           r.documents.rules(),
           r.documents.peekNumbers(unitId, new Date()),
           r.assets.locations(unitId),
-          r.users.people(s.unitId ?? undefined),
+          r.units.list(s.unitId),
         ]);
-        return { rules: rules.filter((x) => x.required), numbers, locations, people };
+        return { rules: rules.filter((x) => x.required), numbers, locations, units: units.map(({ id, name }) => ({ id, name })) };
       }),
     { beforeHandle: requires("record.create"), query: t.Object({ unitId: str }) },
   )
@@ -286,7 +286,8 @@ export const routes = new Elysia()
         assetNumber: body.assetNumber,
         type: body.type as EventType,
         occurredAt: body.occurredAt,
-        picUserId: body.picUserId || undefined,
+        picName: body.picName,
+        unitId: body.unitId,
         location: body.location,
         condition: pick<AssetCondition>(ASSET_CONDITIONS, body.condition),
         accessories: body.accessories,
@@ -308,7 +309,8 @@ export const routes = new Elysia()
         assetNumber: t.String(),
         type: t.Union(RECORDABLE_EVENT_TYPES.map((x) => t.Literal(x)) as any),
         occurredAt: t.String(),
-        picUserId: str,
+        picName: str,
+        unitId: str,
         location: str,
         condition: str,
         accessories: str,

@@ -212,7 +212,7 @@ export interface ScheduleDetail extends ScheduleRow {
 }
 export interface ImportIssue { row: number | null; level: "error" | "warning" | "info"; message: string }
 export interface ImportReport { dryRun: boolean; total: number; inserted: number; updated: number; skipped: number; assigned: number; issues: ImportIssue[] }
-export interface RecordOptions { rules: DocumentRule[]; numbers: Record<string, string>; locations: string[]; people: Person[] }
+export interface RecordOptions { rules: DocumentRule[]; numbers: Record<string, string>; locations: string[]; units: { id: string; name: string }[] }
 
 /** Current user, or redirect to /login. Cached per request. */
 export const requireSession = cache(async (): Promise<Session> => {

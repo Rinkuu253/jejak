@@ -102,11 +102,12 @@ export const eventRepository = (tx: Tx): EventRepository => ({
           ${cmd.type === "handover" ? cmd.next.picUserId : null}::uuid,
           ${cmd.userId}::uuid,
           ${cmd.note}::text,
-          null::uuid,
+          ${cmd.unitId ?? null}::uuid,
           ${JSON.stringify(changes)}::jsonb,
           ${cmd.occurredAt.toISOString()}::timestamptz,
           ${cmd.ticketNo}::text,
-          ${docStatus}::text
+          ${docStatus}::text,
+          ${cmd.type === "handover" && !cmd.next.picUserId ? cmd.next.picName : null}::text
         ) as id`),
       );
       eventId = r.id;
@@ -139,6 +140,7 @@ export const eventRepository = (tx: Tx): EventRepository => ({
         .set({
           status: cmd.next.status,
           picUserId: cmd.next.picUserId,
+          picName: cmd.next.picUserId ? null : cmd.next.picName,
           location: cmd.next.location,
           condition: cmd.next.condition,
           accessories: cmd.next.accessories,
