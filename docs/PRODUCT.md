@@ -115,7 +115,7 @@ checklist hanya boleh punya satu panduan terbit.
 | Data aset | Daftar, filter, detail, impor/ekspor Excel, cetak label | `assets` |
 | Catat perubahan | Serah terima dan kejadian lain | `record` |
 | Maintenance | Kampanye, jadwal, pengerjaan PM, template checklist | `pm` |
-| BitLocker database | Recovery key laptop per drive, dicari lewat nomor aset, nama komputer, pemakai, atau ID key. Key baru tampil setelah klik **Lihat key** | `bitlocker` (bawaan hanya Admin IT) |
+| BitLocker database | Recovery key laptop per drive, dicari lewat nomor aset, nama komputer, pemakai, atau ID key. Key disimpan terenkripsi dan baru tampil setelah klik **Lihat key**; siapa yang membuka dan kapan ada di tab **Riwayat dibuka** | `bitlocker` (bawaan hanya Admin IT) |
 | Daftar MAC | MAC address, kartu jaringan, dan IP terakhir per hostname. Terisi dari alat PM; perangkat lain bisa ditambah sendiri, juga yang belum jadi aset | `network` |
 | Database email | Akun email kantor: alamat, pemakai (dari daftar Karyawan), unit, dan status aktif. Email bersama boleh punya penanggung jawab. Password email tidak disimpan | `email` |
 | Lisensi | Software dan email berbayar: jumlah dibeli, terpakai, sisa, dan tanggal habis. Dipasang ke laptop, karyawan, atau akun email. Filter **Perlu ditarik** menampilkan lisensi yang pemakainya sudah keluar. Product key tidak disimpan | `licenses` |

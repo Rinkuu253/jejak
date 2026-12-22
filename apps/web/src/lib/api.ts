@@ -374,6 +374,17 @@ export interface BitlockerRow {
   keyId: string | null;
   lastSeenAt: string;
   isCurrent: boolean;
+  lastViewedAt: string | null;
+  lastViewedBy: string | null;
+}
+export interface BitlockerViewRow {
+  id: string;
+  assetNumber: string;
+  hostname: string | null;
+  drive: string;
+  keyId: string | null;
+  viewedBy: string | null;
+  viewedAt: string;
 }
 
 // ---------------------------------------------------------------- MAC addresses
