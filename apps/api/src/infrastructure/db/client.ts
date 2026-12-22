@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { env } from "../../config/env";
 import * as schema from "./schema";
+import { sslFor } from "./ssl";
 
 /**
  * Same server and database as DATABASE_URL, but logged in as the RLS-bound app role.
@@ -17,6 +18,7 @@ export const appDatabaseUrl = (() => {
 })();
 
 const client = postgres(appDatabaseUrl, {
+  ...sslFor(appDatabaseUrl),
   max: env.db.poolMax,
   // A transaction pooler (e.g. Supabase port 6543) does not support prepared statements.
   prepare: env.db.prepare,

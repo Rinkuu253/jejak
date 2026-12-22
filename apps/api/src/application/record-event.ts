@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { applyEvent, DomainError, eventDetails, type AssetState, type EventInput } from "../domain/asset";
 import type { DocMode } from "../domain/documents";
+import { sniffUpload } from "../domain/upload";
 import type { AttachmentKind } from "../domain/values";
 import { resolveEmployee } from "./employees";
 import { NotFoundError } from "./errors";
@@ -29,15 +30,22 @@ export interface RecordEventRequest extends EventInput {
   attachments: File[];
 }
 
-export const ALLOWED_UPLOAD = /^(application\/pdf|image\/(png|jpe?g|webp|heic|heif))$/i;
-const EXT: Record<string, string> = { "application/pdf": "pdf", "image/png": "png", "image/jpeg": "jpg", "image/jpg": "jpg", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif" };
+/** What the file really is, from its content. Null when it is neither a PDF nor a supported image. */
+export const fileKind = async (f: File) => sniffUpload(new Uint8Array(await f.slice(0, 1024).arrayBuffer()));
+
+/** Stores a file under its real type, whatever its name says. Callers have checked it with `fileKind` already. */
+export async function storeUpload(storage: FileStorage, keyFor: (ext: string) => string, f: File): Promise<Upload> {
+  const kind = await fileKind(f);
+  if (!kind) throw new DomainError(`${f.name}: hanya PDF atau gambar yang diterima`);
+  const key = keyFor(kind.ext);
+  await storage.put(key, f, kind.mime);
+  return { storageKey: key, fileName: f.name, mimeType: kind.mime, sizeBytes: f.size };
+}
 
 const clean = (v?: string) => (v && v.trim() ? v.trim() : null);
 
 /** {env}/{unit}/{asset_number}/{kind}/{yyyy}/{mm}/{uuid}_{variant}.{ext}, per the ERD. */
-export function storageKey(appEnv: string, unitCode: string, assetNumber: string, kind: AttachmentKind, at: Date, file: File) {
-  const fromName = /\.([a-z0-9]{1,5})$/i.exec(file.name)?.[1]?.toLowerCase();
-  const ext = fromName ?? EXT[file.type.toLowerCase()] ?? "bin";
+export function storageKey(appEnv: string, unitCode: string, assetNumber: string, kind: AttachmentKind, at: Date, ext: string) {
   const mm = String(at.getMonth() + 1).padStart(2, "0");
   return `${appEnv}/${unitCode}/${assetNumber}/${kind}/${at.getFullYear()}/${mm}/${randomUUID()}_orig.${ext}`;
 }
@@ -56,7 +64,7 @@ export async function recordEvent(deps: Deps, session: Session, req: RecordEvent
   if (Number.isNaN(occurredAt.getTime())) throw new DomainError("Tanggal tidak valid");
   for (const f of [...req.documentFiles, ...req.photos, ...req.attachments]) {
     if (f.size > deps.maxUploadBytes) throw new DomainError(`${f.name} melebihi batas ukuran file`);
-    if (!ALLOWED_UPLOAD.test(f.type)) throw new DomainError(`${f.name}: hanya PDF atau gambar yang diterima`);
+    if (!(await fileKind(f))) throw new DomainError(`${f.name}: hanya PDF atau gambar yang diterima`);
   }
 
   return deps.uow(session, async (r) => {
@@ -91,9 +99,7 @@ export async function recordEvent(deps: Deps, session: Session, req: RecordEvent
     const upload = async (files: File[], kind: AttachmentKind): Promise<Upload[]> => {
       const out: Upload[] = [];
       for (const f of files) {
-        const key = storageKey(deps.appEnv, unit.code, asset.assetNumber, kind, occurredAt, f);
-        await deps.storage.put(key, f, f.type);
-        out.push({ storageKey: key, fileName: f.name, mimeType: f.type, sizeBytes: f.size });
+        out.push(await storeUpload(deps.storage, (ext) => storageKey(deps.appEnv, unit.code, asset.assetNumber, kind, occurredAt, ext), f));
       }
       return out;
     };

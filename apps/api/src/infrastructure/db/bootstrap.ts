@@ -11,6 +11,7 @@ import { hashPassword } from "../security/password";
 import { openRecoveryKey, recoveryKeyHash, sealRecoveryKey, SEALED_PREFIX } from "../security/recovery-key";
 import { demoAssets, demoDeviceInfo, demoPeople } from "./demo-data";
 import * as s from "./schema";
+import { sslFor } from "./ssl";
 import { permissionRows } from "../repositories/role.repository";
 
 type OwnerDb = ReturnType<typeof drizzle<typeof s>>;
@@ -19,7 +20,7 @@ const literal = (v: string) => `'${v.replace(/'/g, "''")}'`;
 
 /** Startup, as the owner login: migrate, (re)create the app role, upsert reference data, seed the first admin. */
 export async function bootstrap() {
-  const owner = postgres(env.databaseUrl, { max: 1, onnotice: () => {} });
+  const owner = postgres(env.databaseUrl, { ...sslFor(env.databaseUrl), max: 1, onnotice: () => {} });
   const odb = drizzle(owner, { schema: s });
   try {
     // Two deployments building at once must not migrate the same database side by side.

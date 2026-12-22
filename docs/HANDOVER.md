@@ -97,6 +97,10 @@ Token desain ada di `styles/tokens.css` (disalin dari design system) dan dipetak
 | Owner | `DATABASE_URL` | Migrasi, seed, membuat/mengubah role `aset_app`. Butuh hak `CREATEROLE` (superuser bawaan Coolify cukup). |
 | `aset_app` | Dibuat oleh bootstrap | **Semua request API.** `NOBYPASSRLS`. Password = `APP_DB_PASSWORD` atau, kalau kosong, HMAC-SHA256 dari `DATABASE_URL` (`config/env.ts`). Di-`ALTER` ulang setiap start. |
 
+Koneksi ke database (`infrastructure/db/ssl.ts`): Supabase selalu lewat TLS dan sertifikatnya dicek terhadap CA Supabase yang disimpan di kode
+(berlaku sampai 26 April 2031, ganti sebelum itu). Server lain di luar mesin juga lewat TLS, kecuali `DATABASE_URL` punya `?sslmode=...` sendiri.
+Kalau pengecekan gagal, build API berhenti dan versi lama tetap jalan.
+
 Bootstrap juga mencabut `UPDATE/DELETE/TRUNCATE` pada `asset_events` dan `kb_versions` dari `aset_app`, kecuali
 `UPDATE (doc_status)` pada `asset_events`.
 
@@ -115,7 +119,7 @@ Policy `unit_isolation` di 15 tabel ber-`unit_id`:
 
 | Fungsi | Catatan |
 |---|---|
-| `find_login(login)`, `login_begin(account, ip)`, `login_succeeded(user, ip)`, `find_session(user, versi, jti)`, `revoke_token(jti, exp)` | `SECURITY DEFINER`, dipakai sebelum unit diketahui. Batas login dan sesi, lihat bagian 4. `find_session(user)` dan `login_attempt` versi lama tidak dipakai lagi; hapus di migrasi berikutnya. |
+| `find_login(login)`, `login_begin(account, ip)`, `login_succeeded(user, ip)`, `find_session(user, versi, jti)`, `revoke_token(jti, exp)` | `SECURITY DEFINER`, dipakai sebelum unit diketahui. Batas login dan sesi, lihat bagian 4. |
 | `next_doc_number(unit, prefix, date)` | `BAST/ACM/2026/11/0001`, urut per unit + prefix + bulan (`document_sequences`). |
 | `asset_assign(asset, employee, by, note, unit, changes, occurred_at, ticket, doc_status)` | Jalur utama ganti PIC (handover/return). Penerimanya `employees.id` (kosong = kembali ke stok). Unit aset tetap kecuali `unit` diisi. |
 | `import_asset_master(by)` | Pindahkan `asset_master_import` → `assets` (insert/update/skip), lalu kosongkan staging. |
@@ -124,6 +128,9 @@ Policy `unit_isolation` di 15 tabel ber-`unit_id`:
 | `kb_publish(article, payload, change_note, by)` | Versi baru panduan, append-only. |
 | Trigger `asset_events_append_only`, `kb_versions_append_only` | Riwayat tidak bisa diubah/dihapus (kecuali `doc_status`). |
 | Trigger `complete_document_on_scan` | Insert `attachments` kind `signed_scan` + `document_id` → dokumen & event jadi `complete`. |
+
+Fungsi baru wajib diberi `SET search_path = public, pg_temp` (migrasi `0012` memasangnya di fungsi lama). Kecuali `app_unit_id`, `app_all_units`,
+`app_user_id`: ketiganya dipanggil RLS untuk setiap baris dan tidak membaca tabel.
 
 ---
 
@@ -137,6 +144,10 @@ Policy `unit_isolation` di 15 tabel ber-`unit_id`:
   50x per IP. Dihitung sebelum password dicek. Sesi yang sudah masuk tidak ikut terputus. IP pengguna web diteruskan server web lewat
   header yang dibuktikan dengan `WEB_PROXY_SECRET` (isi sama di project web dan API). Tanpa rahasia itu IP tidak dipakai dan batasnya per akun saja.
 - Ganti / atur ulang password menaikkan `users.session_version`, jadi semua token lama mati. Keluar mencatat `jti` di `revoked_tokens`.
+- Password baru (`domain/password.ts`): minimal 10 karakter, bukan kata umum + angka, tidak memuat username, email, atau nama pemilik. Password lama tetap berlaku.
+- File unggahan dikenali dari isinya (`domain/upload.ts`), bukan dari nama atau tipe yang dikirim browser. Tipe dan ekstensi hasil pengecekan itulah yang disimpan.
+- File Excel impor diperiksa dulu (`infrastructure/excel/zip-guard.ts`): isi setelah dibuka maksimal 40 MB, 50.000 baris, 1,6 juta tag. File 5.000 baris penuh masih muat.
+- Header web di `apps/web/next.config.ts` (CSP, larangan bingkai, izin kamera). Kalau nanti memuat skrip, font, atau koneksi dari alamat lain, tambahkan di CSP-nya.
 - Error tak terduga: pengguna mendapat pesan umum + kode, rinciannya di log API (`[api] <kode> ...`) tanpa nilai parameter query.
 - **Permission** = string `menu.action`. Menu (`domain/permissions.ts → MENUS`, disimpan di tabel `menus`):
   `home, assets, record, pm, bitlocker, network, email, licenses, docs, report, employees, users, roles, units, models, kb`. Aksi: `view, create, update, delete, export`.

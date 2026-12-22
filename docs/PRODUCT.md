@@ -179,6 +179,7 @@ Tambah `-CreateAssets -Unit <kode unit>` untuk membuat aset yang belum ada di Je
 - Menonaktifkan user atau mengubah role berlaku seketika.
 - Lima kali salah password dari satu alamat internet menahan login akun itu dari alamat tersebut 15 menit. Sesi yang sudah masuk tidak terputus.
 - Mengganti atau mengatur ulang password mengeluarkan semua perangkat lain. Tombol keluar hanya mengakhiri sesi di perangkat itu.
+- Password baru minimal 10 karakter dan tidak boleh kata yang mudah ditebak atau memuat nama pemiliknya. Password yang sudah dipakai tetap berlaku.
 - Pengelola pengguna tidak bisa mengubah akun atau memberi role yang aksesnya lebih tinggi dari role-nya sendiri.
 - File disimpan di S3 dan diunduh lewat tautan sementara.
 
