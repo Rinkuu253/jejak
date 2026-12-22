@@ -52,7 +52,7 @@ Admin bisa membuat role baru di menu **Role akses**. Akses juga dibatasi per uni
 
 ### 4.1 Memasukkan aset
 - **Satu per satu**: Data aset → **Tambah aset** (`/assets/new`). Nomor aset yang sudah ada ditolak; ubah datanya lewat
-  impor Excel atau Catat perubahan. Pemakai awal tercatat sebagai serah terima di riwayat. Atau
+  impor Excel atau Catat perubahan. Pemakai awal diketik bebas dan tercatat sebagai serah terima di riwayat. Atau
 - **Massal dari Excel**: unduh template di `/assets/import`, isi, lalu **Periksa file** (simulasi tanpa menyimpan),
   baru **Impor**. Kolom pemakai, lokasi, dan kondisi hanya berlaku untuk aset baru.
 - **Ubah data master** (deskripsi, grup, merek, akuntansi, dst.): halaman aset → **Ubah data**. Nomor aset dan unit

@@ -43,10 +43,10 @@ export const assetImportRepository = (tx: Tx): AssetImportRepository => ({
       Object.entries({ location: s.location, condition: s.condition, accessories: s.accessories }).filter(([, v]) => v),
     );
     // clock_timestamp(), not now(): now() is fixed per transaction, so it would tie with the register entry.
-    if (s.picUserId) {
+    if (s.picUserId || s.picName) {
       // Same path as a normal handover, so the history shows who got it and where.
       await tx.execute(sql`select asset_assign(${assetId}::uuid, ${s.picUserId}::uuid, ${by}::uuid, ${s.note ?? NOTE}::text,
-        ${s.unitId}::uuid, ${JSON.stringify(changes)}::jsonb, clock_timestamp(), null::text, 'not_required'::text)`);
+        ${s.unitId}::uuid, ${JSON.stringify(changes)}::jsonb, clock_timestamp(), null::text, 'not_required'::text, ${s.picName ?? null}::text)`);
       return;
     }
     if (!Object.keys(changes).length) return;

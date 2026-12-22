@@ -229,7 +229,7 @@ export interface ImportReport {
   assigned: number;
   issues: ImportIssue[];
 }
-export interface StartingState { picUserId: string | null; unitId: string; location?: string; condition?: string; accessories?: string; /** History note; defaults to the Excel import one. */ note?: string }
+export interface StartingState { picUserId: string | null; /** Typed holder, used when picUserId is null. */ picName?: string; unitId: string; location?: string; condition?: string; accessories?: string; /** History note; defaults to the Excel import one. */ note?: string }
 
 // ---------------------------------------------------------------- preventive maintenance
 

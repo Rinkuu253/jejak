@@ -121,7 +121,8 @@ export interface NewAssetInput {
   /** Same fields as the Excel template; unit_code is ignored, the unit comes from unitId. */
   fields: Partial<Record<MasterKey, string>>;
   unitId?: string;
-  picUserId?: string;
+  /** Holder as typed; needs no Jejak account. */
+  picName?: string;
   location?: string;
   condition?: string;
   accessories?: string;
@@ -148,13 +149,6 @@ export async function createAsset(deps: { uow: UnitOfWork }, s: Session, input: 
       throw new DomainError(`Nomor aset ${number} sudah ada. Ubah datanya lewat impor Excel, atau catat perubahan di halaman aset.`);
     }
 
-    let picUserId: string | null = null;
-    if (filled(input.picUserId)) {
-      const person = await r.users.person(input.picUserId!.trim());
-      if (!person) throw new DomainError("Pemakai tidak ditemukan atau sudah nonaktif.");
-      picUserId = person.id;
-    }
-
     await r.imports.stage([
       {
         ...Object.fromEntries(MASTER_COLUMNS.map((c) => [c.key, filled(input.fields[c.key]) ?? null])),
@@ -168,7 +162,8 @@ export async function createAsset(deps: { uow: UnitOfWork }, s: Session, input: 
 
     const created = (await r.imports.existing([number])).get(number)!;
     await r.imports.setStartingState(created.id, s.userId, {
-      picUserId,
+      picUserId: null,
+      picName: filled(input.picName),
       unitId: unit.id,
       location: filled(input.location),
       condition,

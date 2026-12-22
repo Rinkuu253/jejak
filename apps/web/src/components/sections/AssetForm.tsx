@@ -10,12 +10,12 @@ import { FormField } from "@/components/blocks/FormField";
 import { FormFooter, FormSection } from "@/components/blocks/FormSection";
 import { FormMessage } from "@/components/blocks/FormMessage";
 import { SubmitButton } from "@/components/blocks/SubmitButton";
-import type { Person, Unit } from "@/lib/api";
+import type { Unit } from "@/lib/api";
 import { ASSET_FIELD_GROUPS, isTemporaryAssetNumber } from "@/lib/asset-fields";
 import { CONDITION_LABEL, type AssetCondition } from "@/lib/labels";
 import { useFormAction } from "@/lib/use-form-action";
 
-export interface AssetOptions { people: Person[]; groups: string[]; departments: string[]; locations: string[]; laptopModels: { brand: string; name: string }[] }
+export interface AssetOptions { groups: string[]; departments: string[]; locations: string[]; laptopModels: { brand: string; name: string }[] }
 
 const GRID = "grid grid-cols-1 gap-4 md:grid-cols-2";
 
@@ -32,7 +32,6 @@ export function AssetForm({ units, defaultUnitId, options, edit }: {
   const [state, onSubmit, pending] = useFormAction<FormState>(edit ? updateAssetAction : createAssetAction, {});
   const [unitId, setUnitId] = useState(defaultUnitId);
   const unit = units.find((u) => u.id === unitId);
-  const people = options.people.filter((p) => p.unitId === unitId);
   const v = edit?.values ?? {};
   const back = edit ? `/assets/${encodeURIComponent(edit.assetNumber)}` : "/assets";
   const brands = [...new Set(options.laptopModels.map((m) => m.brand))];
@@ -88,10 +87,7 @@ export function AssetForm({ units, defaultUnitId, options, edit }: {
         <FormSection title="Kondisi awal">
           <div className={GRID}>
             <FormField label="Pemakai" hint="Kosong = di stok IT. Kalau diisi, tercatat sebagai serah terima di riwayat.">
-              <Select name="picUserId" defaultValue="" key={unitId}>
-                <option value="">Di stok IT</option>
-                {people.map((p) => <option key={p.id} value={p.id}>{p.fullName}{p.department ? ` · ${p.department}` : ""}</option>)}
-              </Select>
+              <Input name="picName" placeholder="Nama pemakai" maxLength={120} autoComplete="off" />
             </FormField>
             <FormField label="Lokasi"><SuggestInput name="location" placeholder="mis. Kantor pusat · Lt.5" options={options.locations} /></FormField>
             <FormField label="Kondisi">

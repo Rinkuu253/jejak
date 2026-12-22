@@ -201,18 +201,17 @@ export const routes = new Elysia()
     { beforeHandle: requires("assets.update"), type: "multipart/form-data", body: t.Object({ file: t.Any() }) },
   )
 
-  // Choices for the "Tambah aset" form: people for the starting PIC, and existing values to suggest.
+  // Existing values to suggest in the "Tambah aset" form.
   .get(
     "/assets/options",
     ({ session, query }) =>
       uow(me(session), async (r) => {
         const s = me(session);
-        const [people, facets, models] = await Promise.all([
-          r.users.people(s.unitId ?? undefined),
+        const [facets, models] = await Promise.all([
           r.assets.facets(scopeUnit(s, query.unitId)),
           r.laptopModels.list({}),
         ]);
-        return { people, ...facets, laptopModels: models.map(({ brand, name }) => ({ brand, name })) };
+        return { ...facets, laptopModels: models.map(({ brand, name }) => ({ brand, name })) };
       }),
     { beforeHandle: requires("assets.create"), query: t.Object({ unitId: str }) },
   )
@@ -223,7 +222,7 @@ export const routes = new Elysia()
       createAsset({ uow }, me(session), {
         fields: body.fields,
         unitId: body.unitId,
-        picUserId: body.picUserId,
+        picName: body.picName,
         location: body.location,
         condition: body.condition,
         accessories: body.accessories,
@@ -233,7 +232,7 @@ export const routes = new Elysia()
       body: t.Object({
         fields: t.Record(t.String(), t.String()),
         unitId: str,
-        picUserId: str,
+        picName: str,
         location: str,
         condition: str,
         accessories: str,
