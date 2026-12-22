@@ -258,7 +258,7 @@ export function RecordEventForm({ asset, events, options, userName, now, initial
         </Card>
       </div>
 
-      <aside aria-labelledby="h-preview" className="flex min-w-0 flex-[1_1_320px] flex-col gap-5 lg:sticky lg:top-5">
+      <aside aria-labelledby="h-preview" className="flex min-w-0 flex-[1_1_320px] flex-col gap-5 lg:sticky lg:top-[calc(var(--topbar-height)+1.25rem)]">
         <Card as="section">
           <h2 id="h-preview" className="t-section m-0">Setelah disimpan</h2>
           <table className="w-full border-collapse text-[13px] leading-5">

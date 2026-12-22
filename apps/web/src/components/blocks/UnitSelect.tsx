@@ -9,11 +9,11 @@ export function UnitSelect({ units, value, canSeeAll }: { units: { id: string; n
   const [pending, start] = useTransition();
   const [target, setTarget] = useState("");
   return (
-    <div className="flex min-w-0 items-center gap-2">
-      <span className="t-label text-ink-muted">Unit</span>
+    <div className="flex min-w-0 flex-1 items-center gap-2">
+      <span className="hidden t-label text-ink-muted sm:inline">Unit</span>
       <Select
         aria-label="Unit"
-        className="w-[240px] font-medium"
+        className="w-full max-w-[240px] font-medium"
         value={value}
         disabled={pending || (units.length < 2 && !canSeeAll)}
         onChange={(e) => {

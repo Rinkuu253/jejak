@@ -18,9 +18,9 @@ interface Props {
 
 export function Topbar({ units, unitValue, canSeeAll, user, theme }: Props) {
   return (
-    <div className="box-border flex min-h-[var(--topbar-height)] flex-wrap items-center justify-between gap-3 border-b border-line bg-card px-4 py-2 md:px-8">
+    <div className="sticky top-0 z-30 box-border flex min-h-[var(--topbar-height)] items-center justify-between gap-3 border-b border-line bg-card px-4 py-2 md:px-8">
       <UnitSelect units={units} value={unitValue} canSeeAll={canSeeAll} />
-      <div className="flex items-center gap-3">
+      <div className="flex shrink-0 items-center gap-3">
         <QrScanner iconOnly />
         <ThemeToggle initial={theme} />
         <Link href="/account" title="Akun saya" className="focus-ring flex items-center gap-3 rounded-md text-ink no-underline hover:text-ink">

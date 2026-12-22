@@ -40,6 +40,8 @@
 }
 
 @layer base {
+  /* Anchors and scrollIntoView stop below the sticky top bar. */
+  html { scroll-padding-top: var(--topbar-height); }
   body {
     margin: 0;
     background: var(--surface-page);
