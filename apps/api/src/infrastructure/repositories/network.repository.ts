@@ -3,10 +3,9 @@ import { alias } from "drizzle-orm/pg-core";
 import type { NetworkRepository, NetworkRow } from "../../application/ports";
 import type { Tx } from "../db/client";
 import { guarded } from "../db/errors";
-import { assets, networkMacs as macs, users } from "../db/schema";
+import { assets, employees, networkMacs as macs } from "../db/schema";
 
-const pic = alias(users, "pic");
-const holderName = sql<string | null>`coalesce(${pic.fullName}, ${assets.picName})`;
+const pic = alias(employees, "pic");
 const like = (q: string) => `%${q.replace(/[%_\\]/g, "\\$&")}%`;
 const hostname = sql<string | null>`coalesce(${assets.hostname}, ${macs.hostname})`;
 const unitId = sql<string>`coalesce(${assets.unitId}, ${macs.unitId})`;
@@ -20,7 +19,7 @@ export const networkRepository = (tx: Tx): NetworkRepository => {
         assetId: macs.assetId,
         assetNumber: assets.assetNumber,
         hostname,
-        picName: holderName,
+        picName: pic.fullName,
         unitId,
         mac: macs.mac,
         activeMac: macs.activeMac,
@@ -33,7 +32,7 @@ export const networkRepository = (tx: Tx): NetworkRepository => {
       })
       .from(macs)
       .leftJoin(assets, eq(assets.id, macs.assetId))
-      .leftJoin(pic, eq(pic.id, assets.picUserId))
+      .leftJoin(pic, eq(pic.id, assets.employeeId))
       .where(where)
       .orderBy(asc(sql`lower(${hostname})`), asc(assets.assetNumber), sql`${macs.adapter} desc nulls last`, asc(macs.id));
 
@@ -78,7 +77,7 @@ export const networkRepository = (tx: Tx): NetworkRepository => {
           ? or(
               sql`${hostname} ilike ${like(f.q)}`,
               ilike(assets.assetNumber, like(f.q)),
-              sql`${holderName} ilike ${like(f.q)}`,
+              ilike(pic.fullName, like(f.q)),
               ilike(macs.lastIp, like(f.q)),
               ilike(macs.note, like(f.q)),
               ...(hex.length >= 2 ? [macs.mac, macs.activeMac].map((c) => sql`replace(${c}, '-', '') like ${like(hex)}`) : []),
@@ -91,7 +90,7 @@ export const networkRepository = (tx: Tx): NetworkRepository => {
           .select({ total: sql<number>`count(*)::int` })
           .from(macs)
           .leftJoin(assets, eq(assets.id, macs.assetId))
-          .leftJoin(pic, eq(pic.id, assets.picUserId))
+          .leftJoin(pic, eq(pic.id, assets.employeeId))
           .where(where),
       ]);
       return { items: items as NetworkRow[], total };

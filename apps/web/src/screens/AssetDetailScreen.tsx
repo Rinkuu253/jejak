@@ -49,7 +49,7 @@ export async function AssetDetailScreen({ assetNumber, tab, saved }: { assetNumb
       <AssetHeader asset={data.asset} canRecord={session.permissions.includes("record.create")} canEdit={session.permissions.includes("assets.update")} />
       <AssetNextSteps asset={data.asset} saved={saved} documents={data.documents} canUpload={session.permissions.includes("docs.create")} />
       <div className="flex flex-wrap gap-5">
-        <CurrentStateCard asset={data.asset} since={since} lastAudit={data.audits.find((a) => a.at) ?? null} />
+        <CurrentStateCard asset={data.asset} since={since} linkHolder={session.permissions.includes("employees.view")} lastAudit={data.audits.find((a) => a.at) ?? null} />
         <MasterDataCard asset={data.asset} />
       </div>
       <AssetTabs {...data} tab={active} canDocs={canDocs} canBitlocker={session.permissions.includes("bitlocker.view")} />

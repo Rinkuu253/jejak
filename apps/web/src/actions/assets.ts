@@ -14,6 +14,8 @@ export async function createAssetAction(_: FormState, f: FormData): Promise<Form
     fields: Object.fromEntries(ASSET_FIELD_KEYS.map((k) => [k, str(f, k)]).filter(([, v]) => v)),
     unitId: str(f, "unitId") || undefined,
     picName: str(f, "picName") || undefined,
+    employeeId: str(f, "employeeId") || undefined,
+    picDepartment: str(f, "picDepartment") || undefined,
     location: str(f, "location") || undefined,
     condition: str(f, "condition") || undefined,
     accessories: str(f, "accessories") || undefined,

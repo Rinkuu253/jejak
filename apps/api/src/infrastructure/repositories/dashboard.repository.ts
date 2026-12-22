@@ -2,7 +2,7 @@ import { and, eq, isNotNull, sql, type SQL } from "drizzle-orm";
 import type { DashboardRepository, DashboardSummary } from "../../application/ports";
 import { ASSET_STATUSES } from "../../domain/values";
 import type { Tx } from "../db/client";
-import { assets, documents, pmSchedules, users } from "../db/schema";
+import { assets, documents, employees, pmSchedules } from "../db/schema";
 
 /** When the asset last changed status (falls back to when it was created). */
 const statusSince = sql`coalesce((select max(e.occurred_at) from asset_events e
@@ -27,11 +27,11 @@ export const dashboardRepository = (tx: Tx): DashboardRepository => ({
     const [byStatus, usage, addedThisMonth, repairOver14Days, stockOver30Days, lostThisYear, [waiting], pmOverdue, pmDueIn30Days] = await Promise.all([
       tx.select({ status: assets.status, n: sql<number>`count(*)::int` }).from(assets).where(scope).groupBy(assets.status),
       tx
-        .select({ department: users.department, n: sql<number>`count(*)::int` })
+        .select({ department: employees.department, n: sql<number>`count(*)::int` })
         .from(assets)
-        .innerJoin(users, eq(users.id, assets.picUserId))
-        .where(and(scope, eq(assets.status, "in_use"), isNotNull(users.department)))
-        .groupBy(users.department)
+        .innerJoin(employees, eq(employees.id, assets.employeeId))
+        .where(and(scope, eq(assets.status, "in_use"), isNotNull(employees.department)))
+        .groupBy(employees.department)
         .orderBy(sql`count(*) desc`)
         .limit(6),
       count(sql`"assets"."created_at" >= date_trunc('month', now())`),

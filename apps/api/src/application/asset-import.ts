@@ -1,6 +1,7 @@
 import { DomainError } from "../domain/asset";
 import { isCriticality, isNumberText, isTemporaryAssetNumber, MASTER_COLUMNS, parseCondition, STATE_COLUMNS, type ImportRow, type MasterKey } from "../domain/asset-import";
 import { ASSET_CONDITIONS } from "../domain/values";
+import { employeeForUser, resolveEmployee } from "./employees";
 import { NotFoundError } from "./errors";
 import { scopeUnit } from "./scope";
 import type { ImportIssue, ImportReport, Session, UnitOfWork } from "./ports";
@@ -83,21 +84,32 @@ export async function importAssets(deps: { uow: UnitOfWork }, s: Session, req: I
         }
         const created = after.get(number);
         if (!created) continue;
-        let picUserId: string | null = null;
-        const login = filled(row.pic);
-        if (login) {
-          const person = await r.users.findByLogin(login);
-          if (person) picUserId = person.id;
-          else add(row.row, "warning", `Pemakai "${login}" tidak ditemukan; aset masuk sebagai stok.`);
+        let employeeId: string | null = null;
+        const holder = filled(row.pic);
+        if (holder) {
+          // A Jejak username or email still works; anything else is a name from (or for) the employee list.
+          const user = await r.users.findByLogin(holder);
+          try {
+            if (user) employeeId = await employeeForUser(r, user);
+            else if (holder.includes("@")) add(row.row, "warning", `Pemakai "${holder}" tidak ditemukan; aset masuk sebagai stok.`);
+            else {
+              const e = (await resolveEmployee(r, { name: holder }, unit.id))!;
+              employeeId = e.id;
+              if (e.isNew) add(row.row, "info", `"${e.fullName}" belum terdaftar, jadi didaftarkan sebagai karyawan baru.`);
+            }
+          } catch (e) {
+            if (!(e instanceof DomainError)) throw e;
+            add(row.row, "warning", `${e.message} Aset masuk sebagai stok.`);
+          }
         }
         await r.imports.setStartingState(created.id, s.userId, {
-          picUserId,
+          employeeId,
           unitId: unit.id,
           location: filled(row.location),
           condition: parseCondition(row.condition) ?? undefined,
           accessories: filled(row.accessories),
         });
-        if (picUserId) assigned++;
+        if (employeeId) assigned++;
       }
       if (ignoredState > 0) {
         issues.push({
@@ -121,8 +133,10 @@ export interface NewAssetInput {
   /** Same fields as the Excel template; unit_code is ignored, the unit comes from unitId. */
   fields: Partial<Record<MasterKey, string>>;
   unitId?: string;
-  /** Holder as typed; needs no Jejak account. */
+  /** Holder: picked from the employee list (employeeId) or typed; an unknown name is registered. */
   picName?: string;
+  employeeId?: string;
+  picDepartment?: string;
   location?: string;
   condition?: string;
   accessories?: string;
@@ -161,9 +175,9 @@ export async function createAsset(deps: { uow: UnitOfWork }, s: Session, input: 
     if (counts.inserted !== 1) throw new DomainError(`Nomor aset ${number} sudah dipakai di unit lain.`);
 
     const created = (await r.imports.existing([number])).get(number)!;
+    const holder = await resolveEmployee(r, { employeeId: input.employeeId, name: input.picName, department: input.picDepartment }, unit.id);
     await r.imports.setStartingState(created.id, s.userId, {
-      picUserId: null,
-      picName: filled(input.picName),
+      employeeId: holder?.id ?? null,
       unitId: unit.id,
       location: filled(input.location),
       condition,

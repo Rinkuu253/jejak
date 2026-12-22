@@ -101,6 +101,29 @@ export const users = pgTable(
   (t) => [index("users_unit_idx").on(t.unitId)],
 );
 
+/**
+ * People who hold assets, email accounts and (later) licences. Separate from `users`: an employee needs no login.
+ * Names may repeat, so every link uses the id. user_id is set when the same person also has a Jejak account.
+ */
+export const employees = pgTable(
+  "employees",
+  {
+    id: id(),
+    unitId: uuid("unit_id").notNull().references(() => units.id),
+    fullName: text("full_name").notNull(),
+    /** NIK: a label to tell people apart, never a key. */
+    employeeNo: text("employee_no"),
+    department: text("department"),
+    jobTitle: text("job_title"),
+    isActive: boolean("is_active").notNull().default(true),
+    userId: uuid("user_id").unique().references(() => users.id, { onDelete: "set null" }),
+    note: text("note"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("employees_unit_name").on(t.unitId, sql`lower(${t.fullName})`), uniqueIndex("employees_unit_no").on(t.unitId, sql`lower(${t.employeeNo})`)],
+);
+
 // ---------------------------------------------------------------- Aset & riwayat
 
 /** Master list of laptop brands and types, shared by all units. Filled by the assets_set_laptop_model trigger and by hand. */
@@ -147,9 +170,11 @@ export const assets = pgTable(
     masterSyncedAt: ts("master_synced_at"),
     // internal columns: changed through asset_events
     status: text("status").$type<v.AssetStatus>().notNull().default("available"),
-    picUserId: uuid("pic_user_id").references(() => users.id),
-    /** Holder typed as plain text on a handover (no Jejak account). Null whenever picUserId is set. */
-    picName: text("pic_name"),
+    /** The holder. */
+    employeeId: uuid("employee_id").references(() => employees.id),
+    // Replaced by employee_id in 0008 and no longer read or written; to be dropped in a later migration.
+    legacyPicUserId: uuid("pic_user_id").references(() => users.id),
+    legacyPicName: text("pic_name"),
     location: text("location"),
     condition: text("condition").$type<v.AssetCondition>(),
     accessories: text("accessories"),
@@ -168,9 +193,10 @@ export const assets = pgTable(
     oneOf("assets_criticality_check", t.criticality, v.CRITICALITIES),
     oneOf("assets_status_check", t.status, v.ASSET_STATUSES),
     oneOf("assets_condition_check", t.condition, v.ASSET_CONDITIONS),
-    check("assets_pic_check", sql`${t.picUserId} is null or ${t.picName} is null`),
+    check("assets_pic_check", sql`${t.legacyPicUserId} is null or ${t.legacyPicName} is null`),
     index("assets_unit_status_idx").on(t.unitId, t.status),
-    index("assets_pic_idx").on(t.picUserId),
+    index("assets_pic_idx").on(t.legacyPicUserId),
+    index("assets_employee_idx").on(t.employeeId),
     index("assets_parent_idx").on(t.parentAssetId),
     index("assets_serial_idx").on(t.serialNumber),
     index("assets_laptop_model_idx").on(t.laptopModelId),
@@ -527,6 +553,32 @@ export const networkMacs = pgTable(
     unique("network_macs_asset_mac").on(t.assetId, t.mac),
     unique("network_macs_unit_mac").on(t.unitId, t.mac),
     index("network_macs_mac_idx").on(t.mac),
+  ],
+);
+
+/** Office email accounts. The address is only a unique label; passwords are never stored here. */
+export const emailAccounts = pgTable(
+  "email_accounts",
+  {
+    id: id(),
+    unitId: uuid("unit_id").notNull().references(() => units.id),
+    address: text("address").notNull(),
+    kind: text("kind").$type<v.EmailKind>().notNull().default("personal"),
+    /** The owner, or for a shared mailbox the person in charge. */
+    employeeId: uuid("employee_id").references(() => employees.id),
+    isActive: boolean("is_active").notNull().default(true),
+    note: text("note"),
+    createdBy: uuid("created_by").references(() => users.id),
+    updatedBy: uuid("updated_by").references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    oneOf("email_accounts_kind_check", t.kind, v.EMAIL_KINDS),
+    check("email_accounts_owner_check", sql`${t.kind} = 'shared' or ${t.employeeId} is not null`),
+    uniqueIndex("email_accounts_address").on(sql`lower(${t.address})`),
+    index("email_accounts_unit_idx").on(t.unitId),
+    index("email_accounts_employee_idx").on(t.employeeId),
   ],
 );
 

@@ -117,7 +117,7 @@ Policy `unit_isolation` di 15 tabel ber-`unit_id`:
 |---|---|
 | `find_login(login)`, `find_session(user)`, `login_attempt(user, ok)` | `SECURITY DEFINER`, dipakai sebelum unit diketahui. Lock 15 menit setelah 5x salah password. |
 | `next_doc_number(unit, prefix, date)` | `BAST/ACM/2026/11/0001`, urut per unit + prefix + bulan (`document_sequences`). |
-| `asset_assign(asset, pic, by, note, unit, changes, occurred_at, ticket, doc_status, pic_name)` | Jalur utama ganti PIC (handover/return). 5 parameter pertama sesuai ERD; sisanya tambahan dengan default. Kalau `pic` kosong dan `pic_name` diisi, penerimanya teks bebas (`assets.pic_name`) dan unit tetap kecuali `unit` diisi. |
+| `asset_assign(asset, employee, by, note, unit, changes, occurred_at, ticket, doc_status)` | Jalur utama ganti PIC (handover/return). Penerimanya `employees.id` (kosong = kembali ke stok). Unit aset tetap kecuali `unit` diisi. |
 | `import_asset_master(by)` | Pindahkan `asset_master_import` → `assets` (insert/update/skip), lalu kosongkan staging. |
 | `pm_generate(campaign, per_day)` | Sebar jadwal ke Senin–Jumat, skip `holidays`. **Mendukung pemilihan template checklist otomatis**: memprioritaskan template dengan `asset_group = r.asset_group`, lalu fallback ke template dengan `asset_group IS NULL`. |
 | `pm_reschedule(schedule, new_at, requested_by, reason, by)` | Cek window, akhir pekan/libur, batas revisi (`'it'` tidak dihitung). Zona waktu **Asia/Jakarta** (hard-coded). |
@@ -134,7 +134,7 @@ Policy `unit_isolation` di 15 tabel ber-`unit_id`:
 - Setiap request API: `auth-plugin` → `find_session(userId)` membaca ulang user, role, permission, status aktif, dan
   lock. **Nonaktifkan user / ubah role berlaku seketika**; tidak ada cache.
 - **Permission** = string `menu.action`. Menu (`domain/permissions.ts → MENUS`, disimpan di tabel `menus`):
-  `home, assets, record, pm, bitlocker, network, docs, report, users, roles, units, models, kb`. Aksi: `view, create, update, delete, export`.
+  `home, assets, record, pm, bitlocker, network, email, docs, report, employees, users, roles, units, models, kb`. Aksi: `view, create, update, delete, export`.
   Disimpan sebagai satu baris `role_permissions` per menu (kolom `can_*`).
 - Role bawaan (`is_system`, tidak bisa dihapus): **Admin IT** (semua, semua unit), **Teknisi**, **Viewer**.
 - Pengaman di `application/master-data.ts`: tidak bisa menonaktifkan/menghapus/mengganti role atau unit akun
@@ -331,6 +331,22 @@ Editor template checklist memang tidak punya papan desain; tampilannya hanya dis
 - Yang dianggap laptop: Jenis perangkat berisi laptop/notebook, lalu ada data baterai, lalu grup aset. Kalau salah, isi Jenis perangkat.
 - `laptop_model_aliases` menyimpan semua ejaan sebuah tipe, jadi ganti nama dan gabung tidak batal saat laporan berikutnya masuk.
   Gabung tidak bisa dibatalkan.
+
+### 6.7c Karyawan (`/employees`) dan Database email (`/emails`), migrasi `0008`
+
+- `employees` = data induk orang, terpisah dari `users` (akun login). Semua relasi lewat UUID: `assets.employee_id` dan
+  `email_accounts.employee_id`. NIK dan nama hanya label. `employees.user_id` terisi kalau orangnya juga punya akun.
+- Form aset, serah terima, dan email memakai `EmployeeField` di web dan `resolveEmployee` di API (`application/employees.ts`): orang
+  yang dipilih dikirim sebagai `employeeId`; nama yang diketik dicocokkan di unit yang sama. Satu cocok = orang itu, lebih dari
+  satu = ditolak dan diminta memilih, tidak ada = didaftarkan. Jadi siapa pun yang boleh mencatat aset atau email bisa mendaftarkan nama baru.
+- Dua orang bernama sama di satu unit harus beda departemen atau NIK. Data dobel digabung lewat `POST /employees/:id/merge` (tidak bisa dibatalkan).
+- RLS `unit_isolation`, plus policy baca `holds_something_here`: unit tetap melihat nama orang dari unit lain yang memegang asetnya.
+- Riwayat (`asset_events`) menyimpan `employee_id` + `pic_name`; catatan sebelum `0008` memakai `pic_user_id`. Nama di Berita Acara
+  diambil dari catatan itu, bukan nama terbaru.
+- `assets.pic_user_id` dan `pic_name` sudah tidak dibaca atau ditulis. Isinya masih ada untuk jaga-jaga; hapus di migrasi berikutnya.
+- `email_accounts`: alamat unik lintas unit (`lower(address)`). Email `personal` wajib punya karyawan, `shared` tidak. Tidak ada kolom password, dan jangan ditambah.
+- Izin `email.*` dan `employees.*`: migrasi menyalin hak menu Data aset ke tiap role yang sudah ada.
+- Impor Excel: kolom Pemakai menerima nama, username, atau email akun Jejak.
 
 ### 6.8 Watermark "Created with SatuInti"
 

@@ -2,10 +2,9 @@ import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { BitlockerRepository } from "../../application/ports";
 import type { Tx } from "../db/client";
-import { assets, bitlockerKeys, users } from "../db/schema";
+import { assets, bitlockerKeys, employees } from "../db/schema";
 
-const pic = alias(users, "pic");
-const holderName = sql<string | null>`coalesce(${pic.fullName}, ${assets.picName})`;
+const pic = alias(employees, "pic");
 const like = (q: string) => `%${q.replace(/[%_\\]/g, "\\$&")}%`;
 
 export const bitlockerRepository = (tx: Tx): BitlockerRepository => ({
@@ -30,7 +29,7 @@ export const bitlockerRepository = (tx: Tx): BitlockerRepository => ({
             ilike(assets.hostname, like(f.q)),
             ilike(assets.biosSerial, like(f.q)),
             ilike(assets.serialNumber, like(f.q)),
-            sql`${holderName} ilike ${like(f.q)}`,
+            ilike(pic.fullName, like(f.q)),
             ilike(bitlockerKeys.keyId, like(f.q.replace(/[{}]/g, ""))),
           )
         : undefined,
@@ -43,7 +42,7 @@ export const bitlockerRepository = (tx: Tx): BitlockerRepository => ({
           assetNumber: assets.assetNumber,
           description: assets.description,
           hostname: assets.hostname,
-          picName: holderName,
+          picName: pic.fullName,
           drive: bitlockerKeys.drive,
           keyId: bitlockerKeys.keyId,
           lastSeenAt: bitlockerKeys.lastSeenAt,
@@ -52,7 +51,7 @@ export const bitlockerRepository = (tx: Tx): BitlockerRepository => ({
         })
         .from(bitlockerKeys)
         .innerJoin(assets, eq(assets.id, bitlockerKeys.assetId))
-        .leftJoin(pic, eq(pic.id, assets.picUserId))
+        .leftJoin(pic, eq(pic.id, assets.employeeId))
         .where(where)
         .orderBy(asc(assets.assetNumber), asc(bitlockerKeys.drive), desc(bitlockerKeys.lastSeenAt), asc(bitlockerKeys.id))
         .limit(f.pageSize)
@@ -61,7 +60,7 @@ export const bitlockerRepository = (tx: Tx): BitlockerRepository => ({
         .select({ total: sql<number>`count(*)::int` })
         .from(bitlockerKeys)
         .innerJoin(assets, eq(assets.id, bitlockerKeys.assetId))
-        .leftJoin(pic, eq(pic.id, assets.picUserId))
+        .leftJoin(pic, eq(pic.id, assets.employeeId))
         .where(where),
     ]);
     return { items, total };

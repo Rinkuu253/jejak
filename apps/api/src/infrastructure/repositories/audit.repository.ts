@@ -2,7 +2,7 @@ import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { AuditCounts, AuditDetail, AuditItemRecord, AuditRepository, AuditResult, AuditSummary } from "../../application/ports";
 import type { Tx } from "../db/client";
-import { assets, auditItems, audits, users } from "../db/schema";
+import { assets, auditItems, audits, employees, users } from "../db/schema";
 
 const scanner = alias(users, "scanner");
 /** Same expression as the asset list (asset.repository): the model is not a column. */
@@ -75,7 +75,7 @@ export const auditRepository = (tx: Tx): AuditRepository => ({
         assetNumber: assets.assetNumber,
         description: assets.description,
         model,
-        picName: sql<string | null>`coalesce(${users.fullName}, ${assets.picName})`,
+        picName: employees.fullName,
         assetLocation: assets.location,
         result: auditItems.result,
         scannedAt: auditItems.scannedAt,
@@ -88,7 +88,7 @@ export const auditRepository = (tx: Tx): AuditRepository => ({
       })
       .from(auditItems)
       .innerJoin(assets, eq(assets.id, auditItems.assetId))
-      .leftJoin(users, eq(users.id, assets.picUserId))
+      .leftJoin(employees, eq(employees.id, assets.employeeId))
       .leftJoin(scanner, eq(scanner.id, auditItems.scannedBy))
       .where(eq(auditItems.auditId, id))
       .orderBy(asc(assets.assetNumber));
@@ -126,11 +126,11 @@ export const auditRepository = (tx: Tx): AuditRepository => ({
         model,
         assetGroup: assets.assetGroup,
         location: assets.location,
-        picName: sql<string | null>`coalesce(${users.fullName}, ${assets.picName})`,
-        picDepartment: users.department,
+        picName: employees.fullName,
+        picDepartment: employees.department,
       })
       .from(assets)
-      .leftJoin(users, eq(users.id, assets.picUserId))
+      .leftJoin(employees, eq(employees.id, assets.employeeId))
       .where(and(eq(assets.unitId, unitId), ne(assets.status, "disposed")))
       .orderBy(asc(assets.assetNumber));
   },

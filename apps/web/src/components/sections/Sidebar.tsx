@@ -15,11 +15,13 @@ const MAIN: Item[] = [
   { menu: "pm", href: "/maintenance", icon: "wrench", label: "Maintenance", match: (p) => p.startsWith("/maintenance"), ready: true },
   { menu: "bitlocker", href: "/bitlocker", icon: "key", label: "BitLocker database", match: (p) => p.startsWith("/bitlocker"), ready: true },
   { menu: "network", href: "/network", icon: "network", label: "Daftar MAC", match: (p) => p.startsWith("/network"), ready: true },
+  { menu: "email", href: "/emails", icon: "mail", label: "Database email", match: (p) => p.startsWith("/emails"), ready: true },
   { menu: "docs", href: "/documents", icon: "file", label: "Dokumen", match: (p) => p.startsWith("/documents"), ready: true },
   { menu: "report", href: "/reports", icon: "chart", label: "Laporan", match: (p) => p.startsWith("/reports"), ready: true },
 ];
 
 const MASTER: Item[] = [
+  { menu: "employees", href: "/employees", icon: "badge", label: "Karyawan", match: (p) => p.startsWith("/employees"), ready: true },
   { menu: "users", href: "/users", icon: "users", label: "Pengguna", match: (p) => p.startsWith("/users"), ready: true },
   { menu: "roles", href: "/roles", icon: "shield", label: "Role & hak akses", match: (p) => p.startsWith("/roles"), ready: true },
   { menu: "units", href: "/units", icon: "building", label: "Unit", match: (p) => p.startsWith("/units"), ready: true },

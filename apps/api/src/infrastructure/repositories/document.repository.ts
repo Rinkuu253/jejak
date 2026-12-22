@@ -5,7 +5,7 @@ import type { EventType } from "../../domain/asset";
 import type { AssetCondition } from "../../domain/values";
 import type { Tx } from "../db/client";
 import { guarded } from "../db/errors";
-import { assetEvents, assets, attachments, documentRules, documentSequences, documents, documentTypes, units, users } from "../db/schema";
+import { assetEvents, assets, attachments, documentRules, documentSequences, documents, documentTypes, employees, units, users } from "../db/schema";
 
 const fileColumns = { id: attachments.id, fileName: attachments.fileName, kind: attachments.kind, createdAt: attachments.createdAt };
 
@@ -218,8 +218,7 @@ export const documentRepository = (tx: Tx): DocumentRepository => ({
         location: assets.location,
         condition: assets.condition,
         accessories: assets.accessories,
-        picUserId: assets.picUserId,
-        picName: assets.picName,
+        employeeId: assets.employeeId,
       })
       .from(documents)
       .innerJoin(units, eq(units.id, documents.unitId))
@@ -232,19 +231,16 @@ export const documentRepository = (tx: Tx): DocumentRepository => ({
     if (!row) return null;
 
     let recipient: { fullName: string; department: string | null } | null = null;
-    // The new holder, else (return, dispose) the one who gave it back, else today's holder. Id and typed name must come
-    // from the same snapshot: a typed name has no id, and must not fall through to the previous holder's account.
-    type Holder = { pic_user_id?: string | null; pic_name?: string | null } | null;
-    const holder = [row.afterState as Holder, row.beforeState as Holder].find((h) => h?.pic_user_id || h?.pic_name) ?? {
-      pic_user_id: row.picUserId,
-      pic_name: row.picName,
-    };
-    if (holder.pic_user_id) {
-      const [u] = await tx
-        .select({ fullName: users.fullName, department: users.department })
-        .from(users)
-        .where(eq(users.id, holder.pic_user_id));
-      if (u) recipient = u;
+    // The new holder, else (return, dispose) the one who gave it back, else today's holder. The name on paper is the one
+    // recorded in the event; the employee only adds the department. Events from before the employee list have pic_user_id.
+    type Holder = { employee_id?: string | null; pic_user_id?: string | null; pic_name?: string | null } | null;
+    const holder =
+      [row.afterState as Holder, row.beforeState as Holder].find((h) => h?.employee_id || h?.pic_user_id || h?.pic_name) ??
+      { employee_id: row.employeeId };
+    const known = holder.employee_id ? eq(employees.id, holder.employee_id) : holder.pic_user_id ? eq(employees.userId, holder.pic_user_id) : null;
+    if (known) {
+      const [e] = await tx.select({ fullName: employees.fullName, department: employees.department }).from(employees).where(known);
+      if (e) recipient = { ...e, fullName: holder.pic_name ?? e.fullName };
     }
     if (!recipient && holder.pic_name) recipient = { fullName: holder.pic_name, department: null };
 

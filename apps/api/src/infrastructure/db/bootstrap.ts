@@ -176,7 +176,7 @@ async function seedDemo(odb: OwnerDb, unit: typeof s.units.$inferSelect, adminId
   const day = (n: number) => new Date(Date.now() - n * 86_400_000);
   // Nobody knows this password; an admin uses "Atur ulang password" to hand out a real one.
   const unusable = await hashPassword(randomBytes(24).toString("hex"));
-  const people = new Map<string, { id: string; fullName: string }>();
+  const people = new Map<string, { id: string; fullName: string }>(); // employee id, by demo key
   for (const p of demoPeople) {
     const [u] = await odb
       .insert(s.users)
@@ -190,7 +190,8 @@ async function seedDemo(odb: OwnerDb, unit: typeof s.units.$inferSelect, adminId
         unitId: unit.id,
       })
       .returning();
-    people.set(p.key, u);
+    const [e] = await odb.insert(s.employees).values({ unitId: unit.id, fullName: p.fullName, department: p.department, userId: u.id }).returning();
+    people.set(p.key, e);
   }
 
   const docType = async (key: string) => (await odb.select().from(s.documentTypes).where(eq(s.documentTypes.key, key)))[0];
@@ -230,7 +231,7 @@ async function seedDemo(odb: OwnerDb, unit: typeof s.units.$inferSelect, adminId
         spec: { manufacture: a.make, machine_device_name: a.model },
         masterSyncedAt: day(8),
         status: a.status,
-        picUserId: pic?.id ?? null,
+        employeeId: pic?.id ?? null,
         location: a.location,
         condition: a.condition,
         accessories: a.group === "NBPC" ? "Charger, tas" : null,
@@ -256,8 +257,8 @@ async function seedDemo(odb: OwnerDb, unit: typeof s.units.$inferSelect, adminId
       case "handover": {
         const needsPaper = a.n === "NBK001";
         const e = await event("handover", at, {
-          beforeState: { status: "available", pic_user_id: null, pic_name: null, location: "Gudang IT" },
-          afterState: { status: "in_use", pic_user_id: pic!.id, pic_name: pic!.fullName, location: a.location },
+          beforeState: { status: "available", employee_id: null, pic_name: null, location: "Gudang IT" },
+          afterState: { status: "in_use", employee_id: pic!.id, pic_name: pic!.fullName, location: a.location },
           note,
           docStatus: needsPaper ? "waiting" : "complete",
         });
