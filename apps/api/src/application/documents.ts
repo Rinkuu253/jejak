@@ -3,7 +3,7 @@ import { generateBeritaAcaraPdf, generatePmReportPdf, type BeritaAcaraPdfData } 
 import { pmReportData } from "./maintenance";
 import { ForbiddenError, NotFoundError } from "./errors";
 import type { DocumentFilter, FileStorage, Session, UnitOfWork, Upload } from "./ports";
-import { ALLOWED_UPLOAD, storageKey } from "./record-event";
+import { fileKind, storageKey, storeUpload } from "./record-event";
 import { scopeUnit } from "./scope";
 
 interface Deps {
@@ -15,9 +15,9 @@ interface Deps {
 
 const MAX_ARCHIVE_FILES = 200;
 
-function checkFile(f: File, maxBytes: number): string | null {
+async function checkFile(f: File, maxBytes: number): Promise<string | null> {
   if (f.size > maxBytes) return "File melebihi batas ukuran";
-  if (!ALLOWED_UPLOAD.test(f.type)) return "Hanya PDF atau gambar (JPG, PNG)";
+  if (!(await fileKind(f))) return "Hanya PDF atau gambar (JPG, PNG)";
   return null;
 }
 
@@ -38,7 +38,7 @@ export const documentRules = (d: { uow: UnitOfWork }, s: Session) => d.uow(s, (r
 export async function uploadScans(deps: Deps, s: Session, documentId: string, files: File[]) {
   if (files.length === 0) throw new DomainError("Pilih file scan atau foto dokumen dulu");
   for (const f of files) {
-    const problem = checkFile(f, deps.maxUploadBytes);
+    const problem = await checkFile(f, deps.maxUploadBytes);
     if (problem) throw new DomainError(`${f.name}: ${problem}`);
   }
   return deps.uow(s, async (r) => {
@@ -48,9 +48,7 @@ export async function uploadScans(deps: Deps, s: Session, documentId: string, fi
     const at = new Date(doc.docDate);
     const uploads: Upload[] = [];
     for (const f of files) {
-      const key = storageKey(deps.appEnv, doc.unitCode, doc.assetNumber ?? "_tanpa-aset", "signed_scan", at, f);
-      await deps.storage.put(key, f, f.type);
-      uploads.push({ storageKey: key, fileName: f.name, mimeType: f.type, sizeBytes: f.size });
+      uploads.push(await storeUpload(deps.storage, (ext) => storageKey(deps.appEnv, doc.unitCode, doc.assetNumber ?? "_tanpa-aset", "signed_scan", at, ext), f));
     }
     const version = await r.documents.addScans(doc, uploads, s.userId);
     return { docNumber: doc.docNumber, version };
@@ -107,7 +105,7 @@ export async function uploadArchive(deps: Deps, s: Session, files: File[], dryRu
         row.message = "Tanggal di nama file tidak valid";
         continue;
       }
-      const problem = checkFile(f, deps.maxUploadBytes);
+      const problem = await checkFile(f, deps.maxUploadBytes);
       if (problem) {
         row.message = problem;
         continue;
@@ -121,8 +119,7 @@ export async function uploadArchive(deps: Deps, s: Session, files: File[], dryRu
       if (dryRun) continue;
 
       const [unit] = await r.units.list(asset.unitId);
-      const key = storageKey(deps.appEnv, unit.code, asset.assetNumber, "signed_scan", new Date(date), f);
-      await deps.storage.put(key, f, f.type);
+      const upload = await storeUpload(deps.storage, (ext) => storageKey(deps.appEnv, unit.code, asset.assetNumber, "signed_scan", new Date(date), ext), f);
       row.docNumber = await r.documents.createLegacy({
         unitId: asset.unitId,
         assetId: asset.id,
@@ -131,7 +128,7 @@ export async function uploadArchive(deps: Deps, s: Session, files: File[], dryRu
         assetNumber: asset.assetNumber,
         docDate: date,
         by: s.userId,
-        upload: { storageKey: key, fileName: f.name, mimeType: f.type, sizeBytes: f.size },
+        upload,
       });
       row.result = "saved";
     }

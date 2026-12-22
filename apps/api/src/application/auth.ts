@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { DomainError } from "../domain/asset";
+import { checkNewPassword } from "../domain/password";
 import { AuthError, TooManyAttemptsError } from "./errors";
 import type { AuthGateway, Session, TokenClaims, UnitOfWork } from "./ports";
 
@@ -47,7 +48,7 @@ export async function logout(auth: AuthGateway, claims: TokenClaims | null) {
 /** Signed-in user changes their own password. Every other session ends; the returned token replaces this one. */
 export async function changePassword(deps: PasswordCheck & { uow: UnitOfWork }, s: Session, current: string, next: string, ip: string | null) {
   if (!current) throw new DomainError("Isi password sekarang dulu.");
-  if (next.length < 8) throw new DomainError("Password baru minimal 8 karakter.");
+  checkNewPassword(next, [s.username, s.name]);
   if (next === current) throw new DomainError("Password baru harus berbeda dari password sekarang.");
   const rec = await deps.auth.findLogin(s.username);
   if (!rec || rec.id !== s.userId) throw new AuthError("Sesi tidak valid. Masuk lagi.");

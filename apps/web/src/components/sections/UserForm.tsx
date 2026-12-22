@@ -44,8 +44,8 @@ export function UserForm({ user, roles, units, canEdit, canDelete, isSelf }: Pro
               <Input name="department" defaultValue={user?.department ?? ""} placeholder="mis. Finance" />
             </FormField>
             {!user && (
-              <FormField label="Password awal" hint="Minimal 8 karakter. Berikan ke pengguna, lalu minta diganti.">
-                <Input name="password" type="password" autoComplete="new-password" minLength={8} required />
+              <FormField label="Password awal" hint="Minimal 10 karakter, jangan yang mudah ditebak. Berikan ke pengguna, lalu minta diganti.">
+                <Input name="password" type="password" autoComplete="new-password" minLength={10} required />
               </FormField>
             )}
           </FormSection>

@@ -2,6 +2,7 @@ import ExcelJS from "exceljs";
 import { CONDITION_LABEL } from "../../domain/asset";
 import { columnFor, MASTER_COLUMNS, STATE_COLUMNS, type ImportRow } from "../../domain/asset-import";
 import { ASSET_CONDITIONS, CRITICALITIES } from "../../domain/values";
+import { checkUnpackedSize } from "./zip-guard";
 
 const SHEET = "Aset";
 const GUIDE = "Petunjuk";
@@ -31,9 +32,11 @@ function cellText(v: ExcelJS.CellValue): string {
 }
 
 export async function readAssetWorkbook(data: ArrayBuffer): Promise<{ rows: ImportRow[]; unknownHeaders: string[] }> {
+  checkUnpackedSize(data);
   const wb = new ExcelJS.Workbook();
   try {
-    await wb.xlsx.load(data);
+    // Only the cell values matter. The library expands these parts cell by cell, so one range over a whole sheet would hang it.
+    await wb.xlsx.load(data, { ignoreNodes: ["cols", "dataValidations", "mergeCells", "hyperlinks", "conditionalFormatting", "extLst"] } as object);
   } catch {
     throw new Error("NOT_XLSX");
   }
@@ -61,8 +64,9 @@ export async function readAssetWorkbook(data: ArrayBuffer): Promise<{ rows: Impo
   if (!headerRow) throw new Error("NO_HEADER");
 
   const rows: ImportRow[] = [];
-  for (let r = headerRow + 1; r <= sheet.rowCount; r++) {
-    const row = sheet.getRow(r);
+  // eachRow skips rows that aren't in the file; counting up to the last one could mean a million of them.
+  sheet.eachRow((row, r) => {
+    if (r <= headerRow) return;
     const out: ImportRow = { row: r };
     let any = false;
     for (const [col, key] of map) {
@@ -73,7 +77,7 @@ export async function readAssetWorkbook(data: ArrayBuffer): Promise<{ rows: Impo
       }
     }
     if (any) rows.push(out);
-  }
+  });
   return { rows, unknownHeaders };
 }
 

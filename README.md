@@ -18,7 +18,7 @@ Two Vercel projects from this repo plus one Supabase project:
 - `DATABASE_URL` = session pooler URL logged in as a role that owns the schema and has CREATEROLE, e.g. `jejak_owner`
   (`postgresql://jejak_owner.<project-ref>:<pw>@aws-…-<region>.pooler.supabase.com:5432/postgres`). The app login
   keeps the `.<project-ref>` suffix automatically. Set `DATABASE_POOL_MAX=3` and `DATABASE_IDLE_TIMEOUT=10`.
-  Don't use the transaction pooler (6543). On Supabase the bootstrap also takes every grant away from `anon` and
+  The connection always uses TLS and checks Supabase's certificate. Don't use the transaction pooler (6543). On Supabase the bootstrap also takes every grant away from `anon` and
   `authenticated`, so the public Data API can't reach Jejak's tables or functions.
 - S3 on Supabase Storage: `S3_ENDPOINT=https://<project-ref>.storage.supabase.co/storage/v1/s3`,
   `S3_REGION=<project region>`, `S3_FORCE_PATH_STYLE=true`, keys from Storage › S3 Configuration, a private bucket.

@@ -150,6 +150,7 @@ export const routes = new Elysia()
       if (file.size > env.maxUploadBytes) throw new DomainError("File terlalu besar");
       const parsed = await readAssetWorkbook(await file.arrayBuffer()).catch((e: Error) => {
         if (e.message === "NOT_XLSX") throw new DomainError("File harus berformat .xlsx (Excel). Simpan ulang file .xls / .csv sebagai .xlsx.");
+        if (e.message === "TOO_LARGE") throw new DomainError("Isi file Excel ini terlalu besar. Pecah jadi beberapa file, atau salin datanya ke template baru.");
         if (e.message === "NO_HEADER") throw new DomainError("Kolom \"Nomor Aset\" tidak ditemukan di 5 baris pertama. Pakai template dari tombol Unduh template.");
         throw e;
       });

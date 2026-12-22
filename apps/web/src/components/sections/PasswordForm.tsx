@@ -23,11 +23,11 @@ export function PasswordForm() {
         <FormField label="Password sekarang">
           <PasswordField name="currentPassword" autoComplete="current-password" required />
         </FormField>
-        <FormField label="Password baru" hint="Minimal 8 karakter.">
-          <PasswordField name="newPassword" autoComplete="new-password" minLength={8} required />
+        <FormField label="Password baru" hint="Minimal 10 karakter, jangan yang mudah ditebak.">
+          <PasswordField name="newPassword" autoComplete="new-password" minLength={10} required />
         </FormField>
         <FormField label="Ulangi password baru">
-          <PasswordField name="confirmPassword" autoComplete="new-password" minLength={8} required />
+          <PasswordField name="confirmPassword" autoComplete="new-password" minLength={10} required />
         </FormField>
         <FormMessage state={state} />
         <div className="flex flex-wrap items-center justify-end gap-3">

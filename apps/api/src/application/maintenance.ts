@@ -6,7 +6,7 @@ import { AGREED_VIA, FOLLOW_UPS, PM_CONDITIONS, REVISION_REQUESTERS } from "../d
 import { generatePmReportPdf, type PmReportPdfData } from "../infrastructure/pdf";
 import { ForbiddenError, NotFoundError } from "./errors";
 import type { FileStorage, FindingInput, Repos, ScheduleDetail, ScheduleTab, Session, UnitOfWork, Upload } from "./ports";
-import { ALLOWED_UPLOAD, storageKey } from "./record-event";
+import { fileKind, storageKey, storeUpload } from "./record-event";
 import { scopeUnit } from "./scope";
 
 interface Deps { uow: UnitOfWork }
@@ -303,7 +303,7 @@ export async function addPhotos(d: FileDeps, s: Session, id: string, stage: "bef
   if (!files.length) throw new DomainError("Pilih foto dulu");
   for (const f of files) {
     if (f.size > d.maxUploadBytes) throw new DomainError(`${f.name} melebihi batas ukuran file`);
-    if (!ALLOWED_UPLOAD.test(f.type) || f.type === "application/pdf") throw new DomainError(`${f.name}: hanya foto (JPG, PNG)`);
+    if (!(await fileKind(f))?.mime.startsWith("image/")) throw new DomainError(`${f.name}: hanya foto (JPG, PNG)`);
   }
   return d.uow(s, async (r) => {
     const sch = await loadSchedule(r, s, id);
@@ -311,9 +311,7 @@ export async function addPhotos(d: FileDeps, s: Session, id: string, stage: "bef
     const kind = stage === "before" ? "pm_photo_before" : "pm_photo_after";
     const uploads: Upload[] = [];
     for (const f of files) {
-      const key = storageKey(d.appEnv, sch.unitCode, sch.assetNumber, kind, new Date(), f);
-      await d.storage.put(key, f, f.type);
-      uploads.push({ storageKey: key, fileName: f.name, mimeType: f.type, sizeBytes: f.size });
+      uploads.push(await storeUpload(d.storage, (ext) => storageKey(d.appEnv, sch.unitCode, sch.assetNumber, kind, new Date(), ext), f));
     }
     await r.pm.addPhotos({ id: sch.id, unitId: sch.unitId, assetId: sch.assetId }, kind, uploads, s.userId);
   });

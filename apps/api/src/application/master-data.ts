@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { DomainError } from "../domain/asset";
+import { checkNewPassword } from "../domain/password";
 import { sanitizePermissions } from "../domain/permissions";
 import { ForbiddenError, NotFoundError } from "./errors";
 import type { Repos, RoleRecord, Session, UnitOfWork, UserFilter } from "./ports";
@@ -34,11 +35,6 @@ function validateIdentity(i: UserInput) {
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new DomainError("Format email tidak valid");
   return { fullName: text(i.fullName), username, email, department: orNull(i.department) };
 }
-
-const validatePassword = (p?: string) => {
-  if (!p || p.length < 8) throw new DomainError("Password minimal 8 karakter");
-  return p;
-};
 
 /** Loads a user the session may manage (RLS already hides other units for unit-bound sessions). */
 async function managedUser(r: Repos, s: Session, id: string) {
@@ -87,7 +83,7 @@ export const getUser = (d: MasterDeps, s: Session, id: string) => d.uow(s, (r) =
 
 export async function createUser(d: MasterDeps, s: Session, i: UserInput) {
   const identity = validateIdentity(i);
-  const passwordHash = await d.hashPassword(validatePassword(i.password));
+  const passwordHash = await d.hashPassword(checkNewPassword(i.password, [identity.username, identity.email, identity.fullName]));
   if (!i.roleId || !i.unitId) throw new DomainError("Role dan unit wajib dipilih");
   return d.uow(s, async (r) => {
     await checkRoleAndUnit(r, s, i.roleId, i.unitId);
