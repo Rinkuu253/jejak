@@ -15,9 +15,12 @@ Supaya tidak muncul peringatan "Unknown Publisher":
 
 Cara pakai:
   1. Salin folder ini ke flashdisk.
-  2. Di tiap laptop: Jejak-PM.bat > 1. Setujui izin administrator, isi nomor aset (kalau tahu).
-  3. Di laptop yang ada internet: Jejak-PM.bat > 2. Isi username dan password Jejak,
-     periksa rencananya, lalu ketik Y.
+  2. Di tiap laptop, buka Jejak-PM.bat lalu pilih menu:
+       Ada internet    : 1 (cek lalu langsung upload), lalu langkah 4.
+       Tidak ada       : 2 (hasil disimpan ke folder hasil).
+     Setujui izin administrator dan isi nomor aset (boleh dikosongkan).
+  3. Di laptop yang ada internet: Jejak-PM.bat > 3.
+  4. Isi username dan password Jejak, periksa rencananya, lalu ketik Y.
 
 Data yang dikumpulkan: checklist PM, model, serial BIOS, CPU, RAM, OS, disk, TPM, domain/Entra ID,
 BitLocker (status, ID, dan RECOVERY KEY), lisensi Windows/Office (5 karakter terakhir), Office
@@ -29,8 +32,8 @@ Hanya 5 karakter terakhir kunci yang dipakai. Jangan dibagikan atau dimasukkan k
 
 Yang dilakukan saat upload:
   - Tiap file dicocokkan ke aset lewat nomor aset, lalu hostname, lalu serial BIOS.
-  - Laptop yang belum ada di Jejak dibuatkan asetnya di unit JEJAK_UNIT (atur di Jejak-PM.bat),
-    asal file-nya punya nomor aset. Kosongkan JEJAK_UNIT kalau tidak mau.
+  - Laptop yang belum ada di Jejak dibuatkan asetnya di unit JEJAK_UNIT (atur di Jejak-PM.bat).
+    Tanpa nomor aset, nomornya sementara: <UNIT>-TMP-<serial BIOS>. Kosongkan JEJAK_UNIT kalau tidak mau.
   - Kalau aset punya jadwal PM yang belum selesai, PM-nya dimulai lalu hasil diunggah.
     Centang manual teknisi tidak ditimpa.
   - Satu laptop dengan beberapa file: hanya yang terbaru yang diunggah.
