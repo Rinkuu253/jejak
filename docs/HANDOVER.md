@@ -391,7 +391,7 @@ Editor template checklist memang tidak punya papan desain; tampilannya hanya dis
   (recovery key, karyawan) yang tersimpan di perangkat, dan tidak ada versi lama yang tersangkut. Kalau nanti ditambah, jangan simpan halaman atau `/api`.
 - **Cek versi harian** (`lib/app-update.ts`): 24 jam setelah halaman dibuka, lalu tiap 24 jam, halaman menanyakan `/api/version` dan membandingkannya
   dengan `NEXT_PUBLIC_APP_VERSION` (commit di Vercel, waktu build di tempat lain; diisi `next.config.ts`). Kalau beda, `AppUpdate` menampilkan
-  pemberitahuan dengan tombol Perbarui dan Nanti. Halaman tidak pernah dimuat ulang sendiri oleh pengecekan ini.
+  pemberitahuan dengan tombol Perbarui dan Nanti. Perbarui menampilkan loader minimal 15 detik (permintaan Mat), lalu konfirmasi di halaman yang baru. Halaman tidak pernah dimuat ulang sendiri oleh pengecekan ini.
 - Pindah halaman setelah deploy tetap memuat versi baru seperti biasa (bawaan Next.js). Form dari versi lama yang ditolak server baru
   menampilkan "Jejak baru saja diperbarui" (`app/(app)/error.tsx`).
 
