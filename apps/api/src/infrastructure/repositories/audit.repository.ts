@@ -81,6 +81,10 @@ export const auditRepository = (tx: Tx): AuditRepository => ({
         scannedAt: auditItems.scannedAt,
         scannedByName: scanner.fullName,
         note: auditItems.note,
+        followedUp: sql<boolean>`(${auditItems.result} in ('wrong_location', 'missing') and exists (
+          select 1 from asset_events e
+          where e.asset_id = ${auditItems.assetId} and e.created_at > ${auditItems.scannedAt}
+            and e.event_type not in ('register', 'maintenance')))`,
       })
       .from(auditItems)
       .innerJoin(assets, eq(assets.id, auditItems.assetId))
@@ -101,6 +105,7 @@ export const auditRepository = (tx: Tx): AuditRepository => ({
       scannedAt: r.scannedAt,
       scannedByName: r.scannedByName,
       note: r.note,
+      followedUp: r.followedUp,
     }));
     const counts = { total: items.length, found: 0, wrongLocation: 0, missing: 0, pending: 0 };
     for (const i of items) {

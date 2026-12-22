@@ -34,12 +34,10 @@ export function UserForm({ user, roles, units, canEdit, canDelete, isSelf }: Pro
     <div className="flex flex-col gap-6">
       <form onSubmit={onSubmit} className="flex flex-col gap-6 rounded-lg border border-line bg-card p-6">
         <fieldset disabled={!canEdit} className="m-0 flex flex-col gap-6 border-0 p-0">
-          <input type="hidden" name="id" value={user?.id ?? ""} />
-
           <FormSection title="Akun">
             <FormField label="Nama lengkap"><Input name="fullName" defaultValue={user?.fullName} required /></FormField>
             <FormField label="Username"><Input name="username" defaultValue={user?.username} autoComplete="off" required /></FormField>
-            <FormField label="Email" hint="Opsional. Bisa dipakai untuk masuk selain username.">
+            <FormField label="Email" hint="Bisa dipakai untuk masuk selain username.">
               <Input name="email" type="email" defaultValue={user?.email ?? ""} />
             </FormField>
             <FormField label="Departemen" hint="Tampil di samping nama saat jadi pemakai aset.">
@@ -71,6 +69,7 @@ export function UserForm({ user, roles, units, canEdit, canDelete, isSelf }: Pro
             </FormField>
             <Checkbox name="active" label="Akun aktif (boleh masuk)" defaultChecked={user?.isActive ?? true} disabled={isSelf} />
           </FormSection>
+          <input type="hidden" name="id" value={user?.id ?? ""} />
         </fieldset>
 
         {/* Outside the disabled fieldset, otherwise they would not be submitted. */}

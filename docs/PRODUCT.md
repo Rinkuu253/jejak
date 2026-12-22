@@ -62,12 +62,16 @@ Admin bisa membuat role baru di menu **Role akses**. Akses juga dibatasi per uni
 1. Buka **Catat perubahan** (atau tombol di halaman aset). Scan QR di label aset untuk mengisi nomor otomatis.
 2. Pilih jenis kejadian, isi pemakai/lokasi/catatan.
 3. Sistem membuat nomor dokumen otomatis, urut per unit dan bulan (mis. `BAST/ACM/2026/11/0001`).
-4. Menu **Dokumen** → **Cetak** untuk PDF Berita Acara (ada QR verifikasi dan tiga kolom tanda tangan).
+4. Setelah disimpan, halaman aset menampilkan dokumen yang belum selesai dengan tombol **Cetak** dan **Upload scan**.
+   Menu **Dokumen** punya daftar yang sama. PDF-nya berisi QR verifikasi dan tiga kolom tanda tangan.
 5. Tanda tangan basah di kertas, lalu **unggah scan**. Dokumen otomatis berstatus *lengkap*.
 
 Dokumen yang belum ada scan tampil di daftar **Menunggu tanda tangan**. Aturan dokumen wajib per jenis kejadian bisa diatur.
 
 ### 4.3 Preventive maintenance
+Halaman PM menampilkan tahapnya (sepakati jadwal, checklist, konfirmasi pemakai, selesai, laporan ditandatangani) dan satu
+tombol untuk langkah berikutnya. Konfirmasi pemakai boleh dilewati. PM baru bisa diselesaikan setelah semua item dicek.
+
 1. **Maintenance → Kampanye baru.** Pilih unit dan rentang tanggal. Jadwal disebar otomatis Senin–Jumat, melewati hari libur.
 2. Jadwal bisa digeser (**Atur jadwal**), dengan batas jumlah revisi.
 3. Teknisi membuka PM aset, menekan **Mulai**, lalu mengisi checklist.
@@ -85,6 +89,8 @@ centang) supaya unit besar bisa dipecah ke beberapa audit, atau **Semua aset di 
 scan label QR tiap perangkat → hasilnya
 *ditemukan*, *beda lokasi*, atau *hilang* → **Selesaikan**. Audit selesai terkunci kecuali dibuka lagi.
 Aset yang di-scan tapi tidak ada di daftar ditambahkan dan dilaporkan.
+Aset *beda lokasi* atau *hilang* punya tautan **Catat pindah lokasi** / **Catat hilang**: formnya terbuka dengan jenis yang sudah
+terpilih, lalu kembali ke audit. Setelah dicatat, barisnya bertanda "Perubahannya sudah dicatat".
 
 ### 4.5 Label QR
 Cetak lembar stiker A4 (3×8, 63,5×33,9 mm, Avery L7160) dari halaman aset atau daftar aset (maks. 60 label).
@@ -117,7 +123,9 @@ checklist hanya boleh punya satu panduan terbit.
 | Users / Role akses / Unit | Master data dan hak akses | `users` / `roles` / `units` |
 
 Form tambah/ubah (user, unit, panduan, kampanye, jadwal, template, unggah scan) dibuka di **halaman sendiri**, bukan
-panel samping. Tombol di tabel mengarah ke halaman tersebut.
+panel samping. Tombol di tabel mengarah ke halaman tersebut, dan setelah disimpan kembali ke halaman asalnya.
+
+Field wajib bertanda `*` merah; kalau kosong, pesannya muncul di bawah field itu. Dropdown dengan lebih dari 8 pilihan bisa dicari.
 
 ## 6. Alat PM (`tools/pm-check/jejak-pm.ps1`)
 

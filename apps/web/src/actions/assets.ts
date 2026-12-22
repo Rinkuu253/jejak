@@ -20,7 +20,7 @@ export async function createAssetAction(_: FormState, f: FormData): Promise<Form
   });
   if (!res.ok) return { error: res.error };
   revalidatePath("/", "layout");
-  redirect(`/assets/${encodeURIComponent(res.data.assetNumber)}`);
+  redirect(`/assets/${encodeURIComponent(res.data.assetNumber)}?saved=register`);
 }
 
 /** Saves the master fields from the "Ubah data" page. Blank fields are sent too, so clearing a field works. */

@@ -10,7 +10,7 @@ export function ThemeToggle({ initial, className }: { initial: "light" | "dark";
   const next = theme === "dark" ? "light" : "dark";
   return (
     <Button
-      variant="secondary"
+      variant="ghost"
       icon
       className={className}
       aria-label={theme === "dark" ? "Ganti ke tema terang" : "Ganti ke tema gelap"}

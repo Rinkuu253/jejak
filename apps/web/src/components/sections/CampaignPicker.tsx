@@ -2,16 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { Select } from "@/components/elements/Input";
-import type { Campaign } from "@/lib/api";
 
-export function CampaignPicker({ campaigns, value }: { campaigns: Campaign[]; value: string }) {
+/** Switches the campaign shown on `path`. With `allLabel` there is also an "every campaign" choice. */
+export function CampaignPicker({ campaigns, value, path = "/maintenance", allLabel }: { campaigns: { id: string; name: string }[]; value: string; path?: string; allLabel?: string }) {
   const router = useRouter();
   return (
-    <label>
-      <span className="sr-only">Kampanye</span>
-      <Select className="min-w-[220px]" value={value} onChange={(e) => router.push(`/maintenance?campaign=${e.target.value}`)}>
-        {campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-      </Select>
-    </label>
+    <Select aria-label="Kampanye" className="w-[240px]" value={value} onChange={(e) => router.push(e.target.value ? `${path}?campaign=${e.target.value}` : path)}>
+      {allLabel && <option value="">{allLabel}</option>}
+      {campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+    </Select>
   );
 }

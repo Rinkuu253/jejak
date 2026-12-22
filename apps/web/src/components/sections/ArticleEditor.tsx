@@ -187,7 +187,7 @@ export function ArticleEditor({ article, options, canEdit, closeHref }: Props) {
 
         {canEdit && (
           <FormSection title={article ? `Terbitkan versi ${nextVersion}` : "Terbitkan panduan"}>
-            <FormField label={article ? "Catatan perubahan (wajib)" : "Catatan"} hint="Tampil di riwayat versi.">
+            <FormField label={article ? "Catatan perubahan" : "Catatan"} hint="Tampil di riwayat versi.">
               <Input name="changeNote" required defaultValue={article ? "" : "Versi pertama"} placeholder="mis. Tambah langkah cek fisik" />
             </FormField>
           </FormSection>

@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { changePasswordAction, type PasswordState } from "@/actions/account";
 import { Card } from "@/components/elements/Card";
-import { FormField } from "@/components/blocks/FormField";
+import { FormField, RequiredNote } from "@/components/blocks/FormField";
 import { FormMessage } from "@/components/blocks/FormMessage";
 import { PasswordField } from "@/components/blocks/PasswordField";
 import { SubmitButton } from "@/components/blocks/SubmitButton";
@@ -30,7 +30,8 @@ export function PasswordForm() {
           <PasswordField name="confirmPassword" autoComplete="new-password" minLength={8} required />
         </FormField>
         <FormMessage state={state} />
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <RequiredNote className="mr-auto" />
           <SubmitButton pending={pending} pendingLabel="Menyimpan…">Simpan password</SubmitButton>
         </div>
       </form>

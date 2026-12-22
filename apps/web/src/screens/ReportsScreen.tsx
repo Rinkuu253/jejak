@@ -3,6 +3,7 @@ import { Card } from "@/components/elements/Card";
 import { Chip } from "@/components/elements/Chip";
 import { EmptyState } from "@/components/blocks/EmptyState";
 import { KpiCard } from "@/components/blocks/KpiCard";
+import { CampaignPicker } from "@/components/sections/CampaignPicker";
 import { PageHeader } from "@/components/blocks/PageHeader";
 import { TD, TH } from "@/components/sections/AssetTable";
 import { api, requireCan, type ReportOverview } from "@/lib/api";
@@ -31,26 +32,7 @@ export async function ReportsScreen({ params }: { params: ReportsParams }) {
         subtitle="Seberapa rapi perawatan berjalan, dan aset mana yang perlu perhatian."
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <form action="/reports" method="get" className="flex flex-wrap items-center gap-2">
-              <label className="flex items-center gap-2 text-[14px]">
-                <span className="text-ink-muted">Periode</span>
-                <select
-                  name="campaign"
-                  defaultValue={r.selected?.id ?? ""}
-                  className="h-[var(--control-height)] rounded-md border border-line-control bg-card px-3 text-[14px] text-ink"
-                >
-                  <option value="">Semua kampanye</option>
-                  {r.campaigns.map((cp) => (
-                    <option key={cp.id} value={cp.id}>
-                      {cp.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button type="submit" className={buttonClass({})}>
-                Tampilkan
-              </button>
-            </form>
+            <CampaignPicker campaigns={r.campaigns} value={r.selected?.id ?? ""} path="/reports" allLabel="Semua kampanye" />
             {canExport && r.selected && (
               <a href={`/api/reports/pm-schedule?campaignId=${r.selected.id}`} className={buttonClass({ variant: "primary" })}>
                 Unduh jadwal (Excel)

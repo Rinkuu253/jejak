@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { RequiredNote } from "@/components/blocks/FormField";
 
 /** Titled group of fields on a detail or form page. */
 export function FormSection({ title, children }: { title: string; children: ReactNode }) {
@@ -12,5 +13,10 @@ export function FormSection({ title, children }: { title: string; children: Reac
 
 /** Save / cancel row at the bottom of a form card. */
 export function FormFooter({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap justify-end gap-3 border-t border-line-subtle pt-5">{children}</div>;
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line-subtle pt-5">
+      <RequiredNote className="mr-auto" />
+      {children}
+    </div>
+  );
 }

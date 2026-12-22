@@ -41,7 +41,7 @@ export async function DashboardScreen() {
         <ActivityFeed events={recent} />
         <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-5">
           <StatusBreakdown summary={summary} />
-          <TodoList summary={summary} />
+          <TodoList summary={summary} canDocs={session.permissions.includes("docs.view")} />
           <DepartmentUsage rows={summary.usageByDepartment} />
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
+import { NavProgress } from "@/components/blocks/NavProgress";
 import { Sidebar } from "@/components/sections/Sidebar";
 import { Topbar } from "@/components/sections/Topbar";
 import { getUnits, requireSession, selectedUnit } from "@/lib/api";
@@ -15,6 +16,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
+      <NavProgress />
       <Sidebar unitName={unitName} permissions={session.permissions} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar units={units} unitValue={current ?? "all"} canSeeAll={canSeeAll} user={session} theme={theme} />

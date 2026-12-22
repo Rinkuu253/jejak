@@ -8,6 +8,7 @@ import { PillLink } from "@/components/blocks/PillLink";
 import { CampaignPicker } from "@/components/sections/CampaignPicker";
 import { ScheduleTable } from "@/components/sections/ScheduleTable";
 import { api, requireCan, selectedUnit, type SchedulesView, type ScheduleTab } from "@/lib/api";
+import { withFrom } from "@/lib/back";
 import { formatNumber, formatRange } from "@/lib/format";
 
 export interface MaintenanceParams { campaign?: string; tab?: string; page?: string; pageSize?: string }
@@ -91,7 +92,7 @@ export async function MaintenanceScreen({ params }: { params: MaintenanceParams 
       </div>
       <ScheduleTable
         rows={view.items}
-        planHref={(id) => `/maintenance/${id}/jadwal`}
+        planHref={(id) => withFrom(`/maintenance/${id}/jadwal`, href({}))}
         canWork={can("pm.update")}
         footer={view.total > 0 && <Pagination page={page} pageSize={pageSize} total={view.total} noun="jadwal" href={(p) => href({ page: String(p) })} />}
       />

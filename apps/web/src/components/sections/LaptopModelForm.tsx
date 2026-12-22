@@ -7,6 +7,7 @@ import { FormMessage } from "@/components/blocks/FormMessage";
 import { FormFooter, FormSection } from "@/components/blocks/FormSection";
 import { SubmitButton } from "@/components/blocks/SubmitButton";
 import { ButtonLink } from "@/components/elements/Button";
+import { SuggestInput } from "@/components/elements/SuggestInput";
 import { Input, Select, Textarea } from "@/components/elements/Input";
 import type { LaptopModel } from "@/lib/api";
 import { useFormAction } from "@/lib/use-form-action";
@@ -20,12 +21,11 @@ export function LaptopModelForm({ model, models, canEdit, canDelete }: { model?:
       <form onSubmit={onSubmit} className="flex flex-col gap-6 rounded-lg border border-line bg-card p-6">
         <fieldset disabled={!canEdit} className="m-0 flex flex-col gap-4 border-0 p-0">
           <input type="hidden" name="id" value={model?.id ?? ""} />
-          <FormField label="Merek"><Input name="brand" list="laptop-brands" defaultValue={model?.brand} placeholder="mis. Lenovo" maxLength={60} required autoComplete="off" /></FormField>
+          <FormField label="Merek"><SuggestInput name="brand" options={[...new Set(models.map((m) => m.brand))]} defaultValue={model?.brand} placeholder="mis. Lenovo" maxLength={60} required /></FormField>
           <FormField label="Tipe" hint={model ? "Boleh diganti ke nama yang lebih enak dibaca. Hasil alat PM berikutnya tetap masuk ke tipe ini." : undefined}>
             <Input name="name" defaultValue={model?.name} placeholder="mis. ThinkPad E14 Gen 5" maxLength={120} required autoComplete="off" />
           </FormField>
           <FormField label="Catatan"><Textarea name="note" defaultValue={model?.note ?? ""} /></FormField>
-          <datalist id="laptop-brands">{[...new Set(models.map((m) => m.brand))].map((b) => <option key={b} value={b} />)}</datalist>
         </fieldset>
         <FormMessage state={state} />
         {canEdit && (
@@ -50,7 +50,7 @@ export function LaptopModelForm({ model, models, canEdit, canDelete }: { model?:
             <input type="hidden" name="id" value={model.id} />
             <FormField label="Tipe tujuan">
               <Select name="intoId" defaultValue="" required>
-                <option value="">Pilih tipe</option>
+                <option value="" disabled>Pilih tipe</option>
                 {others.map((m) => <option key={m.id} value={m.id}>{m.brand} {m.name} ({m.total})</option>)}
               </Select>
             </FormField>

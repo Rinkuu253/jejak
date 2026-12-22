@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, ne, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { ChecklistRow, ChecklistTemplateItem, GuideRecord, PmRepository, ScheduleRow, ScheduleTab, TemplateDetail, TemplateSummary } from "../../application/ports";
 import type { Tx } from "../db/client";
@@ -366,6 +366,12 @@ export const pmRepository = (tx: Tx): PmRepository => {
     },
 
     async schedule(id, userId) {
+      const [reportDocument] = await tx
+        .select({ id: documents.id, docNumber: documents.docNumber, status: documents.status })
+        .from(documents)
+        .where(and(eq(documents.pmScheduleId, id), ne(documents.status, "cancelled")))
+        .orderBy(desc(documents.createdAt))
+        .limit(1);
       const [row] = await tx
         .select({
           ...rowColumns,
@@ -517,6 +523,7 @@ export const pmRepository = (tx: Tx): PmRepository => {
       return {
         ...(detail as Omit<typeof detail, "holidays"> & { holidays: string[] }),
         revisions,
+        reportDocument: reportDocument ?? null,
         items: rows,
         findings,
         photos,

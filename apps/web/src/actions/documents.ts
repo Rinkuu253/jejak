@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { safeBack } from "@/lib/back";
 import { apiFetch, apiWrite, type ArchiveRow } from "@/lib/api";
 
 export interface UploadState { error?: string }
@@ -27,7 +28,7 @@ export async function uploadScanAction(_: UploadState, form: FormData): Promise<
   const r = await post(`/documents/${encodeURIComponent(String(form.get("id")))}/scans`, body);
   if ("error" in r) return { error: r.error };
   revalidatePath("/", "layout");
-  redirect(String(form.get("back") || "/documents"));
+  redirect(safeBack(form.get("back")?.toString(), "/documents"));
 }
 
 /** mode=check only reads the file names; mode=save uploads the ready ones. */

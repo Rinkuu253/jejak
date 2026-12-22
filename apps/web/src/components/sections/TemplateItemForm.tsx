@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { addTemplateItemAction, updateTemplateItemAction, type PmState } from "@/actions/maintenance";
 import { ButtonLink } from "@/components/elements/Button";
+import { SuggestInput } from "@/components/elements/SuggestInput";
 import { Input, Select } from "@/components/elements/Input";
 import { FormField } from "@/components/blocks/FormField";
 import { FormFooter } from "@/components/blocks/FormSection";
@@ -46,25 +47,18 @@ export function TemplateItemForm({ templateId, item, existingGroups = [], backHr
       </FormField>
 
       <FormField label="Kategori / Grup item" hint="Pilih kategori pemeriksaan atau ketik baru.">
-        <div className="flex flex-col gap-2">
-          <Input
-            name="itemGroup"
-            defaultValue={item?.itemGroup ?? "Perangkat keras"}
-            placeholder="mis. Perangkat keras, Software & OS, Keamanan"
-            list="item-groups-list"
-            required
-          />
-          <datalist id="item-groups-list">
-            {groups.map((g) => (
-              <option key={g} value={g} />
-            ))}
-          </datalist>
-        </div>
+        <SuggestInput
+          name="itemGroup"
+          defaultValue={item?.itemGroup ?? "Perangkat keras"}
+          placeholder="mis. Perangkat keras, Software & OS, Keamanan"
+          options={groups}
+          required
+        />
       </FormField>
 
       <FormField label="Metode pemeriksaan" hint="Manual: teknisi mencentang sendiri. Otomatis: diisi dari hasil alat PM.">
         <Select name="checkType" value={checkType} onChange={(e) => setCheckType(e.target.value as "auto" | "manual")}>
-          <option value="manual">Manual (Diverifikasi teknisi di lapangan)</option>
+          <option value="manual">Manual (dicek teknisi di lapangan)</option>
           <option value="auto">Otomatis (dari alat PM)</option>
         </Select>
       </FormField>
@@ -74,7 +68,7 @@ export function TemplateItemForm({ templateId, item, existingGroups = [], backHr
           label="Nomor item di hasil alat"
           hint="Nomor item pada hasil alat PM (mis. 6 untuk kesehatan disk, 8 untuk baterai, 11 untuk pembaruan Windows)."
         >
-          <Input name="autoKey" type="number" min={1} max={999} defaultValue={item?.autoKey ?? ""} placeholder="mis. 8" required={checkType === "auto"} />
+          <Input name="autoKey" type="number" min={1} max={999} defaultValue={item?.autoKey ?? ""} placeholder="mis. 8" required />
         </FormField>
       )}
 
@@ -82,7 +76,7 @@ export function TemplateItemForm({ templateId, item, existingGroups = [], backHr
         <FormField label="Status item">
           <Select name="isActive" defaultValue={item?.isActive ? "true" : "false"}>
             <option value="true">Aktif</option>
-            <option value="false">Nonaktif (Disembunyikan saat pemeriksaan)</option>
+            <option value="false">Nonaktif (disembunyikan saat pemeriksaan)</option>
           </Select>
         </FormField>
       )}

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { safeBack } from "@/lib/back";
 import { apiFetch, apiWrite, selectedUnit } from "@/lib/api";
 
 export interface PmState { error?: string; notice?: string; at?: number }
@@ -61,7 +62,7 @@ export async function planAction(_: PmState, f: FormData): Promise<PmState> {
   });
   if (!res.ok) return fail(res.error);
   revalidatePath("/maintenance", "layout");
-  redirect(str(f, "back") ?? "/maintenance");
+  redirect(safeBack(str(f, "back"), "/maintenance"));
 }
 
 export async function startAction(_: PmState, f: FormData): Promise<PmState> {

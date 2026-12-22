@@ -12,9 +12,9 @@ import { AGREED_VIA_LABEL, PM_STATUS_META } from "@/lib/labels";
 function action(r: ScheduleRow, planHref: string, canWork: boolean): { label: string; href: string } | null {
   if (r.status === "done" || !canWork) return { label: "Lihat", href: `/maintenance/${r.id}` };
   if (r.status === "in_progress") return { label: "Lanjutkan", href: `/maintenance/${r.id}` };
-  if (r.status === "agreed") return { label: "Mulai PM", href: `/maintenance/${r.id}` };
+  if (r.status === "agreed") return { label: "Kerjakan", href: `/maintenance/${r.id}` };
   if (r.status === "cancelled") return null;
-  return { label: "Atur", href: planHref };
+  return { label: "Atur jadwal", href: planHref };
 }
 
 export function ScheduleTable({ rows, planHref, canWork, footer }: { rows: ScheduleRow[]; planHref: (id: string) => string; canWork: boolean; footer: ReactNode }) {

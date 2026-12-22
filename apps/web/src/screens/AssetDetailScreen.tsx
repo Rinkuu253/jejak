@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AssetNextSteps } from "@/components/sections/AssetNextSteps";
 import { AssetHeader } from "@/components/sections/AssetHeader";
 import { CurrentStateCard, MasterDataCard } from "@/components/sections/AssetStateCards";
 import { AssetTabs, TAB_KEYS, type TabKey } from "@/components/sections/AssetTabs";
@@ -30,7 +31,7 @@ interface DetailResponse {
 /** Events that change the asset's status, so the newest one says "since when". */
 const STATUS_EVENTS: EventType[] = ["register", "handover", "return", "repair", "lost", "dispose"];
 
-export async function AssetDetailScreen({ assetNumber, tab }: { assetNumber: string; tab?: string }) {
+export async function AssetDetailScreen({ assetNumber, tab, saved }: { assetNumber: string; tab?: string; saved?: string }) {
   const session = await requireSession();
   const data = await api<DetailResponse>(`/assets/${encodeURIComponent(assetNumber)}`).catch((e) => {
     if (e instanceof ApiError && e.status === 404) notFound();
@@ -46,6 +47,7 @@ export async function AssetDetailScreen({ assetNumber, tab }: { assetNumber: str
         <Link href="/assets">Data aset</Link> / {data.asset.assetNumber}
       </nav>
       <AssetHeader asset={data.asset} canRecord={session.permissions.includes("record.create")} canEdit={session.permissions.includes("assets.update")} />
+      <AssetNextSteps asset={data.asset} saved={saved} documents={data.documents} canUpload={session.permissions.includes("docs.create")} />
       <div className="flex flex-wrap gap-5">
         <CurrentStateCard asset={data.asset} since={since} lastAudit={data.audits.find((a) => a.at) ?? null} />
         <MasterDataCard asset={data.asset} />

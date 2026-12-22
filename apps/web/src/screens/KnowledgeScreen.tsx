@@ -2,6 +2,7 @@ import { ButtonLink, buttonClass } from "@/components/elements/Button";
 import { Icon } from "@/components/elements/Icon";
 import { EmptyState } from "@/components/blocks/EmptyState";
 import { KpiCard } from "@/components/blocks/KpiCard";
+import { FilterForm } from "@/components/sections/FilterForm";
 import { PageHeader } from "@/components/blocks/PageHeader";
 import { Pagination } from "@/components/blocks/Pagination";
 import { PillLink } from "@/components/blocks/PillLink";
@@ -24,11 +25,10 @@ const KINDS: [string, string][] = [
   ["how_to", "Cara melakukan"],
   ["reference", "Referensi"],
 ];
-const STATUSES: [string, string][] = [
-  ["", "Semua status"],
-  ["published", "Terbit"],
-  ["review", "Perlu ditinjau"],
-  ["draft", "Draf"],
+const STATUSES = [
+  { value: "published", label: "Terbit" },
+  { value: "review", label: "Perlu ditinjau" },
+  { value: "draft", label: "Draf" },
 ];
 const PAGE_SIZE = 10;
 
@@ -92,35 +92,17 @@ export async function KnowledgeScreen({ params }: { params: KnowledgeParams }) {
             <PillLink key={k || "all"} href={href({ kind: k || undefined, page: undefined })} label={label} count={stats.kinds[k] ?? 0} pressed={(params.kind ?? "") === k} />
           ))}
         </div>
-        <form action="/knowledge" className="ml-auto flex flex-wrap items-center gap-2">
-          {params.kind && <input type="hidden" name="kind" value={params.kind} />}
-          {params.status && <input type="hidden" name="status" value={params.status} />}
-          <label className="flex flex-col">
-            <span className="sr-only">Cari panduan</span>
-            <input
-              type="search"
-              name="q"
-              defaultValue={params.q ?? ""}
-              placeholder="Cari judul, tag, item…"
-              className="h-[var(--control-height)] w-[260px] rounded-md border border-line-control bg-card px-3 text-[14px] text-ink"
-            />
-          </label>
-          <select
-            name="status"
-            defaultValue={params.status ?? ""}
-            aria-label="Status"
-            className="h-[var(--control-height)] rounded-md border border-line-control bg-card px-3 text-[14px] text-ink"
-          >
-            {STATUSES.map(([v, label]) => (
-              <option key={v || "all"} value={v}>
-                {label}
-              </option>
-            ))}
-          </select>
-          <button type="submit" className={buttonClass({ variant: "secondary" })}>
-            Terapkan
-          </button>
-        </form>
+        <div className="w-full max-w-[640px]">
+          <FilterForm
+            basePath="/knowledge"
+            values={{ q: params.q, status: params.status }}
+            hidden={params.kind ? { kind: params.kind } : undefined}
+            fields={[
+              { kind: "search", name: "q", label: "Cari", placeholder: "Judul, tag, item…", flex: "flex-[2_1_240px]" },
+              { kind: "select", name: "status", label: "Status", all: "Semua status", options: STATUSES, flex: "flex-[1_1_170px]" },
+            ]}
+          />
+        </div>
       </div>
 
       {list.total === 0 && !params.q && !params.kind && !params.status ? (
