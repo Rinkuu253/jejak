@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { DomainError } from "../domain/asset";
 import { sanitizePermissions } from "../domain/permissions";
 import { ForbiddenError, NotFoundError } from "./errors";
-import type { Repos, Session, UnitOfWork, UserFilter } from "./ports";
+import type { Repos, RoleRecord, Session, UnitOfWork, UserFilter } from "./ports";
 import { requireGlobal } from "./scope";
 
 export interface MasterDeps {
@@ -47,12 +47,30 @@ async function managedUser(r: Repos, s: Session, id: string) {
   return user;
 }
 
+type Rights = Pick<RoleRecord, "allUnits" | "permissions">;
+
+/**
+ * Nobody manages an account, or hands out a role, that can do more than they can. A role that may edit roles in every
+ * unit can already give itself anything, so it isn't compared menu by menu.
+ */
+function withinRights(s: Session, role: Rights) {
+  if (s.allUnits && s.permissions.includes("roles.update")) return true;
+  return (s.allUnits || !role.allUnits) && role.permissions.every((p) => s.permissions.includes(p));
+}
+
+async function mustOutrank(r: Repos, s: Session, user: { roleId: string }) {
+  const role = await r.roles.get(user.roleId);
+  if (!role || !withinRights(s, role)) throw new ForbiddenError("Akun ini punya akses lebih tinggi dari akunmu, jadi tidak bisa kamu ubah");
+}
+
+/** Roles this session may hand out. */
+export const assignableRoles = async (d: MasterDeps, s: Session) => (await listRoles(d, s)).filter((r) => withinRights(s, r));
+
 async function checkRoleAndUnit(r: Repos, s: Session, roleId?: string, unitId?: string) {
   if (roleId) {
     const role = await r.roles.get(roleId);
     if (!role) throw new DomainError("Role tidak ditemukan");
-    // A unit-limited admin must not be able to mint a more powerful account.
-    if (s.unitId && role.allUnits) throw new ForbiddenError("Kamu tidak bisa memberi role dengan akses semua unit");
+    if (!withinRights(s, role)) throw new ForbiddenError("Kamu tidak bisa memberi role yang aksesnya lebih tinggi dari role-mu");
   }
   if (unitId) {
     const unit = await r.units.get(unitId);
@@ -82,6 +100,7 @@ export async function updateUser(d: MasterDeps, s: Session, id: string, i: UserI
   if (!i.roleId || !i.unitId) throw new DomainError("Role dan unit wajib dipilih");
   await d.uow(s, async (r) => {
     const current = await managedUser(r, s, id);
+    await mustOutrank(r, s, current);
     const isActive = i.active ?? current.isActive;
     if (id === s.userId) {
       if (!isActive) throw new DomainError("Kamu tidak bisa menonaktifkan akunmu sendiri");
@@ -94,20 +113,20 @@ export async function updateUser(d: MasterDeps, s: Session, id: string, i: UserI
   });
 }
 
-/** Returns a one-time temporary password for the admin to hand over; also lifts a login lock. */
+/** Returns a one-time temporary password for the admin to hand over; also lifts a login block and ends the account's sessions. */
 export async function resetPassword(d: MasterDeps, s: Session, id: string) {
   const password = randomBytes(9).toString("base64url"); // 12 chars
   const passwordHash = await d.hashPassword(password);
   await d.uow(s, async (r) => {
-    await managedUser(r, s, id);
-    await r.users.update(id, { passwordHash, unlock: true });
+    await mustOutrank(r, s, await managedUser(r, s, id));
+    await r.users.update(id, { passwordHash, unlock: true, endSessions: true });
   });
   return { password };
 }
 
 export const deleteUser = (d: MasterDeps, s: Session, id: string) =>
   d.uow(s, async (r) => {
-    await managedUser(r, s, id);
+    await mustOutrank(r, s, await managedUser(r, s, id));
     if (id === s.userId) throw new DomainError("Kamu tidak bisa menghapus akunmu sendiri");
     await r.users.remove(id);
   });

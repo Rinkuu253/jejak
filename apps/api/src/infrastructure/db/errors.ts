@@ -22,3 +22,17 @@ export function raisedMessage(e: unknown): string | null {
 
 /** Row level security rejected a write: the row belongs to another unit. */
 export const isRlsViolation = (e: unknown) => causeOf(e)?.code === "42501";
+
+/** Text Postgres can't read as the column's type (a malformed UUID, number or date, or a NUL character). */
+export const isInvalidInput = (e: unknown) => ["22P02", "22007", "22008", "22021", "22003"].includes(causeOf(e)?.code);
+
+/**
+ * What the server log may say about an error. A failed query's own message lists its parameters (password hashes,
+ * recovery keys), and Postgres' detail quotes the row, so only the SQL text and the cause's message are used.
+ */
+export function describeForLog(e: unknown): string {
+  const err = e as { query?: unknown; stack?: string; message?: string };
+  if (typeof err?.query !== "string") return err?.stack ?? String(e);
+  const c = causeOf(e);
+  return `${c?.code ?? "?"} ${c === e ? "query failed" : c?.message}\n  query: ${err.query}`;
+}

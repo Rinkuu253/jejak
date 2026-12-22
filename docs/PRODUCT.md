@@ -177,7 +177,9 @@ Tambah `-CreateAssets -Unit <kode unit>` untuk membuat aset yang belum ada di Je
 - Riwayat kejadian tidak bisa diubah atau dihapus (dijaga database, bukan hanya aplikasi).
 - Data antar unit terpisah di level database (Row Level Security).
 - Menonaktifkan user atau mengubah role berlaku seketika.
-- Lima kali salah password mengunci akun 15 menit.
+- Lima kali salah password dari satu alamat internet menahan login akun itu dari alamat tersebut 15 menit. Sesi yang sudah masuk tidak terputus.
+- Mengganti atau mengatur ulang password mengeluarkan semua perangkat lain. Tombol keluar hanya mengakhiri sesi di perangkat itu.
+- Pengelola pengguna tidak bisa mengubah akun atau memberi role yang aksesnya lebih tinggi dari role-nya sendiri.
 - File disimpan di S3 dan diunduh lewat tautan sementara.
 
 **Belum ada**

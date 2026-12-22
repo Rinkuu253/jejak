@@ -35,7 +35,7 @@ export function PasswordForm() {
           <SubmitButton pending={pending} pendingLabel="Menyimpan…">Simpan password</SubmitButton>
         </div>
       </form>
-      <p className="t-caption m-0 text-ink-muted">5 kali salah memasukkan password sekarang akan mengunci akun selama 15 menit.</p>
+      <p className="t-caption m-0 text-ink-muted">5 kali salah memasukkan password sekarang menahan percobaan berikutnya selama 15 menit. Setelah diganti, perangkat lain harus masuk lagi.</p>
     </Card>
   );
 }

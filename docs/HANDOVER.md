@@ -115,7 +115,7 @@ Policy `unit_isolation` di 15 tabel ber-`unit_id`:
 
 | Fungsi | Catatan |
 |---|---|
-| `find_login(login)`, `find_session(user)`, `login_attempt(user, ok)` | `SECURITY DEFINER`, dipakai sebelum unit diketahui. Lock 15 menit setelah 5x salah password. |
+| `find_login(login)`, `login_begin(account, ip)`, `login_succeeded(user, ip)`, `find_session(user, versi, jti)`, `revoke_token(jti, exp)` | `SECURITY DEFINER`, dipakai sebelum unit diketahui. Batas login dan sesi, lihat bagian 4. `find_session(user)` dan `login_attempt` versi lama tidak dipakai lagi; hapus di migrasi berikutnya. |
 | `next_doc_number(unit, prefix, date)` | `BAST/ACM/2026/11/0001`, urut per unit + prefix + bulan (`document_sequences`). |
 | `asset_assign(asset, employee, by, note, unit, changes, occurred_at, ticket, doc_status)` | Jalur utama ganti PIC (handover/return). Penerimanya `employees.id` (kosong = kembali ke stok). Unit aset tetap kecuali `unit` diisi. |
 | `import_asset_master(by)` | Pindahkan `asset_master_import` → `assets` (insert/update/skip), lalu kosongkan staging. |
@@ -129,17 +129,22 @@ Policy `unit_isolation` di 15 tabel ber-`unit_id`:
 
 ## 4. Auth & hak akses
 
-- Login: server action `loginAction` → `POST /auth/login` → JWT (hanya `sub = userId`) disimpan di cookie httpOnly
+- Login: server action `loginAction` → `POST /auth/login` → JWT (`sub` = userId, `sv` = versi sesi, `jti` = ID sesi) disimpan di cookie httpOnly
   `asetit_session` (domain dari `COOKIE_DOMAIN`). "Ingat saya" = 30 hari, selain itu session cookie.
-- Setiap request API: `auth-plugin` → `find_session(userId)` membaca ulang user, role, permission, status aktif, dan
-  lock. **Nonaktifkan user / ubah role berlaku seketika**; tidak ada cache.
+- Setiap request API: `auth-plugin` → `find_session(userId, sv, jti)` membaca ulang user, role, permission, status aktif, dan
+  apakah sesinya masih berlaku. **Nonaktifkan user / ubah role berlaku seketika**; tidak ada cache.
+- Batas login (migrasi `0010`, tabel `login_throttle`, fungsi `login_begin`): per 15 menit 5x salah per akun + alamat IP, 50x per akun,
+  50x per IP. Dihitung sebelum password dicek. Sesi yang sudah masuk tidak ikut terputus. IP pengguna web diteruskan server web lewat
+  header yang dibuktikan dengan `WEB_PROXY_SECRET` (isi sama di project web dan API). Tanpa rahasia itu IP tidak dipakai dan batasnya per akun saja.
+- Ganti / atur ulang password menaikkan `users.session_version`, jadi semua token lama mati. Keluar mencatat `jti` di `revoked_tokens`.
+- Error tak terduga: pengguna mendapat pesan umum + kode, rinciannya di log API (`[api] <kode> ...`) tanpa nilai parameter query.
 - **Permission** = string `menu.action`. Menu (`domain/permissions.ts → MENUS`, disimpan di tabel `menus`):
   `home, assets, record, pm, bitlocker, network, email, licenses, docs, report, employees, users, roles, units, models, kb`. Aksi: `view, create, update, delete, export`.
   Disimpan sebagai satu baris `role_permissions` per menu (kolom `can_*`).
 - Role bawaan (`is_system`, tidak bisa dihapus): **Admin IT** (semua, semua unit), **Teknisi**, **Viewer**.
 - Pengaman di `application/master-data.ts`: tidak bisa menonaktifkan/menghapus/mengganti role atau unit akun
-  sendiri; role sendiri harus tetap punya `roles.view/update` dan semua unit; admin satu-unit tidak bisa memberi role
-  semua-unit; kode unit terkunci setelah dipakai aset; unit sendiri tidak bisa dinonaktifkan.
+  sendiri; role sendiri harus tetap punya `roles.view/update` dan semua unit; tidak bisa mengubah akun atau memberi
+  role yang aksesnya melebihi role sendiri (`withinRights`); kode unit terkunci setelah dipakai aset; unit sendiri tidak bisa dinonaktifkan.
 
 ---
 

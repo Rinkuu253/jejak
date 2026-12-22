@@ -234,10 +234,11 @@ export async function apiWrite<T = unknown>(
   method: "POST" | "PUT" | "PATCH" | "DELETE",
   path: string,
   json?: unknown,
+  extraHeaders?: Record<string, string>,
 ): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
   const res = await apiFetch(path, {
     method,
-    headers: json === undefined ? undefined : { "content-type": "application/json" },
+    headers: { ...extraHeaders, ...(json === undefined ? {} : { "content-type": "application/json" }) },
     body: json === undefined ? undefined : JSON.stringify(json),
   }).catch(() => null);
   if (!res) return { ok: false, error: "Server tidak bisa dihubungi. Coba lagi sebentar." };

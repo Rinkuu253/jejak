@@ -1,7 +1,7 @@
 import { Elysia, t } from "elysia";
 import { createAsset, importAssets, updateAsset } from "../../application/asset-import";
 import { assetLabelsPdf } from "../../application/asset-labels";
-import { changePassword, login } from "../../application/auth";
+import { changePassword, login, logout } from "../../application/auth";
 import { NotFoundError } from "../../application/errors";
 import type { Session } from "../../application/ports";
 import { uploadAssetReport } from "../../application/maintenance";
@@ -17,6 +17,7 @@ import { unitOfWork as uow } from "../../infrastructure/repositories";
 import { hashPassword, verifyPassword } from "../../infrastructure/security/password";
 import { signToken } from "../../infrastructure/security/token";
 import { s3Storage } from "../../infrastructure/storage/s3";
+import { clientIp } from "./client-ip";
 import { authPlugin, me, requires } from "./auth-plugin";
 import { errorPlugin } from "./error-plugin";
 import { documentRoutes } from "./document-routes";
@@ -35,6 +36,7 @@ import { reportRoutes } from "./report-routes";
 const files = (v: unknown): File[] =>
   ([] as unknown[]).concat(v ?? []).filter((f): f is File => f instanceof File && f.size > 0);
 
+const authDeps = { auth: authGateway, verifyPassword, hashPassword, signToken };
 const str = t.Optional(t.String());
 const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const xlsx = (body: ArrayBuffer, name: string) =>
@@ -65,16 +67,14 @@ export const routes = new Elysia()
 
   .post(
     "/auth/login",
-    ({ body }) => login({ auth: authGateway, verifyPassword, signToken }, body.identifier, body.password),
+    ({ body, headers }) => login(authDeps, body.identifier, body.password, clientIp(headers)),
     { body: t.Object({ identifier: t.String(), password: t.String() }) },
   )
   .get("/auth/me", ({ session }) => ({ user: session }), { beforeHandle: requires() })
+  .post("/auth/logout", async ({ claims }) => (await logout(authGateway, claims), { ok: true }), { beforeHandle: requires() })
   .post(
     "/auth/password",
-    async ({ session, body }) => {
-      await changePassword({ auth: authGateway, uow, verifyPassword, hashPassword }, me(session), body.currentPassword, body.newPassword);
-      return { ok: true };
-    },
+    ({ session, body, headers }) => changePassword({ ...authDeps, uow }, me(session), body.currentPassword, body.newPassword, clientIp(headers)),
     { beforeHandle: requires(), body: t.Object({ currentPassword: t.String(), newPassword: t.String() }) },
   )
 

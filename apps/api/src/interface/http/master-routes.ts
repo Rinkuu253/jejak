@@ -33,13 +33,11 @@ export const masterRoutes = new Elysia({ prefix: "/master" })
     beforeHandle: requires(),
   })
 
-  // Roles a user manager may assign (no roles menu access needed). Unit-limited admins can't hand out all-unit roles.
+  // Roles a user manager may assign (no roles menu access needed): never one that can do more than their own.
   .get(
     "/role-options",
     async ({ session }) =>
-      (await master.listRoles(deps, me(session)))
-        .filter((r) => !(me(session).unitId && r.allUnits))
-        .map(({ id, name, description, allUnits }) => ({ id, name, description, allUnits })),
+      (await master.assignableRoles(deps, me(session))).map(({ id, name, description, allUnits }) => ({ id, name, description, allUnits })),
     { beforeHandle: requires("users.view") },
   )
 

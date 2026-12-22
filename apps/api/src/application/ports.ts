@@ -27,13 +27,24 @@ export interface LoginRecord {
   isActive: boolean;
   unitActive: boolean;
   allUnits: boolean;
-  lockedUntil: Date | null;
+}
+
+/** What a session token says. Tokens from before session versions have version 0 and no id. */
+export interface TokenClaims {
+  userId: string;
+  version: number;
+  id: string | null;
+  expiresAt: Date;
 }
 
 export interface AuthGateway {
   findLogin(login: string): Promise<LoginRecord | null>;
-  recordAttempt(userId: string, ok: boolean): Promise<void>;
-  findSession(userId: string): Promise<Session | null>;
+  /** Counts one password attempt before the password is checked. Returns the seconds to wait; 0 = go ahead. */
+  beginAttempt(account: string, ip: string | null): Promise<number>;
+  /** Takes the attempt back after the right password and returns the account's session version. */
+  attemptSucceeded(userId: string, ip: string | null): Promise<number>;
+  findSession(claims: Pick<TokenClaims, "userId" | "version" | "id">): Promise<Session | null>;
+  revokeToken(id: string, expiresAt: Date): Promise<void>;
 }
 
 // ---------------------------------------------------------------- master data
@@ -82,7 +93,7 @@ export interface NewUser {
   unitId: string;
   isActive: boolean;
 }
-export type UserPatch = Partial<Omit<NewUser, "passwordHash">> & { passwordHash?: string; unlock?: boolean };
+export type UserPatch = Partial<Omit<NewUser, "passwordHash">> & { passwordHash?: string; unlock?: boolean; endSessions?: boolean };
 export interface Person { id: string; fullName: string; department: string | null; unitId: string }
 
 // ---------------------------------------------------------------- assets
