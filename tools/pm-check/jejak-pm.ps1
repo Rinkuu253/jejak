@@ -807,7 +807,7 @@ function Start-Check {
 
 function Start-Upload {
   $user = (Read-Host "Username atau email Jejak").Trim()
-  if (-not $user) { return }
+  if (-not $user) { Write-Host "Username kosong, upload dibatalkan." -ForegroundColor Yellow; return }
   $p = @{ Folder = $hasil; ApiUrl = $ApiUrl; User = $user; StartPm = $true; Ask = $true }
   if ($Unit) { $p["CreateAssets"] = $true; $p["Unit"] = $Unit }
   Invoke-PmUpload @p
@@ -819,28 +819,35 @@ $logTxt = Join-Path $hasil ("log-" + [DateTime]::UtcNow.AddHours(7).ToString("yy
 $transcript = $false
 try { [void](Start-Transcript -Path $logTxt -ErrorAction Stop); $transcript = $true } catch {}
 
-# Jendela tidak boleh langsung tertutup: error apa pun ditampilkan, lalu tunggu Enter.
-try {
-  switch ($Mode) {
-    "Check" { Start-Check }
-    "Upload" { Start-Upload }
-    default {
-      Write-Host ""
-      Write-Host "Jejak PM v2026.12.22-c  |  Created with SatuInti" -ForegroundColor Cyan
-      Write-Host "  1. Cek laptop ini (hasil disimpan ke folder hasil)"
-      Write-Host "  2. Upload folder hasil ke Jejak"
-      Write-Host "  3. Keluar"
-      switch ((Read-Host "Pilih (1-3)").Trim()) {
+# Jendela tidak boleh langsung tertutup: error apa pun ditampilkan. Menu berulang sampai pilih 3.
+function Show-Error($e) {
+  Write-Host ""
+  Write-Host ("Terjadi error: " + $e.Exception.Message) -ForegroundColor Red
+  if ($e.InvocationInfo) { Write-Host ("  di baris " + $e.InvocationInfo.ScriptLineNumber + ": " + $e.InvocationInfo.Line.Trim()) -ForegroundColor DarkGray }
+  Write-Host "Kirim file log (folder hasil) ke admin Jejak kalau perlu bantuan." -ForegroundColor Yellow
+}
+if ($Mode -eq "Check") {
+  try { Start-Check } catch { Show-Error $_ }
+} elseif ($Mode -eq "Upload") {
+  try { Start-Upload } catch { Show-Error $_ }
+} else {
+  $keluar = $false
+  while (-not $keluar) {
+    Write-Host ""
+    Write-Host "Jejak PM v2026.12.22-d  |  Created with SatuInti" -ForegroundColor Cyan
+    Write-Host "  1. Cek laptop ini (hasil disimpan ke folder hasil)"
+    Write-Host "  2. Upload folder hasil ke Jejak"
+    Write-Host "  3. Keluar"
+    $pilih = (Read-Host "Pilih (1-3)").Trim()
+    try {
+      switch ($pilih) {
         "1" { Start-Check }
         "2" { Start-Upload }
+        "3" { $keluar = $true }
+        default { Write-Host "Pilihan tidak dikenal, ketik 1, 2, atau 3." -ForegroundColor Yellow }
       }
-    }
+    } catch { Show-Error $_ }
   }
-} catch {
-  Write-Host ""
-  Write-Host ("Terjadi error: " + $_.Exception.Message) -ForegroundColor Red
-  if ($_.InvocationInfo) { Write-Host ("  di baris " + $_.InvocationInfo.ScriptLineNumber + ": " + $_.InvocationInfo.Line.Trim()) -ForegroundColor DarkGray }
-  Write-Host "Kirim file log di bawah ini ke admin Jejak kalau perlu bantuan." -ForegroundColor Yellow
 }
 if ($transcript) { try { [void](Stop-Transcript) } catch {}; Write-Host ""; Write-Host "Log layar: $logTxt" -ForegroundColor DarkGray }
 Write-Host ""
