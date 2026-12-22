@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/elements/Link";
 import { cn } from "@/lib/cn";
 
 export function TabLink({ href, label, selected }: { href: string; label: string; selected: boolean }) {

@@ -6,7 +6,7 @@ import { KpiCard } from "@/components/blocks/KpiCard";
 import { CampaignPicker } from "@/components/sections/CampaignPicker";
 import { PageHeader } from "@/components/blocks/PageHeader";
 import { TD, TH } from "@/components/sections/AssetTable";
-import { api, requireCan, type ReportOverview } from "@/lib/api";
+import { api, requireWith, type ReportOverview } from "@/lib/api";
 import { formatDate, formatDateTime, formatNumber } from "@/lib/format";
 
 export interface ReportsParams { campaign?: string }
@@ -14,9 +14,10 @@ export interface ReportsParams { campaign?: string }
 const pct = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : null);
 
 export async function ReportsScreen({ params }: { params: ReportsParams }) {
-  const session = await requireCan("report.view");
+  const [session, r] = await requireWith("report.view", () =>
+    api<ReportOverview>("/reports/overview", { campaignId: params.campaign }),
+  );
   const canExport = session.permissions.includes("report.export");
-  const r = await api<ReportOverview>("/reports/overview", { campaignId: params.campaign });
   const c = r.compliance;
 
   // "Due" = the schedule's window has already closed. Only those can be judged on time or late.

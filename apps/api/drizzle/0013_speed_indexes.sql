@@ -1,0 +1,3 @@
+CREATE INDEX "asset_events_recent_idx" ON "asset_events" USING btree ("occurred_at" DESC NULLS FIRST,"created_at" DESC NULLS FIRST);--> statement-breakpoint
+CREATE INDEX "asset_events_status_idx" ON "asset_events" USING btree ("asset_id","occurred_at" DESC NULLS LAST) WHERE "asset_events"."after_state" ? 'status';--> statement-breakpoint
+CREATE INDEX "pm_results_ng_idx" ON "pm_results" USING btree ("schedule_id","item_id") WHERE "pm_results"."result" = 'ng';

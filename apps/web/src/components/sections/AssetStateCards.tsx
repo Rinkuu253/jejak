@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/elements/Link";
 import { useState } from "react";
 import { Card } from "@/components/elements/Card";
 import { Checkbox } from "@/components/elements/Input";

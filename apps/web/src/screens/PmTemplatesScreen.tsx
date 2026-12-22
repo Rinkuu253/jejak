@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/elements/Link";
 import { deleteTemplateAction } from "@/actions/maintenance";
 import { buttonClass, ButtonLink } from "@/components/elements/Button";
 import { Card } from "@/components/elements/Card";

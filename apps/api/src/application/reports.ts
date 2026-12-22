@@ -1,4 +1,3 @@
-import ExcelJS from "exceljs";
 import { DomainError } from "../domain/asset";
 import { NotFoundError } from "./errors";
 import type { Session, UnitOfWork } from "./ports";
@@ -65,6 +64,8 @@ export function pmScheduleWorkbook(d: Deps, s: Session, campaignId: string) {
     const { selected } = await scopeCampaign(r, s, campaignId);
     if (!selected) throw new NotFoundError("Kampanye tidak ditemukan");
     const rows = await r.reports.scheduleRows(campaignId);
+    // Loaded here, not at the top: it is a big library and only this download needs it.
+    const { default: ExcelJS } = await import("exceljs");
     const wb = new ExcelJS.Workbook();
     wb.created = new Date();
     const ws = wb.addWorksheet("Jadwal PM", { views: [{ state: "frozen", ySplit: 1 }] });

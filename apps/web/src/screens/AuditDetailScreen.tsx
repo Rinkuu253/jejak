@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/elements/Link";
 import { notFound } from "next/navigation";
 import { buttonClass } from "@/components/elements/Button";
 import { Card } from "@/components/elements/Card";
@@ -6,6 +6,8 @@ import { Chip } from "@/components/elements/Chip";
 import { Icon } from "@/components/elements/Icon";
 import { ScrollTop } from "@/components/blocks/ScrollTop";
 import { WorkSteps } from "@/components/blocks/Steps";
+import { FilterForm } from "@/components/sections/FilterForm";
+import { Pagination } from "@/components/blocks/Pagination";
 import { EmptyState } from "@/components/blocks/EmptyState";
 import { KpiCard } from "@/components/blocks/KpiCard";
 import { PageHeader } from "@/components/blocks/PageHeader";
@@ -18,7 +20,7 @@ import { withFrom } from "@/lib/back";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { AUDIT_RESULT_META } from "@/lib/labels";
 
-export interface AuditDetailParams { f?: string }
+export interface AuditDetailParams { f?: string; q?: string; page?: string; pageSize?: string }
 
 const FILTERS = ["all", "pending", "found", "wrong_location", "missing"] as const;
 type Filter = (typeof FILTERS)[number];
@@ -31,34 +33,41 @@ export async function AuditDetailScreen({ id, params }: { id: string; params: Au
   const session = await requireCan("assets.view");
   const canEdit = session.permissions.includes("assets.update");
 
+  const filter: Filter = (FILTERS as readonly string[]).includes(params.f ?? "") ? (params.f as Filter) : "all";
+  const q = params.q?.trim() || undefined;
+  const pageSize = [10, 25, 50].includes(Number(params.pageSize)) ? Number(params.pageSize) : 25;
+
   let audit: AuditDetail;
   try {
-    audit = await api<AuditDetail>(`/audits/${id}`);
+    audit = await api<AuditDetail>(`/audits/${id}`, { result: filter === "all" ? undefined : filter, q, page: params.page || 1, pageSize });
   } catch (e) {
     if (e instanceof ApiError && e.status === 404) notFound();
     throw e;
   }
 
-  const filter: Filter = (FILTERS as readonly string[]).includes(params.f ?? "") ? (params.f as Filter) : "all";
-  const shown = filter === "all" ? audit.items : audit.items.filter((i) => i.result === filter);
   const c = audit.counts;
   const done = c.total - c.pending;
   const pct = c.total ? Math.round((done / c.total) * 100) : 0;
   const finished = !!audit.finishedAt;
   const locked = !canEdit || finished;
-  const toFollow = audit.items.filter((i) => (i.result === "wrong_location" || i.result === "missing") && !i.followedUp);
-  const href = (f: Filter) => (f === "all" ? `/audits/${audit.id}` : `/audits/${audit.id}?f=${f}`);
+  const { toFollow } = audit;
+  const href = (f: Filter, page = 1, search?: string) => {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries({ f: f === "all" ? undefined : f, q: search, pageSize: params.pageSize, page: page > 1 ? String(page) : undefined })) if (v) qs.set(k, v);
+    return `/audits/${audit.id}${qs.size ? `?${qs}` : ""}`;
+  };
+  const here = href(filter, audit.page, q);
 
   const canRecord = session.permissions.includes("record.create");
-  const followLink = <Link href={href(toFollow[0]?.result === "missing" ? "missing" : "wrong_location")} scroll={false} className={buttonClass({ variant: "primary" })}>Lihat selisihnya</Link>;
+  const followLink = <Link href={href(toFollow.first === "missing" ? "missing" : "wrong_location")} scroll={false} className={buttonClass({ variant: "primary" })}>Lihat selisihnya</Link>;
   const next = finished || !canEdit
-    ? toFollow.length > 0 && canRecord
-      ? { title: `${toFollow.length} selisih belum dicatat di riwayat aset`, text: "Catat pindah lokasi atau kehilangannya supaya data aset sesuai lapangan.", action: followLink }
+    ? toFollow.count > 0 && canRecord
+      ? { title: `${toFollow.count} selisih belum dicatat di riwayat aset`, text: "Catat pindah lokasi atau kehilangannya supaya data aset sesuai lapangan.", action: followLink }
       : undefined
     : c.pending > 0
       ? { title: `${c.pending} aset lagi yang belum dicek`, text: "Scan labelnya, atau pakai tombol hasil di daftar.", action: <Link href={href("pending")} scroll={false} className={buttonClass({ variant: "primary" })}>Lihat yang belum dicek</Link> }
-      : toFollow.length > 0 && canRecord
-        ? { title: `Semua sudah dicek, ada ${toFollow.length} selisih`, text: "Catat pindah lokasi atau kehilangannya supaya data aset sesuai lapangan.", action: followLink }
+      : toFollow.count > 0 && canRecord
+        ? { title: `Semua sudah dicek, ada ${toFollow.count} selisih`, text: "Catat pindah lokasi atau kehilangannya supaya data aset sesuai lapangan.", action: followLink }
         : { title: "Semua sudah dicek", text: "Audit bisa diselesaikan. Hasilnya terkunci, tapi bisa dibuka lagi.", action: <FinishAuditForm id={audit.id} finished={false} pending={0} primary /> };
 
   return (
@@ -84,7 +93,7 @@ export async function AuditDetailScreen({ id, params }: { id: string; params: Au
         label="Tahap audit"
         steps={[
           { label: "Cek aset di lapangan", done: finished || c.pending === 0, note: `${done} dari ${c.total} dicek` },
-          { label: "Tindak lanjuti selisih", done: (finished || c.pending === 0) && toFollow.length === 0, note: toFollow.length ? `${toFollow.length} belum dicatat` : "tidak ada" },
+          { label: "Tindak lanjuti selisih", done: (finished || c.pending === 0) && toFollow.count === 0, note: toFollow.count ? `${toFollow.count} belum dicatat` : "tidak ada" },
           { label: "Selesaikan audit", done: finished, note: audit.finishedAt ? formatDateTime(audit.finishedAt) : undefined },
         ]}
         title={next?.title}
@@ -118,20 +127,33 @@ export async function AuditDetailScreen({ id, params }: { id: string; params: Au
 
       <div role="group" aria-label="Saring hasil" className="flex flex-wrap gap-2">
         {FILTERS.map((f) => (
-          <PillLink key={f} href={href(f)} label={LABEL[f]} count={countOf(c, f)} pressed={filter === f} />
+          <PillLink key={f} href={href(f, 1, q)} label={LABEL[f]} count={countOf(c, f)} pressed={filter === f} />
         ))}
       </div>
 
-      {shown.length === 0 ? (
-        <EmptyState title="Tidak ada aset di sini">Ganti filter untuk melihat aset lain.</EmptyState>
+      <FilterForm
+        key={`${filter}:${q ?? ""}`}
+        basePath={`/audits/${audit.id}`}
+        values={{ q }}
+        fields={[{ kind: "search", name: "q", label: "Cari aset", placeholder: "Nomor, deskripsi, pemakai, atau lokasi", flex: "flex-[1_1_260px]" }]}
+        hidden={{ ...(filter === "all" ? {} : { f: filter }), ...(params.pageSize ? { pageSize: params.pageSize } : {}) }}
+      />
+
+      {audit.items.length === 0 ? (
+        <EmptyState title={q ? "Tidak ada aset yang cocok" : "Tidak ada aset di sini"}>{q ? "Coba ubah kata kunci atau filter." : "Ganti filter untuk melihat aset lain."}</EmptyState>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-label="Daftar aset">
-          {shown.map((item) => (
+          {audit.items.map((item) => (
             <li key={item.id} id={`item-${item.id}`} className="scroll-mt-5">
-              <AuditRow item={item} auditId={audit.id} locked={locked} from={canRecord ? `${href(filter)}#item-${item.id}` : undefined} />
+              <AuditRow item={item} auditId={audit.id} locked={locked} from={canRecord ? `${here}#item-${item.id}` : undefined} />
             </li>
           ))}
         </ul>
+      )}
+      {audit.matching > 0 && (
+        <div className="rounded-lg border border-line bg-card">
+          <Pagination page={audit.page} pageSize={pageSize} total={audit.matching} noun="aset" href={(p) => href(filter, p, q)} />
+        </div>
       )}
     </div>
   );

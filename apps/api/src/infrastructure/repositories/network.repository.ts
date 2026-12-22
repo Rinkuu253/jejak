@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike, lt, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { NetworkRepository, NetworkRow } from "../../application/ports";
 import type { Tx } from "../db/client";
@@ -12,6 +12,7 @@ const unitId = sql<string>`coalesce(${assets.unitId}, ${macs.unitId})`;
 const UNIQUE = { unique: "MAC ini sudah tercatat untuk perangkat yang sama" };
 
 export const networkRepository = (tx: Tx): NetworkRepository => {
+  const order = [asc(sql`lower(${hostname})`), asc(assets.assetNumber), sql`${macs.adapter} desc nulls last`, asc(macs.id)];
   const select = (where: SQL | undefined) =>
     tx
       .select({
@@ -34,7 +35,7 @@ export const networkRepository = (tx: Tx): NetworkRepository => {
       .leftJoin(assets, eq(assets.id, macs.assetId))
       .leftJoin(pic, eq(pic.id, assets.employeeId))
       .where(where)
-      .orderBy(asc(sql`lower(${hostname})`), asc(assets.assetNumber), sql`${macs.adapter} desc nulls last`, asc(macs.id));
+      .orderBy(...order);
 
   return {
     async saveReport(asset, host, cards, by) {
@@ -84,8 +85,18 @@ export const networkRepository = (tx: Tx): NetworkRepository => {
             )
           : undefined,
       );
+      // Sort on ids alone, then read the full rows for this page only.
+      const page = tx
+        .select({ id: macs.id })
+        .from(macs)
+        .leftJoin(assets, eq(assets.id, macs.assetId))
+        .leftJoin(pic, eq(pic.id, assets.employeeId))
+        .where(where)
+        .orderBy(...order)
+        .limit(f.pageSize)
+        .offset((f.page - 1) * f.pageSize);
       const [items, [{ total }]] = await Promise.all([
-        select(where).limit(f.pageSize).offset((f.page - 1) * f.pageSize),
+        select(inArray(macs.id, page)),
         tx
           .select({ total: sql<number>`count(*)::int` })
           .from(macs)

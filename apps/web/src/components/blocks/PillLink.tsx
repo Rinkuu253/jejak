@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/elements/Link";
 import { cn } from "@/lib/cn";
 
 export function PillLink({ href, label, count, pressed }: { href: string; label: string; count: number; pressed: boolean }) {

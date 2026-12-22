@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/elements/Link";
 import { notFound } from "next/navigation";
 import { AssetNextSteps } from "@/components/sections/AssetNextSteps";
 import { AssetHeader } from "@/components/sections/AssetHeader";
@@ -7,7 +7,7 @@ import { AssetTabs, TAB_KEYS, type TabKey } from "@/components/sections/AssetTab
 import {
   api,
   ApiError,
-  requireSession,
+  requireWith,
   type Asset,
   type AssetDocument,
   type AssetEvent,
@@ -35,11 +35,12 @@ interface DetailResponse {
 const STATUS_EVENTS: EventType[] = ["register", "handover", "return", "repair", "lost", "dispose"];
 
 export async function AssetDetailScreen({ assetNumber, tab, saved }: { assetNumber: string; tab?: string; saved?: string }) {
-  const session = await requireSession();
-  const data = await api<DetailResponse>(`/assets/${encodeURIComponent(assetNumber)}`).catch((e) => {
-    if (e instanceof ApiError && e.status === 404) notFound();
-    throw e;
-  });
+  const [session, data] = await requireWith(null, () =>
+    api<DetailResponse>(`/assets/${encodeURIComponent(assetNumber)}`).catch((e) => {
+      if (e instanceof ApiError && e.status === 404) notFound();
+      throw e;
+    }),
+  );
   const canDocs = session.permissions.includes("docs.view");
   const active: TabKey = TAB_KEYS.includes(tab as TabKey) && (tab !== "docs" || canDocs) ? (tab as TabKey) : "history";
   const since = data.events.find((e) => STATUS_EVENTS.includes(e.type))?.occurredAt ?? null;

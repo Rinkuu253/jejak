@@ -229,6 +229,17 @@ export async function requireCan(permission: string): Promise<Session> {
   return session;
 }
 
+/**
+ * requireCan plus the page's data, asked for at the same time instead of one after the other. The permission check still
+ * comes first: without access the user is sent home, whatever the data call answered.
+ */
+export async function requireWith<T>(permission: string | null, load: () => Promise<T>): Promise<[Session, T]> {
+  const data = load();
+  data.catch(() => {}); // reported below, once the session is known to be fine
+  const session = await (permission ? requireCan(permission) : requireSession());
+  return [session, await data];
+}
+
 /** Write call that reports API validation messages instead of throwing. */
 export async function apiWrite<T = unknown>(
   method: "POST" | "PUT" | "PATCH" | "DELETE",
@@ -349,7 +360,8 @@ export interface AuditItem {
   /** A change was recorded for this asset after the audit marked it. */
   followedUp?: boolean;
 }
-export interface AuditDetail extends AuditSummary { items: AuditItem[] }
+/** `matching` = items in this filter, `items` = one page of them. */
+export interface AuditDetail extends AuditSummary { items: AuditItem[]; matching: number; page: number; toFollow: { count: number; first: AuditResult | null } }
 export interface AuditCandidate {
   id: string;
   assetNumber: string;

@@ -8,11 +8,11 @@ import { DepartmentUsage } from "@/components/sections/DepartmentUsage";
 import { KpiRow } from "@/components/sections/KpiRow";
 import { StatusBreakdown } from "@/components/sections/StatusBreakdown";
 import { TodoList } from "@/components/sections/TodoList";
-import { api, getUnits, requireSession, selectedUnit, type DashboardData } from "@/lib/api";
+import { api, getUnits, requireWith, selectedUnit, type DashboardData } from "@/lib/api";
 
 export async function DashboardScreen() {
-  const [session, unitId, units] = await Promise.all([requireSession(), selectedUnit(), getUnits()]);
-  const { summary, recent } = await api<DashboardData>("/dashboard", { unitId });
+  const unitId = await selectedUnit();
+  const [[session, { summary, recent }], units] = await Promise.all([requireWith(null, () => api<DashboardData>("/dashboard", { unitId })), getUnits()]);
   const unitName = units.find((u) => u.id === (session.unitId ?? unitId))?.name;
   const canRecord = session.permissions.includes("record.create");
 

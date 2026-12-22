@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/elements/Link";
 import { ActionLoader } from "@/components/blocks/ActionLoader";
 import { useTransition } from "react";
 import { deleteTemplateItemAction, moveItemOrderAction } from "@/actions/maintenance";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/elements/Link";
 import { EmptyState } from "@/components/blocks/EmptyState";
 import { LicenseExpiry, LicenseLeft } from "@/components/blocks/LicenseStatus";
 import { PageHeader } from "@/components/blocks/PageHeader";
@@ -8,18 +8,19 @@ import { Chip } from "@/components/elements/Chip";
 import { Icon } from "@/components/elements/Icon";
 import { TD, TH } from "@/components/sections/AssetTable";
 import { FilterForm } from "@/components/sections/FilterForm";
-import { api, requireCan, selectedUnit, type LicenseRow, type Page } from "@/lib/api";
+import { api, requireWith, selectedUnit, type LicenseRow, type Page } from "@/lib/api";
 import { formatNumber } from "@/lib/format";
 import { LICENSE_TARGET_LABEL } from "@/lib/labels";
 
 export interface LicensesParams { q?: string; category?: string; state?: string; page?: string; pageSize?: string }
 
 export async function LicensesScreen({ params }: { params: LicensesParams }) {
-  const session = await requireCan("licenses.view");
   const page = Math.max(1, Number(params.page) || 1);
   const pageSize = [10, 25, 50].includes(Number(params.pageSize)) ? Number(params.pageSize) : 10;
   const { q, category, state } = params;
-  const { items, total } = await api<Page<LicenseRow>>("/licenses", { unitId: await selectedUnit(), q, category, state, page, pageSize });
+  const [session, { items, total }] = await requireWith("licenses.view", async () =>
+    api<Page<LicenseRow>>("/licenses", { unitId: await selectedUnit(), q, category, state, page, pageSize }),
+  );
   const canCreate = session.permissions.includes("licenses.create");
 
   const href = (p: number) => {

@@ -1,8 +1,11 @@
-import ExcelJS from "exceljs";
+import type ExcelJS from "exceljs";
 import { CONDITION_LABEL } from "../../domain/asset";
 import { columnFor, MASTER_COLUMNS, STATE_COLUMNS, type ImportRow } from "../../domain/asset-import";
 import { ASSET_CONDITIONS, CRITICALITIES } from "../../domain/values";
 import { checkUnpackedSize } from "./zip-guard";
+
+/** Loaded when an Excel file is really read or made: it would slow every cold start of the API otherwise. */
+const exceljs = () => import("exceljs");
 
 const SHEET = "Aset";
 const GUIDE = "Petunjuk";
@@ -33,6 +36,7 @@ function cellText(v: ExcelJS.CellValue): string {
 
 export async function readAssetWorkbook(data: ArrayBuffer): Promise<{ rows: ImportRow[]; unknownHeaders: string[] }> {
   checkUnpackedSize(data);
+  const { default: ExcelJS } = await exceljs();
   const wb = new ExcelJS.Workbook();
   try {
     // Only the cell values matter. The library expands these parts cell by cell, so one range over a whole sheet would hang it.
@@ -83,6 +87,7 @@ export async function readAssetWorkbook(data: ArrayBuffer): Promise<{ rows: Impo
 
 /** Template (no rows) or export (current data). Both re-import cleanly. */
 export async function buildAssetWorkbook(rows: Record<string, string | null>[], opts: { defaultUnitCode?: string; withStatus: boolean }) {
+  const { default: ExcelJS } = await exceljs();
   const wb = new ExcelJS.Workbook();
   wb.creator = "Jejak";
   wb.created = new Date();

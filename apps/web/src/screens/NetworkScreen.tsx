@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/elements/Link";
 import type { ReactNode } from "react";
 import { CopyButton } from "@/components/blocks/CopyButton";
 import { EmptyState } from "@/components/blocks/EmptyState";
@@ -9,7 +9,7 @@ import { Chip } from "@/components/elements/Chip";
 import { Icon } from "@/components/elements/Icon";
 import { TD, TH } from "@/components/sections/AssetTable";
 import { FilterForm } from "@/components/sections/FilterForm";
-import { api, requireCan, selectedUnit, type MacRow, type Page } from "@/lib/api";
+import { api, requireWith, selectedUnit, type MacRow, type Page } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 
 export interface NetworkParams { q?: string; page?: string; pageSize?: string }
@@ -17,11 +17,12 @@ export interface NetworkParams { q?: string; page?: string; pageSize?: string }
 const Sub = ({ children }: { children: ReactNode }) => <span className="block t-caption text-ink-muted">{children}</span>;
 
 export async function NetworkScreen({ params }: { params: NetworkParams }) {
-  const session = await requireCan("network.view");
-  const can = (p: string) => session.permissions.includes(p);
   const page = Math.max(1, Number(params.page) || 1);
   const pageSize = [10, 25, 50].includes(Number(params.pageSize)) ? Number(params.pageSize) : 10;
-  const { items, total } = await api<Page<MacRow>>("/network", { unitId: await selectedUnit(), q: params.q, page, pageSize });
+  const [session, { items, total }] = await requireWith("network.view", async () =>
+    api<Page<MacRow>>("/network", { unitId: await selectedUnit(), q: params.q, page, pageSize }),
+  );
+  const can = (p: string) => session.permissions.includes(p);
   const canOpen = can("network.update") || can("network.delete");
 
   const href = (p: number) => {

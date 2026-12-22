@@ -7,7 +7,7 @@ import { Pagination } from "@/components/blocks/Pagination";
 import { PillLink } from "@/components/blocks/PillLink";
 import { CampaignPicker } from "@/components/sections/CampaignPicker";
 import { ScheduleTable } from "@/components/sections/ScheduleTable";
-import { api, requireCan, selectedUnit, type SchedulesView, type ScheduleTab } from "@/lib/api";
+import { api, requireWith, selectedUnit, type SchedulesView, type ScheduleTab } from "@/lib/api";
 import { withFrom } from "@/lib/back";
 import { formatNumber, formatRange } from "@/lib/format";
 
@@ -23,10 +23,11 @@ const TABS: [ScheduleTab, string][] = [
 ];
 
 export async function MaintenanceScreen({ params }: { params: MaintenanceParams }) {
-  const [session, unitId] = await Promise.all([requireCan("pm.view"), selectedUnit()]);
-  const can = (p: string) => session.permissions.includes(p);
   const tab = (TABS.find(([k]) => k === params.tab)?.[0] ?? "week") as ScheduleTab;
-  const view = await api<SchedulesView>("/pm/schedules", { unitId, campaignId: params.campaign, tab, page: params.page, pageSize: params.pageSize });
+  const [session, view] = await requireWith("pm.view", async () =>
+    api<SchedulesView>("/pm/schedules", { unitId: await selectedUnit(), campaignId: params.campaign, tab, page: params.page, pageSize: params.pageSize }),
+  );
+  const can = (p: string) => session.permissions.includes(p);
 
   const c = view.campaign;
   const href = (patch: Partial<MaintenanceParams>) => {

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/elements/Link";
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/blocks/EmptyState";
 import { PageHeader } from "@/components/blocks/PageHeader";
@@ -8,20 +8,21 @@ import { Chip } from "@/components/elements/Chip";
 import { Icon } from "@/components/elements/Icon";
 import { TD, TH } from "@/components/sections/AssetTable";
 import { FilterForm } from "@/components/sections/FilterForm";
-import { api, requireCan, selectedUnit, type EmployeeRow, type Page } from "@/lib/api";
+import { api, requireWith, selectedUnit, type EmployeeRow, type Page } from "@/lib/api";
 
 export interface EmployeesParams { q?: string; status?: string; department?: string; page?: string; pageSize?: string }
 
 const Sub = ({ children }: { children: ReactNode }) => <span className="block t-caption text-ink-muted">{children}</span>;
 
 export async function EmployeesScreen({ params }: { params: EmployeesParams }) {
-  const session = await requireCan("employees.view");
   const page = Math.max(1, Number(params.page) || 1);
   const pageSize = [10, 25, 50].includes(Number(params.pageSize)) ? Number(params.pageSize) : 10;
   const { q, status, department } = params;
-  const { items, total, departments } = await api<Page<EmployeeRow> & { departments: string[] }>("/employees", {
-    unitId: await selectedUnit(), q, status, department, page, pageSize,
-  });
+  const [session, { items, total, departments }] = await requireWith("employees.view", async () =>
+    api<Page<EmployeeRow> & { departments: string[] }>("/employees", {
+      unitId: await selectedUnit(), q, status, department, page, pageSize,
+    }),
+  );
 
   const href = (p: number) => {
     const qs = new URLSearchParams();

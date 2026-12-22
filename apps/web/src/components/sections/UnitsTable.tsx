@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/elements/Link";
 import { Chip } from "@/components/elements/Chip";
 import { CopyButton } from "@/components/blocks/CopyButton";
 import { TD as CELL, TH } from "@/components/sections/AssetTable";

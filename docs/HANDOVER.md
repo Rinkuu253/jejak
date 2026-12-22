@@ -614,6 +614,18 @@ cd apps/web && npm install && API_URL=http://localhost:3001 COOKIE_SECURE=false 
 - **Tahap pekerjaan**: `WorkSteps` (`components/blocks/Steps.tsx`), dipakai di PM (`PmSteps`) dan audit.
 - **Jangan menambah `loading.tsx`** di `(app)`: di build produksi Next 15.5, pindah filter/tab kadang macet di halaman lama.
   Tanda memuat ada di `NavProgress`.
+- **Tautan**: pakai `Link` dari `components/elements/Link`, bukan `next/link`. Tanpa `loading.tsx`, prefetch bawaan Next selalu
+  dijawab kosong, jadi hanya menambah 15-35 permintaan ke server tiap buka halaman.
+- **Halaman daftar**: ambil izin dan data bersamaan dengan `requireWith(izin, () => api(...))` (`lib/api.ts`). Daftar yang bisa berisi
+  ribuan baris harus dibagi halaman di server (contoh: detail audit).
+
+### Menjaga API tetap cepat
+- Library besar (`exceljs`, `pdf-lib`, `@aws-sdk/*`) dimuat dengan `await import(...)` saat dipakai, jangan di atas file. Kalau di atas
+  file, setiap cold start di Vercel ikut memuatnya.
+- Untuk daftar yang urutannya dihitung (aset, MAC, aktivitas terbaru): urutkan dan potong `id`-nya dulu di subquery, baru ambil kolom
+  lengkapnya. Kolom "model" dan `device_info` mahal kalau dihitung untuk semua baris.
+- Indeks untuk `order by kolom desc` harus `.desc().nullsFirst()` di Drizzle. `.desc()` saja menjadi `NULLS LAST`, dan Postgres tidak
+  memakainya untuk mengurutkan.
 
 ---
 

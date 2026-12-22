@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { EventRecord, EventRepository, RecordEventCommand, Upload } from "../../application/ports";
 import { describeEvent, diffSnapshots, type EventType, type Snapshot } from "../../domain/asset";
@@ -69,14 +69,21 @@ export const eventRepository = (tx: Tx): EventRepository => ({
   },
 
   async recent(unitId, limit) {
+    const order = [desc(assetEvents.occurredAt), desc(assetEvents.createdAt)];
+    // Pick the rows first, so the model is worked out for these few only.
+    const latest = tx
+      .select({ id: assetEvents.id })
+      .from(assetEvents)
+      .where(unitId ? eq(assetEvents.unitId, unitId) : undefined)
+      .orderBy(...order)
+      .limit(limit);
     const rows = await tx
       .select({ ...columns, assetNumber: assets.assetNumber, assetModel })
       .from(assetEvents)
       .innerJoin(assets, eq(assets.id, assetEvents.assetId))
       .leftJoin(author, eq(author.id, assetEvents.createdBy))
-      .where(unitId ? eq(assetEvents.unitId, unitId) : undefined)
-      .orderBy(desc(assetEvents.occurredAt), desc(assetEvents.createdAt))
-      .limit(limit);
+      .where(inArray(assetEvents.id, latest))
+      .orderBy(...order);
     return rows.map(toRecord);
   },
 

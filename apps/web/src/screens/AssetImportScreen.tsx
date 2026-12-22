@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/elements/Link";
 import { PageHeader } from "@/components/blocks/PageHeader";
 import { AssetImportForm } from "@/components/sections/AssetImportForm";
 import { getUnits, requireCan, selectedUnit } from "@/lib/api";

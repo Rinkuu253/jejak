@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/elements/Link";
 import { Card } from "@/components/elements/Card";
 import type { DashboardData } from "@/lib/api";
 import { formatNumber } from "@/lib/format";
