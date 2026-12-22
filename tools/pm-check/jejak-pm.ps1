@@ -826,7 +826,7 @@ try {
     "Upload" { Start-Upload }
     default {
       Write-Host ""
-      Write-Host "Jejak PM  |  Created with SatuInti" -ForegroundColor Cyan
+      Write-Host "Jejak PM v2026.12.22-b  |  Created with SatuInti" -ForegroundColor Cyan
       Write-Host "  1. Cek laptop ini (hasil disimpan ke folder hasil)"
       Write-Host "  2. Upload folder hasil ke Jejak"
       Write-Host "  3. Keluar"
