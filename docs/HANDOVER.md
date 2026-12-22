@@ -277,7 +277,7 @@ Editor template checklist memang tidak punya papan desain; tampilannya hanya dis
 ### 6.5 Scan QR Beranda dan tampilan HP
 
 1. **Scan QR di beranda:** tombol "Scan QR" sekarang aktif, memakai `QrScanner` yang sama dengan topbar.
-2. **Ikon aplikasi:** `app/manifest.ts` dan `public/icons/` (192, 512, maskable), plus `app/apple-icon.png`. Aplikasi bisa ditambahkan ke layar utama HP. Tidak ada service worker dan tidak ada mode offline; aplikasi butuh jaringan.
+2. **Ikon aplikasi:** `app/manifest.ts` dan `public/icons/` (192, 512, maskable), plus `app/apple-icon.png`. Aplikasi bisa ditambahkan ke layar utama HP. Lihat §6.7e untuk pemasangan dan versi baru.
 3. **Tata letak HP (di bawah 768 px):** menu samping menjadi baris menu yang bisa digeser di atas, padding halaman 16 px, nama di topbar disembunyikan, kolom cari di beranda melebar penuh.
 4. **Belum ada:** tanda tangan di layar sentuh (perlu kolom dan penyimpanan baru), layar HP khusus (`Mobile*` dari desain tidak ada di folder proyek), dan tabel yang berubah menjadi kartu di HP.
 5. **Belum diuji:** halaman yang butuh login di HP. Periksa setelah deploy.
@@ -383,6 +383,17 @@ Editor template checklist memang tidak punya papan desain; tampilannya hanya dis
 - Unit dan tujuan terkunci, dan lisensi tidak bisa dihapus, selama masih ada kursi terpasang.
 - Product key tidak disimpan. Jangan ditambah tanpa enkripsi.
 - Izin `licenses.*`: migrasi menyalin hak menu Data aset. RLS kursi mengikuti lisensinya; policy baca `uses_license_here` di `employees`.
+
+### 6.7e Aplikasi terpasang (PWA) dan versi baru
+
+- Jejak bisa dipasang di laptop dan HP dari `app/manifest.ts`. Tombolnya ada di kartu "Aplikasi" di `/account` (`AppCard`, `lib/app-install.ts`).
+- **Sengaja tanpa service worker.** Chrome dan Edge tidak lagi mensyaratkannya untuk memasang aplikasi. Tanpa itu tidak ada halaman atau data
+  (recovery key, karyawan) yang tersimpan di perangkat, dan tidak ada versi lama yang tersangkut. Kalau nanti ditambah, jangan simpan halaman atau `/api`.
+- **Cek versi harian** (`lib/app-update.ts`): 24 jam setelah halaman dibuka, lalu tiap 24 jam, halaman menanyakan `/api/version` dan membandingkannya
+  dengan `NEXT_PUBLIC_APP_VERSION` (commit di Vercel, waktu build di tempat lain; diisi `next.config.ts`). Kalau beda, `AppUpdate` menampilkan
+  pemberitahuan dengan tombol Perbarui dan Nanti. Halaman tidak pernah dimuat ulang sendiri oleh pengecekan ini.
+- Pindah halaman setelah deploy tetap memuat versi baru seperti biasa (bawaan Next.js). Form dari versi lama yang ditolak server baru
+  menampilkan "Jejak baru saja diperbarui" (`app/(app)/error.tsx`).
 
 ### 6.8 Watermark "Created with SatuInti"
 
@@ -509,7 +520,7 @@ Berikut adalah daftar pekerjaan yang tersisa, diurutkan berdasarkan prioritas da
     dan laporan hasil audit (PDF/Excel).
 - **Mobile/PWA (belum):**
   - Layar `MobileScan`, `MobileDetail`, `MobilePM`, `MobileDocUpload` dari desain belum dibuat. Halaman audit sudah tersusun untuk layar kecil, tapi belum diuji di HP sungguhan.
-  - Belum ada manifest, service worker, atau mode offline. Layar audit butuh jaringan.
+  - Bisa dipasang sebagai aplikasi (§6.7e), tapi tidak ada mode offline. Layar audit butuh jaringan.
   - Tanda tangan basah di layar sentuh (BAST, konfirmasi PM) belum ada. Aplikasi hanya menyimpan nama dan waktu konfirmasi.
 - **Verifikasi:** alur audit diuji langsung lewat API (buat, tandai, nilai tidak valid, aset tidak dikenal, selesai, buka lagi).
   Halaman web dicek dari HTML hasil render server. Scanner kamera dan tampilan di HP belum diuji.

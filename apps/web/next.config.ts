@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 
 const dev = process.env.NODE_ENV !== "production";
 
+// Names this build, so an open page can tell that a newer one is live. Kept in process.env because the build runs this
+// file in several processes, which must agree on the value.
+const version = (process.env.JEJAK_BUILD ??= (process.env.VERCEL_GIT_COMMIT_SHA ?? Date.now().toString(36)).slice(0, 12));
+
 /**
  * What a page may load. Next.js puts inline scripts and styles in its pages, so those stay allowed. Images may come from any
  * https address because /api/files redirects to the file storage, whose address only the API knows.
@@ -23,6 +27,7 @@ const csp = [
 const config: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  env: { NEXT_PUBLIC_APP_VERSION: version },
   experimental: {
     // The record-event form posts photos / signed documents through a server action.
     serverActions: { bodySizeLimit: "100mb" },
