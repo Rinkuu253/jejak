@@ -15,6 +15,8 @@ export const STATUS_META: Record<AssetStatus, { label: string; tone: Tone }> = {
   disposed: { label: "Dihapuskan", tone: "neutral" },
 };
 
+export const LICENSE_TARGET_LABEL = { asset: "Laptop / aset", employee: "Karyawan", email: "Akun email" } as const;
+
 export const CONDITION_LABEL: Record<AssetCondition, string> = {
   new: "Baru",
   good: "Baik",

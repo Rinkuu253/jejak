@@ -3,7 +3,7 @@ import type { NetworkCard } from "../domain/network";
 import type { AssetState, EventType } from "../domain/asset";
 import type { DocMode } from "../domain/documents";
 import type { MenuDef } from "../domain/permissions";
-import type { AssetCondition, AssetStatus, AttachmentKind, DocumentStatus, EmailKind, EventDocStatus } from "../domain/values";
+import type { AssetCondition, AssetStatus, AttachmentKind, DocumentStatus, EmailKind, EventDocStatus, LicenseCategory, LicenseTarget } from "../domain/values";
 
 export interface Session {
   userId: string;
@@ -822,6 +822,8 @@ export interface EmployeeRow extends EmployeeRef {
 export interface EmployeeHoldings {
   assets: { id: string; assetNumber: string; model: string | null; hostname: string | null; status: AssetStatus }[];
   emails: { id: string; address: string; kind: EmailKind; isActive: boolean }[];
+  /** Direct, and through their assets and emails; `via` is the asset number or address. */
+  licenses: { id: string; name: string; via: string | null }[];
 }
 export type EmployeeStatus = "active" | "inactive" | "holding";
 export interface EmployeeFilter {
@@ -848,7 +850,7 @@ export interface EmployeeRepository {
   departments(unitId?: string): Promise<string[]>;
   create(e: EmployeeEntry): Promise<string>;
   update(id: string, e: EmployeeEntry): Promise<void>;
-  /** Moves assets and emails of `id` to `intoId`, then deletes `id`. */
+  /** Moves assets, emails and licences of `id` to `intoId`, then deletes `id`. */
   merge(id: string, intoId: string): Promise<void>;
   remove(id: string): Promise<void>;
 }
@@ -869,6 +871,8 @@ export interface EmailRow {
   employeeActive: boolean | null;
   isActive: boolean;
   note: string | null;
+  /** Names of the licences on this account. */
+  licenses: string[];
 }
 export interface EmailEntry { unitId: string; address: string; kind: EmailKind; employeeId: string | null; isActive: boolean; note: string | null }
 export interface EmailRepository {
@@ -877,6 +881,70 @@ export interface EmailRepository {
   create(e: EmailEntry, by: string): Promise<string>;
   update(id: string, e: EmailEntry, by: string): Promise<void>;
   remove(id: string): Promise<void>;
+}
+
+// ---------------------------------------------------------------- licences
+
+export type LicenseState = "expired" | "expiring" | "over" | "available" | "release";
+export interface LicenseFilter { unitId?: string; q?: string; category?: LicenseCategory; state?: LicenseState; page: number; pageSize: number }
+export interface LicenseRow {
+  id: string;
+  unitId: string;
+  unitCode: string;
+  name: string;
+  vendor: string | null;
+  category: LicenseCategory;
+  target: LicenseTarget;
+  seats: number;
+  used: number;
+  /** Seats on someone or something no longer active: inactive employee or email, lost or disposed asset. */
+  toRelease: number;
+  startDate: string | null;
+  expiresAt: string | null;
+  /** Days until expiresAt (Jakarta); negative = expired. */
+  daysLeft: number | null;
+  contractNo: string | null;
+  note: string | null;
+}
+export interface LicenseEntry {
+  unitId: string;
+  name: string;
+  vendor: string | null;
+  category: LicenseCategory;
+  target: LicenseTarget;
+  seats: number;
+  startDate: string | null;
+  expiresAt: string | null;
+  contractNo: string | null;
+  note: string | null;
+}
+export interface LicenseAssignmentRow {
+  id: string;
+  assetId: string | null;
+  assetNumber: string | null;
+  hostname: string | null;
+  emailId: string | null;
+  address: string | null;
+  /** Who uses it: the employee, or the holder of the asset or email. */
+  employeeId: string | null;
+  employeeName: string | null;
+  department: string | null;
+  toRelease: boolean;
+  createdAt: Date;
+}
+export type LicenseTargetRef = { assetId: string } | { employeeId: string } | { emailId: string };
+export interface LicenseRepository {
+  list(f: LicenseFilter): Promise<{ items: LicenseRow[]; total: number }>;
+  get(id: string): Promise<LicenseRow | null>;
+  assignments(id: string): Promise<LicenseAssignmentRow[]>;
+  /** Active assets or emails of the licence's unit that don't have it yet. */
+  candidates(l: LicenseRow): Promise<{ id: string; label: string; holder: string | null }[]>;
+  forAsset(assetId: string): Promise<{ id: string; name: string; expiresAt: string | null; daysLeft: number | null }[]>;
+  create(e: LicenseEntry, by: string): Promise<string>;
+  update(id: string, e: LicenseEntry, by: string): Promise<void>;
+  remove(id: string): Promise<void>;
+  assign(id: string, target: LicenseTargetRef, by: string): Promise<void>;
+  release(id: string, assignmentId: string): Promise<void>;
 }
 
 // ---------------------------------------------------------------- laptop brands & types
@@ -911,6 +979,7 @@ export interface Repos {
   network: NetworkRepository;
   employees: EmployeeRepository;
   emails: EmailRepository;
+  licenses: LicenseRepository;
   laptopModels: LaptopModelRepository;
   bitlocker: BitlockerRepository;
   reports: ReportRepository;

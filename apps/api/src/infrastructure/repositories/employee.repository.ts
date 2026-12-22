@@ -2,15 +2,16 @@ import { and, asc, eq, ilike, isNotNull, isNull, or, sql, type SQL } from "drizz
 import type { EmployeeRepository, EmployeeRow } from "../../application/ports";
 import type { Tx } from "../db/client";
 import { guarded } from "../db/errors";
-import { assets, emailAccounts, employees, laptopModels, units, users } from "../db/schema";
+import { assets, emailAccounts, employees, laptopModels, licenseAssignments, licenses, units, users } from "../db/schema";
 
 const like = (q: string) => `%${q.replace(/[%_\\]/g, "\\$&")}%`;
 const assetCount = sql<number>`(select count(*)::int from assets a where a.employee_id = "employees"."id")`;
 const emailCount = sql<number>`(select count(*)::int from email_accounts m where m.employee_id = "employees"."id")`;
 const stillHolding = sql`(exists (select 1 from assets a where a.employee_id = "employees"."id")
-  or exists (select 1 from email_accounts m where m.employee_id = "employees"."id" and m.is_active))`;
+  or exists (select 1 from email_accounts m where m.employee_id = "employees"."id" and m.is_active)
+  or exists (select 1 from license_assignments la where la.employee_id = "employees"."id"))`;
 const UNIQUE = { unique: "NIK ini sudah dipakai karyawan lain di unit yang sama" };
-const IN_USE = { reference: "Karyawan ini masih tercatat memegang aset atau email. Nonaktifkan saja, atau gabungkan kalau datanya dobel." };
+const IN_USE = { reference: "Karyawan ini masih tercatat memegang aset, email, atau lisensi. Nonaktifkan saja, atau gabungkan kalau datanya dobel." };
 
 const ref = {
   id: employees.id,
@@ -52,7 +53,7 @@ export const employeeRepository = (tx: Tx): EmployeeRepository => {
     },
 
     async holdings(id) {
-      const [held, emails] = await Promise.all([
+      const [held, emails, licensed] = await Promise.all([
         tx
           .select({
             id: assets.id,
@@ -70,8 +71,16 @@ export const employeeRepository = (tx: Tx): EmployeeRepository => {
           .from(emailAccounts)
           .where(eq(emailAccounts.employeeId, id))
           .orderBy(asc(emailAccounts.address)),
+        tx
+          .select({ id: licenses.id, name: licenses.name, via: sql<string | null>`coalesce(${assets.assetNumber}, ${emailAccounts.address})` })
+          .from(licenseAssignments)
+          .innerJoin(licenses, eq(licenses.id, licenseAssignments.licenseId))
+          .leftJoin(assets, eq(assets.id, licenseAssignments.assetId))
+          .leftJoin(emailAccounts, eq(emailAccounts.id, licenseAssignments.emailId))
+          .where(or(eq(licenseAssignments.employeeId, id), eq(assets.employeeId, id), eq(emailAccounts.employeeId, id)))
+          .orderBy(asc(licenses.name)),
       ]);
-      return { assets: held, emails };
+      return { assets: held, emails, licenses: licensed };
     },
 
     options: (unitId) =>
@@ -116,6 +125,10 @@ export const employeeRepository = (tx: Tx): EmployeeRepository => {
     async merge(id, intoId) {
       await tx.update(assets).set({ employeeId: intoId }).where(eq(assets.employeeId, id));
       await tx.update(emailAccounts).set({ employeeId: intoId }).where(eq(emailAccounts.employeeId, id));
+      // Both may have the same licence: that is one seat once they are one person.
+      await tx.execute(sql`delete from license_assignments a using license_assignments b
+        where a.employee_id = ${id}::uuid and b.employee_id = ${intoId}::uuid and a.license_id = b.license_id`);
+      await tx.update(licenseAssignments).set({ employeeId: intoId }).where(eq(licenseAssignments.employeeId, id));
       const [{ userId, employeeNo, department, jobTitle }] = await tx
         .select({ userId: employees.userId, employeeNo: employees.employeeNo, department: employees.department, jobTitle: employees.jobTitle })
         .from(employees)

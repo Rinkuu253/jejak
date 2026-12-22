@@ -5,13 +5,13 @@ import { useState } from "react";
 import { Card } from "@/components/elements/Card";
 import { Checkbox } from "@/components/elements/Input";
 import { DefinitionItem } from "@/components/blocks/DefinitionItem";
-import type { Asset, AuditEntry } from "@/lib/api";
+import type { Asset, AssetLicense, AuditEntry } from "@/lib/api";
 import { formatDate, formatNumber } from "@/lib/format";
 import { AUDIT_RESULT_META, CONDITION_LABEL } from "@/lib/labels";
 
 const GRID = "m-0 grid grid-cols-2 gap-x-5 gap-y-3.5";
 
-export function CurrentStateCard({ asset, since, lastAudit, linkHolder }: { asset: Asset; linkHolder: boolean; since: string | null; lastAudit: AuditEntry | null }) {
+export function CurrentStateCard({ asset, licenses, since, lastAudit, linkHolder }: { asset: Asset; licenses: AssetLicense[] | null; linkHolder: boolean; since: string | null; lastAudit: AuditEntry | null }) {
   const holder = asset.picName
     ? `${asset.picName}${asset.picDepartment ? ` · ${asset.picDepartment}` : ""}`
     : asset.status === "available" ? "Stok IT" : asset.status === "in_use" ? "Dipakai bersama" : "—";
@@ -30,6 +30,18 @@ export function CurrentStateCard({ asset, since, lastAudit, linkHolder }: { asse
         <DefinitionItem label="Audit terakhir">
           {lastAudit?.at ? `${formatDate(lastAudit.at)} · ${(AUDIT_RESULT_META[lastAudit.result]?.label ?? lastAudit.result).toLowerCase()}` : "Belum pernah"}
         </DefinitionItem>
+        {licenses && (
+          <DefinitionItem label="Lisensi software">
+            {licenses.length === 0
+              ? "—"
+              : licenses.map((l) => (
+                  <span key={l.id} className="block">
+                    <Link href={`/licenses/${l.id}`}>{l.name}</Link>
+                    {l.daysLeft !== null && l.daysLeft < 0 && " (sudah habis)"}
+                  </span>
+                ))}
+          </DefinitionItem>
+        )}
       </dl>
     </Card>
   );

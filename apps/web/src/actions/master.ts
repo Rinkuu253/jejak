@@ -132,6 +132,44 @@ export async function deleteEmailAction(_: FormState, f: FormData) {
   return remove(f, "/emails", "/emails");
 }
 
+// ---- licences ----
+export async function saveLicenseAction(_: FormState, f: FormData): Promise<FormState> {
+  return save(
+    f,
+    "/licenses",
+    (id) => `/licenses/${id}`,
+    {
+      name: str(f, "name"),
+      vendor: str(f, "vendor"),
+      target: str(f, "target") || undefined,
+      unitId: str(f, "unitId") || undefined,
+      seats: Number(str(f, "seats")),
+      startDate: str(f, "startDate"),
+      expiresAt: str(f, "expiresAt"),
+      contractNo: str(f, "contractNo"),
+      note: str(f, "note"),
+    },
+    "Perubahan lisensi disimpan",
+  );
+}
+export async function assignLicenseAction(_: FormState, f: FormData): Promise<FormState> {
+  const body = Object.fromEntries(["assetId", "emailId", "employeeId", "picName", "picDepartment"].map((k) => [k, str(f, k)]).filter(([, v]) => v));
+  const res = await apiWrite("POST", `/licenses/${str(f, "id")}/assignments`, body);
+  if (!res.ok) return { error: res.error };
+  revalidatePath("/", "layout");
+  return {};
+}
+export async function releaseLicenseAction(_: FormState, f: FormData): Promise<FormState> {
+  const [licenseId, assignmentId] = str(f, "id").split("/");
+  const res = await apiWrite("DELETE", `/licenses/${licenseId}/assignments/${assignmentId}`);
+  if (!res.ok) return { error: res.error };
+  revalidatePath("/", "layout");
+  redirect(`/licenses/${licenseId}`);
+}
+export async function deleteLicenseAction(_: FormState, f: FormData) {
+  return remove(f, "/licenses", "/licenses");
+}
+
 // ---- employees ----
 export async function saveEmployeeAction(_: FormState, f: FormData): Promise<FormState> {
   return save(

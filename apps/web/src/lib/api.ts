@@ -409,6 +409,7 @@ export interface EmployeeDetail {
   employee: EmployeeRow;
   assets: { id: string; assetNumber: string; model: string | null; hostname: string | null; status: AssetStatus }[];
   emails: { id: string; address: string; kind: EmailKind; isActive: boolean }[];
+  licenses: { id: string; name: string; via: string | null }[];
 }
 export interface EmployeeOptions { departments: string[]; employees: EmployeeRef[] }
 
@@ -427,7 +428,47 @@ export interface EmailRow {
   employeeActive: boolean | null;
   isActive: boolean;
   note: string | null;
+  licenses: string[];
 }
+
+// ---------------------------------------------------------------- licences
+
+export type LicenseCategory = "software" | "email";
+export type LicenseTarget = "asset" | "employee" | "email";
+export interface LicenseRow {
+  id: string;
+  unitId: string;
+  unitCode: string;
+  name: string;
+  vendor: string | null;
+  category: LicenseCategory;
+  target: LicenseTarget;
+  seats: number;
+  used: number;
+  toRelease: number;
+  startDate: string | null;
+  expiresAt: string | null;
+  daysLeft: number | null;
+  contractNo: string | null;
+  note: string | null;
+}
+export interface LicenseAssignment {
+  id: string;
+  assetId: string | null;
+  assetNumber: string | null;
+  hostname: string | null;
+  emailId: string | null;
+  address: string | null;
+  employeeId: string | null;
+  employeeName: string | null;
+  department: string | null;
+  toRelease: boolean;
+  createdAt: string;
+}
+/** On the asset page. */
+export interface AssetLicense { id: string; name: string; expiresAt: string | null; daysLeft: number | null }
+export interface LicenseDetail { license: LicenseRow; assignments: LicenseAssignment[] }
+export interface LicenseOptions extends EmployeeOptions { candidates: { id: string; label: string; holder: string | null }[] }
 
 // ---------------------------------------------------------------- laptop brands & types
 

@@ -85,6 +85,7 @@ export const getEmployee = (d: Deps, s: Session, id: string) =>
       employee,
       assets: s.permissions.includes("assets.view") ? h.assets : [],
       emails: s.permissions.includes("email.view") ? h.emails : [],
+      licenses: s.permissions.includes("licenses.view") ? h.licenses : [],
     };
   });
 

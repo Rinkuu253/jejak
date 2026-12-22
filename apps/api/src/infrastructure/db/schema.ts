@@ -582,6 +582,59 @@ export const emailAccounts = pgTable(
   ],
 );
 
+/** Paid licences: email (Microsoft 365, …) and software. Product keys are not stored here. */
+export const licenses = pgTable(
+  "licenses",
+  {
+    id: id(),
+    unitId: uuid("unit_id").notNull().references(() => units.id),
+    name: text("name").notNull(),
+    vendor: text("vendor"),
+    category: text("category").$type<v.LicenseCategory>().notNull(),
+    target: text("target").$type<v.LicenseTarget>().notNull(),
+    seats: integer("seats").notNull(),
+    startDate: date("start_date"),
+    /** Last day it is valid. Null = no end date. */
+    expiresAt: date("expires_at"),
+    contractNo: text("contract_no"),
+    note: text("note"),
+    createdBy: uuid("created_by").references(() => users.id),
+    updatedBy: uuid("updated_by").references(() => users.id),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    oneOf("licenses_category_check", t.category, v.LICENSE_CATEGORIES),
+    oneOf("licenses_target_check", t.target, v.LICENSE_TARGETS),
+    check("licenses_email_target_check", sql`(${t.category} = 'email') = (${t.target} = 'email')`),
+    check("licenses_seats_check", sql`${t.seats} > 0`),
+    index("licenses_unit_idx").on(t.unitId),
+  ],
+);
+
+/** One used seat. No unit_id: row level security follows the licence. */
+export const licenseAssignments = pgTable(
+  "license_assignments",
+  {
+    id: id(),
+    licenseId: uuid("license_id").notNull().references(() => licenses.id, { onDelete: "cascade" }),
+    assetId: uuid("asset_id").references(() => assets.id, { onDelete: "cascade" }),
+    employeeId: uuid("employee_id").references(() => employees.id),
+    emailId: uuid("email_id").references(() => emailAccounts.id, { onDelete: "cascade" }),
+    createdBy: uuid("created_by").references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check("license_assignments_target_check", sql`num_nonnulls(${t.assetId}, ${t.employeeId}, ${t.emailId}) = 1`),
+    unique("license_assignments_asset").on(t.licenseId, t.assetId),
+    unique("license_assignments_employee").on(t.licenseId, t.employeeId),
+    unique("license_assignments_email").on(t.licenseId, t.emailId),
+    index("license_assignments_asset_idx").on(t.assetId),
+    index("license_assignments_employee_idx").on(t.employeeId),
+    index("license_assignments_email_idx").on(t.emailId),
+  ],
+);
+
 export const pmResults = pgTable(
   "pm_results",
   {

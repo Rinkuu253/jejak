@@ -11,6 +11,7 @@ import { employeeRepository } from "./employee.repository";
 import { eventRepository } from "./event.repository";
 import { historyRepository } from "./history.repository";
 import { laptopModelRepository } from "./laptop-model.repository";
+import { licenseRepository } from "./license.repository";
 import { networkRepository } from "./network.repository";
 import { knowledgeRepository } from "./knowledge.repository";
 import { pmRepository } from "./pm.repository";
@@ -37,6 +38,7 @@ const repos = (tx: Tx): Repos => ({
   network: networkRepository(tx),
   employees: employeeRepository(tx),
   emails: emailRepository(tx),
+  licenses: licenseRepository(tx),
   laptopModels: laptopModelRepository(tx),
 });
 

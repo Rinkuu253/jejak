@@ -26,6 +26,7 @@ import { bitlockerRoutes } from "./bitlocker-routes";
 import { emailRoutes } from "./email-routes";
 import { employeeRoutes } from "./employee-routes";
 import { laptopModelRoutes } from "./laptop-model-routes";
+import { licenseRoutes } from "./license-routes";
 import { networkRoutes } from "./network-routes";
 import { knowledgeRoutes } from "./knowledge-routes";
 import { pmRoutes } from "./pm-routes";
@@ -57,6 +58,7 @@ export const routes = new Elysia()
   .use(networkRoutes)
   .use(employeeRoutes)
   .use(emailRoutes)
+  .use(licenseRoutes)
   .use(laptopModelRoutes)
   .use(reportRoutes)
   .get("/health", () => ({ ok: true }))
@@ -258,14 +260,15 @@ export const routes = new Elysia()
         const asset = await r.assets.findByNumber(params.number);
         if (!asset || (s.unitId && s.unitId !== asset.unitId)) throw new NotFoundError("Aset tidak ditemukan");
         const canDocs = s.permissions.includes("docs.view");
-        const [events, docs, audits, maintenance, [unit]] = await Promise.all([
+        const [events, docs, audits, maintenance, [unit], licenses] = await Promise.all([
           r.events.listForAsset(asset.id),
           canDocs ? r.documents.listForAsset(asset.id) : { documents: [], files: [] },
           r.history.audits(asset.id),
           r.history.maintenance(asset.id),
           r.units.list(asset.unitId),
+          s.permissions.includes("licenses.view") ? r.licenses.forAsset(asset.id) : null,
         ]);
-        return { asset, events, documents: docs.documents, files: docs.files, audits, maintenance, unit };
+        return { licenses, asset, events, documents: docs.documents, files: docs.files, audits, maintenance, unit };
       }),
     { beforeHandle: requires("assets.view") },
   )

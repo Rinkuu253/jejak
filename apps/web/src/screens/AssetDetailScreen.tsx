@@ -11,6 +11,7 @@ import {
   type Asset,
   type AssetDocument,
   type AssetEvent,
+  type AssetLicense,
   type AuditEntry,
   type FileRecord,
   type PmEntry,
@@ -26,6 +27,8 @@ interface DetailResponse {
   audits: AuditEntry[];
   maintenance: PmEntry[];
   unit: Unit | null;
+  /** null without licenses.view. */
+  licenses: AssetLicense[] | null;
 }
 
 /** Events that change the asset's status, so the newest one says "since when". */
@@ -49,7 +52,7 @@ export async function AssetDetailScreen({ assetNumber, tab, saved }: { assetNumb
       <AssetHeader asset={data.asset} canRecord={session.permissions.includes("record.create")} canEdit={session.permissions.includes("assets.update")} />
       <AssetNextSteps asset={data.asset} saved={saved} documents={data.documents} canUpload={session.permissions.includes("docs.create")} />
       <div className="flex flex-wrap gap-5">
-        <CurrentStateCard asset={data.asset} since={since} linkHolder={session.permissions.includes("employees.view")} lastAudit={data.audits.find((a) => a.at) ?? null} />
+        <CurrentStateCard asset={data.asset} licenses={data.licenses} since={since} linkHolder={session.permissions.includes("employees.view")} lastAudit={data.audits.find((a) => a.at) ?? null} />
         <MasterDataCard asset={data.asset} />
       </div>
       <AssetTabs {...data} tab={active} canDocs={canDocs} canBitlocker={session.permissions.includes("bitlocker.view")} />

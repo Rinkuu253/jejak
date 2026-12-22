@@ -64,6 +64,13 @@
       "when": 1797918713083,
       "tag": "0008_employees_email_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797919161679,
+      "tag": "0009_licenses",
+      "breakpoints": true
     }
   ]
 }

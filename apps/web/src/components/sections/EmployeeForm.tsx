@@ -71,7 +71,7 @@ export function EmployeeForm({ row, options, units, defaultUnitId, canEdit, canD
           className="flex flex-col gap-4 rounded-lg border border-line bg-card p-6"
         >
           <FormSection title="Gabungkan data dobel">
-            <p className="m-0 text-ink-muted">Kalau orang yang sama tercatat dua kali. Aset dan emailnya pindah ke karyawan tujuan, dan data ini dihapus.</p>
+            <p className="m-0 text-ink-muted">Kalau orang yang sama tercatat dua kali. Aset, email, dan lisensinya pindah ke karyawan tujuan, dan data ini dihapus.</p>
             <input type="hidden" name="id" value={row.id} />
             <FormField label="Karyawan tujuan">
               <Select name="intoId" defaultValue="" required>

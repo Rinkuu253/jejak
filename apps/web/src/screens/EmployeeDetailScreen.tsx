@@ -73,6 +73,20 @@ export async function EmployeeDetailScreen({ id }: { id?: string }) {
               </div>
             </Card>
           )}
+          {can("licenses.view") && (
+            <Card as="section" aria-labelledby="h-licenses" className="flex-[1_1_360px]">
+              <h2 id="h-licenses" className="t-section m-0">Lisensi ({detail.licenses.length})</h2>
+              {detail.licenses.length === 0 && <p className="m-0 text-ink-muted">Tidak memakai lisensi yang dicatat.</p>}
+              <div>
+                {detail.licenses.map((l) => (
+                  <div key={`${l.id}:${l.via}`} className={ROW}>
+                    <Link href={`/licenses/${l.id}`}>{l.name}</Link>
+                    <span className="t-caption text-ink-muted">{l.via ? `lewat ${l.via}` : "Langsung ke orangnya"}</span>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
         </div>
       )}
       <EmployeeForm
