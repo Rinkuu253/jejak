@@ -283,7 +283,7 @@ Editor template checklist memang tidak punya papan desain; tampilannya hanya dis
   (`domain/maintenance.ts`). Item terisi: 3, 6, 7, 8, 11, 12 (hanya dengan `-RequiredApps`), 13, 16, 17, 18, 19, 22.
   Yang gagal dibaca ditandai `check`, bukan `ok`.
 - `device` di laporan (teks datar, maks 200 karakter per nilai) juga memuat isi referensi sysinfo Mat: domain/Entra ID, TPM,
-  BitLocker per drive (status, ID, dan recovery key di `bitlocker_N_recovery_key`; keputusan Mat 21 Des 2026. File laporannya berisi rahasia, lihat §6.8), lisensi Windows/Office
+  BitLocker per drive (status, ID, dan recovery key di `bitlocker_N_recovery_key`; keputusan Mat 21 Des 2026. File laporannya berisi rahasia, lihat §6.7a), lisensi Windows/Office
   (5 karakter terakhir, dicocokkan ke `licenses.csv` opsional yang di-.gitignore), Office C2R, NIC fisik (MAC asli, mode, IP),
   baterai dari `powercfg /batteryreport` (health, cycle). Kueri lisensi dan baterai jalan paralel (runspace).
 - Kartu "Pengecekan otomatis" di `MaintenanceDetailScreen.tsx` memakai hasil ini.
@@ -307,7 +307,7 @@ Editor template checklist memang tidak punya papan desain; tampilannya hanya dis
   `GET /assets/:number` lalu `POST /assets` (field `asset_number`, `asset_description`, `serial_number`, `machine_device_name`). Hanya pakai
   `System.Net.Http`, jalan di Windows PowerShell 5.1. Diuji dengan API tiruan, belum dengan API asli.
 
-### 6.8 BitLocker database (`/bitlocker`, migrasi `0005`)
+### 6.7a BitLocker database (`/bitlocker`, migrasi `0005`)
 
 - Saat laporan diunggah, `splitRecoveryKeys` (`domain/bitlocker.ts`) memindahkan recovery key ke tabel `bitlocker_keys`
   (FK `asset_id`). `assets.device_info` dan `device_reports.payload` disimpan tanpa key, jadi API aset dan PM tidak pernah
