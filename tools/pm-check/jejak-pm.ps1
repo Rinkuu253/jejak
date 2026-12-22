@@ -24,8 +24,8 @@
     dipindah ke hasil\terkirim, catatan di hasil\upload-log-<waktu>.csv.
 #>
 param(
-  # Menu (default), Check, atau Upload.
-  [ValidateSet("Menu", "Check", "Upload")][string]$Mode = "Menu",
+  # Menu (default), Check, Upload, atau Full (cek lalu langsung upload).
+  [ValidateSet("Menu", "Check", "Upload", "Full")][string]$Mode = "Menu",
   [string]$AssetNumber = "",
   # Alamat API Jejak dan unit aset baru; default dari env (diatur di Jejak-PM.bat).
   [string]$ApiUrl = $(if ($env:JEJAK_API) { $env:JEJAK_API } else { "https://jejak-api-satuinti.vercel.app" }),
@@ -802,15 +802,46 @@ function Start-Check {
   try { Invoke-PmCheck -AssetNumber $num } finally { Pop-Location }
   Write-Host ""
   Write-Host "File hasil ada di folder: $hasil" -ForegroundColor Green
-  Write-Host "Bawa folder ini ke laptop yang ada internet, lalu pilih menu 2 (Upload)."
+  Write-Host "Bawa folder ini ke laptop yang ada internet, lalu pilih menu 3 (Upload)."
 }
 
 function Start-Upload {
   $user = (Read-Host "Username atau email Jejak").Trim()
-  if (-not $user) { return }
+  if (-not $user) { Write-Host "Username kosong, upload dibatalkan." -ForegroundColor Yellow; return }
   $p = @{ Folder = $hasil; ApiUrl = $ApiUrl; User = $user; StartPm = $true; Ask = $true }
   if ($Unit) { $p["CreateAssets"] = $true; $p["Unit"] = $Unit }
   Invoke-PmUpload @p
+}
+
+function Start-Full {
+  # Cek laptop lalu langsung upload, satu alur. Izin admin diminta sekali di awal.
+  if (-not (Test-Admin)) {
+    Write-Host "Meminta izin administrator (supaya BitLocker dan data baterai terbaca)..." -ForegroundColor Yellow
+    $argList = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Mode Full"
+    if ($AssetNumber) { $argList += " -AssetNumber `"$AssetNumber`"" }
+    try {
+      Start-Process -FilePath "powershell.exe" -Verb RunAs -ArgumentList $argList -Wait
+      Write-Host "Jendela administrator sudah selesai." -ForegroundColor DarkGray
+      return
+    } catch { Write-Host "Izin administrator ditolak; lanjut tanpa admin (BitLocker tidak terbaca)." -ForegroundColor Yellow }
+  }
+  $num = $AssetNumber
+  if (-not $num) {
+    Write-Host ""
+    Write-Host "Nomor aset laptop ini di Jejak (mis. ACM-IT8024-NBK002)."
+    Write-Host "Kosongkan kalau belum tahu; Jejak mencocokkan lewat hostname atau serial BIOS."
+    $num = (Read-Host "Nomor aset").Trim()
+  }
+  Push-Location -LiteralPath $hasil
+  try { Invoke-PmCheck -AssetNumber $num } finally { Pop-Location }
+  Write-Host ""
+  Write-Host "Cek selesai. File hasil ada di: $hasil" -ForegroundColor Green
+  Write-Host "Lanjut upload ke Jejak..." -ForegroundColor Cyan
+  try { Start-Upload }
+  catch {
+    Show-Error $_
+    Write-Host "File hasil tetap aman di folder hasil. Upload nanti lewat menu 3." -ForegroundColor Yellow
+  }
 }
 
 try { $host.UI.RawUI.WindowTitle = "Jejak PM" } catch {}
@@ -819,28 +850,39 @@ $logTxt = Join-Path $hasil ("log-" + [DateTime]::UtcNow.AddHours(7).ToString("yy
 $transcript = $false
 try { [void](Start-Transcript -Path $logTxt -ErrorAction Stop); $transcript = $true } catch {}
 
-# Jendela tidak boleh langsung tertutup: error apa pun ditampilkan, lalu tunggu Enter.
-try {
-  switch ($Mode) {
-    "Check" { Start-Check }
-    "Upload" { Start-Upload }
-    default {
-      Write-Host ""
-      Write-Host "Jejak PM  |  Created with SatuInti" -ForegroundColor Cyan
-      Write-Host "  1. Cek laptop ini (hasil disimpan ke folder hasil)"
-      Write-Host "  2. Upload folder hasil ke Jejak"
-      Write-Host "  3. Keluar"
-      switch ((Read-Host "Pilih (1-3)").Trim()) {
-        "1" { Start-Check }
-        "2" { Start-Upload }
-      }
-    }
-  }
-} catch {
+# Jendela tidak boleh langsung tertutup: error apa pun ditampilkan. Menu berulang sampai pilih 3.
+function Show-Error($e) {
   Write-Host ""
-  Write-Host ("Terjadi error: " + $_.Exception.Message) -ForegroundColor Red
-  if ($_.InvocationInfo) { Write-Host ("  di baris " + $_.InvocationInfo.ScriptLineNumber + ": " + $_.InvocationInfo.Line.Trim()) -ForegroundColor DarkGray }
-  Write-Host "Kirim file log di bawah ini ke admin Jejak kalau perlu bantuan." -ForegroundColor Yellow
+  Write-Host ("Terjadi error: " + $e.Exception.Message) -ForegroundColor Red
+  if ($e.InvocationInfo) { Write-Host ("  di baris " + $e.InvocationInfo.ScriptLineNumber + ": " + $e.InvocationInfo.Line.Trim()) -ForegroundColor DarkGray }
+  Write-Host "Kirim file log (folder hasil) ke admin Jejak kalau perlu bantuan." -ForegroundColor Yellow
+}
+if ($Mode -eq "Check") {
+  try { Start-Check } catch { Show-Error $_ }
+} elseif ($Mode -eq "Upload") {
+  try { Start-Upload } catch { Show-Error $_ }
+} elseif ($Mode -eq "Full") {
+  try { Start-Full } catch { Show-Error $_ }
+} else {
+  $keluar = $false
+  while (-not $keluar) {
+    Write-Host ""
+    Write-Host "Jejak PM v2026.12.22-e  |  Created with SatuInti" -ForegroundColor Cyan
+    Write-Host "  1. Cek laptop ini lalu langsung upload ke Jejak (disarankan)"
+    Write-Host "  2. Cek laptop saja (hasil disimpan ke folder hasil)"
+    Write-Host "  3. Upload folder hasil ke Jejak"
+    Write-Host "  4. Keluar"
+    $pilih = (Read-Host "Pilih (1-4)").Trim()
+    try {
+      switch ($pilih) {
+        "1" { Start-Full }
+        "2" { Start-Check }
+        "3" { Start-Upload }
+        "4" { $keluar = $true }
+        default { Write-Host "Pilihan tidak dikenal, ketik 1, 2, 3, atau 4." -ForegroundColor Yellow }
+      }
+    } catch { Show-Error $_ }
+  }
 }
 if ($transcript) { try { [void](Stop-Transcript) } catch {}; Write-Host ""; Write-Host "Log layar: $logTxt" -ForegroundColor DarkGray }
 Write-Host ""

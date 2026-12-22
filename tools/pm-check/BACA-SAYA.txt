@@ -2,7 +2,8 @@ JEJAK PM (1 folder)
 Created with SatuInti
 
 Isi folder:
-  Jejak-PM.bat   Klik dua kali. Menu: 1 = cek laptop ini, 2 = upload hasil ke Jejak.
+  Jejak-PM.bat   Klik dua kali. Menu: 1 = cek laptop lalu langsung upload (disarankan), 2 = cek saja,
+                 3 = upload folder hasil (mis. dari flashdisk), 4 = keluar.
                  Pengaturan (alamat Jejak, unit untuk aset baru) ada di baris atas file ini.
   jejak-pm.ps1   Skripnya (dipanggil Jejak-PM.bat).
   hasil\         Tempat file hasil cek (report-<NAMAKOMPUTER>-<waktu WIB>.json).
