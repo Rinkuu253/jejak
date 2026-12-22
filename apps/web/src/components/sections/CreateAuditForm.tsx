@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { createAuditAction, type AuditState } from "@/actions/audits";
 import { Button } from "@/components/elements/Button";
 import { Input, Radio, Select } from "@/components/elements/Input";
+import { SuggestInput } from "@/components/elements/SuggestInput";
 import { FormField, RequiredNote } from "@/components/blocks/FormField";
 import { FormMessage } from "@/components/blocks/FormMessage";
 import { SubmitButton } from "@/components/blocks/SubmitButton";
@@ -70,7 +71,7 @@ export function CreateAuditForm({ candidates, unitId, unitName }: { candidates: 
           <Input name="title" required placeholder="mis. Audit Semester 1 · ACM · Gedung A" />
         </FormField>
         <FormField label="Lokasi" hint="Label saja, untuk membedakan audit di daftar.">
-          <Input name="location" placeholder="mis. Gedung A · Lt.2" />
+          <SuggestInput name="location" options={facets.locations} placeholder="Cari atau ketik, mis. Gedung A · Lt.2" />
         </FormField>
       </div>
 

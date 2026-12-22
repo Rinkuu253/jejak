@@ -3,7 +3,7 @@ import { ButtonLink } from "@/components/elements/Button";
 import { PageHeader } from "@/components/blocks/PageHeader";
 import { PlanForm } from "@/components/sections/PlanForm";
 import { safeBack } from "@/lib/back";
-import { api, ApiError, requireCan, type Person, type ScheduleDetail } from "@/lib/api";
+import { api, ApiError, requireCan, type EmployeeOptions, type Person, type ScheduleDetail } from "@/lib/api";
 
 export async function PlanScreen({ id, from }: { id: string; from?: string }) {
   const session = await requireCan("pm.view");
@@ -13,6 +13,7 @@ export async function PlanScreen({ id, from }: { id: string; from?: string }) {
     throw e;
   });
   if (!plan) notFound();
+  const people = session.permissions.includes("employees.view") ? (await api<EmployeeOptions>("/employees/options")).employees : [];
   const s = plan.schedule;
   const back = safeBack(from, `/maintenance?campaign=${s.campaignId}`);
 
@@ -24,7 +25,7 @@ export async function PlanScreen({ id, from }: { id: string; from?: string }) {
         actions={<ButtonLink href={back} scroll={false}>Kembali</ButtonLink>}
       />
       <div className="max-w-[720px]">
-        <PlanForm key={s.id} schedule={s} technicians={plan.technicians} backHref={back} />
+        <PlanForm key={s.id} schedule={s} technicians={plan.technicians} people={people} backHref={back} />
       </div>
     </>
   );

@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, ilike, isNotNull, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { LicenseAssignmentRow, LicenseRepository, LicenseRow } from "../../application/ports";
 import type { Tx } from "../db/client";
@@ -65,6 +65,11 @@ export const licenseRepository = (tx: Tx): LicenseRepository => {
         tx.select({ total: sql<number>`count(*)::int` }).from(licenses).where(where),
       ]);
       return { items: items as LicenseRow[], total };
+    },
+
+    async vendors() {
+      const rows = await tx.selectDistinct({ v: licenses.vendor }).from(licenses).where(isNotNull(licenses.vendor)).orderBy(licenses.vendor);
+      return rows.map((r) => r.v!);
     },
 
     async get(id) {

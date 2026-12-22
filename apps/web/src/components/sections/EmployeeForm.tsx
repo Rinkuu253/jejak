@@ -45,8 +45,8 @@ export function EmployeeForm({ row, options, units, defaultUnitId, canEdit, canD
             )}
           </FormSection>
           <FormSection title="Detail">
-            <FormField label="Departemen"><SuggestInput name="department" options={options.departments} defaultValue={row?.department ?? ""} placeholder="mis. Finance" maxLength={120} /></FormField>
-            <FormField label="Jabatan"><Input name="jobTitle" defaultValue={row?.jobTitle ?? ""} placeholder="mis. Staf" maxLength={120} autoComplete="off" /></FormField>
+            <FormField label="Departemen"><SuggestInput name="department" options={options.departments} defaultValue={row?.department ?? ""} placeholder="Cari atau ketik, mis. Finance" maxLength={120} /></FormField>
+            <FormField label="Jabatan"><SuggestInput name="jobTitle" options={options.jobTitles ?? []} defaultValue={row?.jobTitle ?? ""} placeholder="Cari atau ketik, mis. Staf" maxLength={120} /></FormField>
             <FormField label="Catatan"><Textarea name="note" defaultValue={row?.note ?? ""} /></FormField>
             <Checkbox name="active" label="Masih bekerja" defaultChecked={row?.isActive ?? true} />
           </FormSection>

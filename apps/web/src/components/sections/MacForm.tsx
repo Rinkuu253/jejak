@@ -36,7 +36,7 @@ export function MacForm({ row, hosts, units, defaultUnitId, canEdit, canDelete }
                 name="host"
                 options={hosts.filter((h) => h.unitId === unitId && h.hostname).map((h) => ({ value: h.hostname!, label: h.hostname!, hint: h.assetNumber }))}
                 defaultValue={row?.hostname ?? row?.assetNumber ?? ""}
-                placeholder="mis. LAPTOP-IT01"
+                placeholder="Cari atau ketik, mis. LAPTOP-IT01"
                 required
                 readOnly={fromPm}
               />
@@ -55,7 +55,7 @@ export function MacForm({ row, hosts, units, defaultUnitId, canEdit, canDelete }
             )}
           </FormSection>
           <FormSection title="Detail">
-            <FormField label="Kartu jaringan"><SuggestInput name="adapter" options={["Wi-Fi", "Ethernet", "Bluetooth"]} defaultValue={row?.adapter ?? ""} placeholder="mis. Wi-Fi" readOnly={fromPm} /></FormField>
+            <FormField label="Kartu jaringan"><SuggestInput name="adapter" options={["Wi-Fi", "Ethernet", "Bluetooth"]} defaultValue={row?.adapter ?? ""} placeholder="Cari atau ketik, mis. Wi-Fi" readOnly={fromPm} /></FormField>
             <FormField label="IP"><Input name="ip" defaultValue={row?.lastIp ?? ""} placeholder="mis. 192.168.1.20" readOnly={fromPm} /></FormField>
             <FormField label="Catatan"><Textarea name="note" defaultValue={row?.note ?? ""} /></FormField>
           </FormSection>

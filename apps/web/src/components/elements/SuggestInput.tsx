@@ -13,32 +13,42 @@ interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, "list"> {
   onPick?: (o: Option) => void;
   /** The list closed: the user picked, moved on or pressed Escape. */
   onClose?: () => void;
-  /** Looks and acts like a search box: icon in front, list on click, a button to clear. */
-  search?: {
-    /** Shown in the list when there is nothing to pick. */
-    empty: string;
-    /** Value of the option that belongs to the text now. */
-    selected?: string;
-    /** Always last in the list, whatever is typed. */
-    extra?: Option;
-  };
+  /** Shown in the list when there is nothing to pick. */
+  empty?: string;
+  /** Value of the option that belongs to the text now; by default the one with the same text. */
+  selected?: string;
+  /** Last line of the list, whatever is typed; by default "Pakai ..." for text that is not in the list. null = none. */
+  extra?: Option | null;
+  /** The options are already the matches for the typed text (searched on the server). */
+  filtered?: boolean;
 }
 
-/** Text input with suggestions: pick one or type something new. Replaces <input list> + <datalist>. */
-export function SuggestInput({ options, onChange, onPick, onClose, search, readOnly, disabled, ...rest }: Props) {
+const textOf = (o: Option) => o.text ?? o.value;
+const norm = (s: string) => s.trim().toLowerCase();
+
+/**
+ * Search box that also takes plain text: pick from the list or just type something new. Replaces <input list> + <datalist>.
+ * For fields where only existing data is allowed, use Select (it has a search box once the list is long).
+ */
+export function SuggestInput({ options, onChange, onPick, onClose, empty = "Belum ada pilihan. Ketik saja isinya.", selected, extra, filtered, readOnly, disabled, ...rest }: Props) {
   const listId = useId();
   const box = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
   // null = show everything; otherwise only what matches the typed text.
   const [query, setQuery] = useState<string | null>(null);
   const [active, setActive] = useState(-1);
+  const [own, setOwn] = useState(String(rest.defaultValue ?? ""));
+  const text = String(rest.value ?? own);
 
   const all = options.map((o): Option => (typeof o === "string" ? { value: o, label: o } : o));
+  const same = text.trim() ? all.find((o) => norm(textOf(o)) === norm(text)) : undefined;
+  const current = selected ?? same?.value;
+  const last = extra !== undefined ? extra : text.trim() && !same ? { value: text, label: `Pakai "${text.trim()}"`, hint: "Isian baru", icon: "plus" as const } : null;
   const q = query?.trim().toLowerCase();
-  const shown = q ? all.filter((o) => `${o.label} ${o.hint ?? ""}`.toLowerCase().includes(q)) : [...all];
-  if (search?.extra) shown.push(search.extra);
-  const usable = !readOnly && !disabled && (!!search || all.length > 0);
-  const visible = open && usable && (!!search || shown.length > 0);
+  const shown = q && !filtered ? all.filter((o) => `${o.label} ${o.hint ?? ""}`.toLowerCase().includes(q)) : [...all];
+  if (last) shown.push(last);
+  const usable = !readOnly && !disabled;
+  const visible = open && usable;
 
   const input = () => box.current!.querySelector("input")!;
   const close = () => {
@@ -54,10 +64,10 @@ export function SuggestInput({ options, onChange, onPick, onClose, search, readO
   const openSearch = () => {
     showAll();
     // Someone is chosen: show the whole list to change it. Loose text: pick up the search where it was.
-    if (!search?.selected) setQuery(input().value);
+    if (!current) setQuery(input().value);
   };
   const pick = (o: Option) => {
-    setNativeValue(input(), o.text ?? o.value);
+    setNativeValue(input(), textOf(o));
     onPick?.(o); // after onChange, which only sees the text
     input().focus();
     close();
@@ -67,7 +77,7 @@ export function SuggestInput({ options, onChange, onPick, onClose, search, readO
     if (!usable) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      if (!visible) showAll();
+      if (!visible) openSearch();
       else setActive((i) => nextEnabled(shown, i, e.key === "ArrowDown" ? 1 : -1));
     } else if (e.key === "Enter" && visible && shown[active]) {
       e.preventDefault();
@@ -85,7 +95,7 @@ export function SuggestInput({ options, onChange, onPick, onClose, search, readO
       // Moving on without the Tab key (e.g. "next" on a phone keyboard). No relatedTarget = scrolling the list.
       onBlur={(e) => e.relatedTarget && !box.current!.contains(e.relatedTarget) && close()}
     >
-      {search && <span className="pointer-events-none absolute inset-y-0 left-3 z-10 flex items-center text-ink-muted"><Icon name="search" /></span>}
+      {!readOnly && <span className="pointer-events-none absolute inset-y-0 left-3 z-10 flex items-center text-ink-muted"><Icon name="search" /></span>}
       <Input
         {...rest}
         readOnly={readOnly}
@@ -97,16 +107,17 @@ export function SuggestInput({ options, onChange, onPick, onClose, search, readO
         aria-activedescendant={visible && active >= 0 ? optionId(listId, active) : undefined}
         aria-autocomplete="list"
         onChange={(e) => {
+          setOwn(e.target.value);
           onChange?.(e);
           setQuery(e.target.value);
           setActive(-1);
           setOpen(true);
         }}
         onKeyDown={onKeyDown}
-        onClick={() => search && !visible && openSearch()}
-        className={cn(usable && "pr-11", search && "pl-9")}
+        onClick={() => usable && !visible && openSearch()}
+        className={cn(usable && "pr-11", !readOnly && "pl-9")}
       />
-      {search && usable && !!rest.value && (
+      {usable && !!text && (
         <button
           type="button"
           tabIndex={-1}
@@ -121,33 +132,17 @@ export function SuggestInput({ options, onChange, onPick, onClose, search, readO
           <Icon name="close" />
         </button>
       )}
-      {!search && usable && (
-        <button
-          type="button"
-          tabIndex={-1}
-          aria-hidden="true"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => {
-            input().focus();
-            if (visible) close();
-            else showAll();
-          }}
-          className={BUTTON}
-        >
-          <Icon name="arrowDown" />
-        </button>
-      )}
       {visible && (
         <OptionList
           anchor={box}
           listId={listId}
           options={shown}
           active={active}
-          selected={search?.selected}
+          selected={current}
           onActive={setActive}
           onPick={pick}
           onClose={close}
-          empty={search?.empty ?? ""}
+          empty={empty}
         />
       )}
     </span>

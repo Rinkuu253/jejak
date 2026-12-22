@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { deleteUserAction, resetPasswordAction, saveUserAction, type FormState } from "@/actions/master";
 import { Button, ButtonLink } from "@/components/elements/Button";
 import { Checkbox, Input, Select } from "@/components/elements/Input";
+import { SuggestInput } from "@/components/elements/SuggestInput";
 import { CopyButton } from "@/components/blocks/CopyButton";
 import { DeleteButton } from "@/components/blocks/DeleteButton";
 import { FormField } from "@/components/blocks/FormField";
@@ -17,6 +18,7 @@ import { useFormAction } from "@/lib/use-form-action";
 
 interface Props {
   user?: ManagedUser;
+  departments: string[];
   roles: RoleOption[];
   units: { id: string; name: string }[];
   canEdit: boolean;
@@ -24,7 +26,7 @@ interface Props {
   isSelf: boolean;
 }
 
-export function UserForm({ user, roles, units, canEdit, canDelete, isSelf }: Props) {
+export function UserForm({ user, departments, roles, units, canEdit, canDelete, isSelf }: Props) {
   const [state, onSubmit, pending] = useFormAction<FormState>(saveUserAction, {});
   const [reset, resetAction, resetting] = useActionState<FormState, FormData>(resetPasswordAction, {});
   // A deactivated unit stays selectable on the account that already uses it.
@@ -41,7 +43,7 @@ export function UserForm({ user, roles, units, canEdit, canDelete, isSelf }: Pro
               <Input name="email" type="email" defaultValue={user?.email ?? ""} />
             </FormField>
             <FormField label="Departemen" hint="Tampil di samping nama saat jadi pemakai aset.">
-              <Input name="department" defaultValue={user?.department ?? ""} placeholder="mis. Finance" />
+              <SuggestInput name="department" options={departments} defaultValue={user?.department ?? ""} placeholder="Cari atau ketik, mis. Finance" />
             </FormField>
             {!user && (
               <FormField label="Password awal" hint="Minimal 10 karakter, jangan yang mudah ditebak. Berikan ke pengguna, lalu minta diganti.">

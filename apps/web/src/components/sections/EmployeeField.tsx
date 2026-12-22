@@ -80,11 +80,9 @@ export function EmployeeField({ label, hint, employees, departments, unitId, cur
             hint: [about(e), holding(e)].filter(Boolean).join(" · "),
             group: e.unitId === unitId ? undefined : `Unit lain (${e.unitCode})`,
           }))}
-          search={{
-            empty: employees.length ? "Tidak ada nama yang cocok." : "Belum ada karyawan. Ketik namanya, nanti otomatis didaftarkan.",
-            selected: pickedId || kept?.id || (matches.length === 1 ? matches[0]!.id : undefined),
-            extra: isNew ? { value: NEW, label: `Tambah "${name.trim()}" sebagai karyawan baru`, text: name, icon: "plus" } : undefined,
-          }}
+          empty={employees.length ? "Tidak ada nama yang cocok." : "Belum ada karyawan. Ketik namanya, nanti otomatis didaftarkan."}
+          selected={pickedId || kept?.id || (matches.length === 1 ? matches[0]!.id : undefined)}
+          extra={isNew ? { value: NEW, label: `Tambah "${name.trim()}" sebagai karyawan baru`, text: name, icon: "plus" } : null}
           placeholder={placeholder}
           maxLength={120}
           required={required}
@@ -93,7 +91,7 @@ export function EmployeeField({ label, hint, employees, departments, unitId, cur
       <input type="hidden" name="employeeId" value={pickedId || kept?.id || ""} />
       {showNew && (
         <FormField label="Departemen karyawan baru" hint="Boleh dilengkapi nanti di menu Karyawan.">
-          <SuggestInput name="picDepartment" options={departments} placeholder="mis. Finance" maxLength={120} />
+          <SuggestInput name="picDepartment" options={departments} placeholder="Cari atau ketik, mis. Finance" maxLength={120} />
         </FormField>
       )}
     </>

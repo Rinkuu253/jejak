@@ -36,7 +36,7 @@ export const emailRoutes = new Elysia({ prefix: "/emails" })
   // Employees and departments to suggest in the form; someone who can only look doesn't get the employee list.
   .get("/options", ({ session }) => {
     const s = me(session);
-    return s.permissions.includes("email.create") || s.permissions.includes("email.update") ? employeeOptions({ uow }, s) : { departments: [], employees: [] };
+    return s.permissions.includes("email.create") || s.permissions.includes("email.update") ? employeeOptions({ uow }, s) : { departments: [], jobTitles: [], employees: [] };
   }, { beforeHandle: requires("email.view") })
   .get("/:id", ({ session, params }) => emails.getEmail({ uow }, me(session), params.id), { beforeHandle: requires("email.view"), ...idParam })
   .post("/", async ({ session, body }) => ({ id: await emails.createEmail({ uow }, me(session), body) }), { beforeHandle: requires("email.create"), body })

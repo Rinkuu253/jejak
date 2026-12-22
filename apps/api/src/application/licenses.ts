@@ -30,6 +30,8 @@ function day(v: string | undefined, label: string) {
 
 export const listLicenses = (d: Deps, s: Session, f: LicenseFilter) => d.uow(s, (r) => r.licenses.list({ ...f, unitId: scopeUnit(s, f.unitId) }));
 
+export const licenseVendors = (d: Deps, s: Session) => d.uow(s, (r) => r.licenses.vendors());
+
 async function load(r: Repos, id: string) {
   const row = await r.licenses.get(id);
   if (!row) throw new NotFoundError("Lisensi tidak ditemukan");

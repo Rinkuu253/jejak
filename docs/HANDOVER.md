@@ -596,8 +596,11 @@ cd apps/web && npm install && API_URL=http://localhost:3001 COOKIE_SECURE=false 
 ### Pola form di web
 - **Dropdown**: pakai `Select` dari `components/elements/Input` (anaknya tetap `<option>` / `<optgroup>`), jangan `<select>` langsung.
   Nilainya tetap dipegang `<select>` tersembunyi, jadi `FormData`, `required`, dan `onChange` jalan seperti biasa.
-  Untuk "pilih atau ketik baru", pakai `SuggestInput`, bukan `<datalist>`.
-  Untuk nama orang, pakai `EmployeeField`: kotak cari yang tetap menerima teks biasa. Daftarnya muncul saat diklik (juga saat belum
+- **Cari atau ketik**: kalau isian baru boleh (lokasi, departemen, vendor), pakai `SuggestInput`, bukan `<datalist>`. Ada ikon cari, daftarnya
+  muncul saat diklik, dan teks yang belum ada tetap diterima. Placeholder-nya diawali "Cari atau ketik". Kalau hanya data yang sudah ada yang
+  boleh (aset, akun email), pakai `Select`; kotak carinya muncul sendiri kalau pilihannya banyak. Aset di Catat perubahan memakai
+  `AssetSearchInput`, yang mencari di server.
+- **Nama orang**: pakai `EmployeeField`, kotak cari yang tetap menerima teks biasa. Daftarnya muncul saat diklik (juga saat belum
   ada karyawan), menampilkan departemen dan aset yang dipegang, dan baris terakhirnya mendaftarkan nama yang belum ada.
 - **Field wajib**: cukup beri `required` di kontrolnya, di dalam `FormField`. Tanda `*` dan pesan error di bawah field muncul sendiri.
   Jangan menulis "(wajib)" atau "(opsional)" di label.

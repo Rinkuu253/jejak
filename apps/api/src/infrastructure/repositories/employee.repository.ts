@@ -115,6 +115,11 @@ export const employeeRepository = (tx: Tx): EmployeeRepository => {
       return [...new Set([...a, ...b].map((x) => x.v!).filter(Boolean))].sort((x, y) => x.localeCompare(y, "id"));
     },
 
+    async jobTitles() {
+      const rows = await tx.selectDistinct({ v: employees.jobTitle }).from(employees).where(isNotNull(employees.jobTitle)).orderBy(employees.jobTitle);
+      return rows.map((r) => r.v!);
+    },
+
     async create(e) {
       const [row] = await guarded(() => tx.insert(employees).values(e).returning({ id: employees.id }), UNIQUE);
       return row.id;

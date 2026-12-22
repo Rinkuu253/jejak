@@ -22,7 +22,7 @@ export function AssignLicenseForm({ license, options }: { license: LicenseRow; o
         {license.target === "employee" ? (
           <EmployeeField label="Karyawan" employees={options.employees} departments={options.departments} unitId={license.unitId} required />
         ) : (
-          <FormField label={asset ? "Aset" : "Akun email"}>
+          <FormField label={asset ? "Aset" : "Akun email"} hint={asset ? "Pilih dari aset yang sudah terdaftar." : "Pilih dari Database email."}>
             <Select name={asset ? "assetId" : "emailId"} defaultValue="" required>
               <option value="" disabled>{asset ? "Pilih aset" : "Pilih akun email"}</option>
               {options.candidates.map((c) => <option key={c.id} value={c.id}>{c.holder ? `${c.label} · ${c.holder}` : c.label}</option>)}
