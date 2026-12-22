@@ -6,7 +6,7 @@ import { Input } from "@/components/elements/Input";
 import { nextEnabled, OptionList, optionId, setNativeValue, type Option } from "@/components/elements/OptionList";
 
 /** Text input with suggestions: pick one or type something new. Replaces <input list> + <datalist>. */
-export function SuggestInput({ options, onChange, readOnly, disabled, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, "list"> & { options: (string | Option)[] }) {
+export function SuggestInput({ options, onChange, onPick, readOnly, disabled, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, "list"> & { options: (string | Option)[]; onPick?: (o: Option) => void }) {
   const listId = useId();
   const box = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
@@ -31,7 +31,8 @@ export function SuggestInput({ options, onChange, readOnly, disabled, ...rest }:
     setOpen(true);
   };
   const pick = (o: Option) => {
-    setNativeValue(input(), o.value);
+    setNativeValue(input(), o.text ?? o.value);
+    onPick?.(o); // after onChange, which only sees the text
     input().focus();
     close();
   };

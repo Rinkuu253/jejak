@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { applyEvent, DomainError, eventDetails, type AssetState, type EventInput } from "../domain/asset";
 import type { DocMode } from "../domain/documents";
 import type { AttachmentKind } from "../domain/values";
+import { resolveEmployee } from "./employees";
 import { NotFoundError } from "./errors";
 import type { AssetRecord, FileStorage, Repos, Session, UnitOfWork, Upload } from "./ports";
 
@@ -19,6 +20,8 @@ export interface RecordEventRequest extends EventInput {
   correctsId?: string;
   /** Handover only: moves the asset to this unit. Empty keeps the unit it is in. */
   unitId?: string;
+  /** Department for a holder who isn't registered yet. */
+  picDepartment?: string;
   docMode?: DocMode;
   replacementNumber?: string;
   documentFiles: File[];
@@ -41,7 +44,7 @@ export function storageKey(appEnv: string, unitCode: string, assetNumber: string
 
 const stateOf = (a: AssetRecord): AssetState => ({
   status: a.status,
-  picUserId: a.picUserId,
+  employeeId: a.employeeId,
   picName: a.picName,
   location: a.location,
   condition: a.condition,
@@ -63,11 +66,6 @@ export async function recordEvent(deps: Deps, session: Session, req: RecordEvent
       throw new DomainError("Aset yang sudah dihapuskan hanya bisa dikoreksi");
     }
 
-    // The holder is plain text. Typing the current holder's name again keeps their account linked.
-    const picName = clean(req.picName) ?? undefined;
-    const sameHolder = picName && asset.picUserId && picName.toLowerCase() === asset.picName?.toLowerCase();
-    const account = sameHolder ? await r.users.person(asset.picUserId!) : null;
-
     const unitId = req.type === "handover" ? clean(req.unitId) : null;
     if (unitId && unitId !== asset.unitId && !(await r.units.list(session.unitId)).some((u) => u.id === unitId)) throw new DomainError("Unit tidak ditemukan atau sudah nonaktif");
 
@@ -78,7 +76,11 @@ export async function recordEvent(deps: Deps, session: Session, req: RecordEvent
     }
 
     const before = stateOf(asset);
-    const next = applyEvent(before, { ...req, picName: account?.fullName ?? picName, picUserId: account?.id });
+    const takesHolder = req.type === "handover" || req.type === "correction";
+    const holder = takesHolder
+      ? await resolveEmployee(r, { employeeId: req.employeeId, name: req.picName, department: req.picDepartment }, unitId ?? asset.unitId, asset.employeeId)
+      : null;
+    const next = applyEvent(before, { ...req, picName: holder?.fullName, employeeId: holder?.id });
     const rule = (await r.documents.rules()).find((x) => x.eventType === req.type && x.required) ?? null;
     const docMode: DocMode = req.docMode ?? "generate";
     if (rule && docMode === "upload" && req.documentFiles.length === 0) {
@@ -136,7 +138,7 @@ async function lendReplacement(r: Repos, session: Session, broken: AssetRecord, 
     type: "handover",
     occurredAt,
     before,
-    next: { ...before, status: "in_use", picUserId: broken.picUserId, picName: broken.picName, location: broken.location },
+    next: { ...before, status: "in_use", employeeId: broken.employeeId, picName: broken.picName, location: broken.location },
     note: `Pinjaman sementara selama ${broken.assetNumber} diperbaiki`,
     ticketNo: clean(req.ticketNo),
     correctsId: null,

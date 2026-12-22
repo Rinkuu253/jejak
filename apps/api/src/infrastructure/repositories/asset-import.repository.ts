@@ -3,11 +3,11 @@ import { alias } from "drizzle-orm/pg-core";
 import type { AssetImportRepository } from "../../application/ports";
 import { CONDITION_LABEL, STATUS_LABEL } from "../../domain/asset";
 import type { Tx } from "../db/client";
-import { assetEvents, assetMasterImport, assets, units, users } from "../db/schema";
+import { assetEvents, assetMasterImport, assets, employees, units } from "../db/schema";
 
 const NOTE = "Data awal dari impor Excel";
 const camel = (k: string) => k.replace(/_(\w)/g, (_, c: string) => c.toUpperCase());
-const pic = alias(users, "pic");
+const pic = alias(employees, "pic");
 
 export const assetImportRepository = (tx: Tx): AssetImportRepository => ({
   async existing(numbers) {
@@ -43,10 +43,10 @@ export const assetImportRepository = (tx: Tx): AssetImportRepository => ({
       Object.entries({ location: s.location, condition: s.condition, accessories: s.accessories }).filter(([, v]) => v),
     );
     // clock_timestamp(), not now(): now() is fixed per transaction, so it would tie with the register entry.
-    if (s.picUserId || s.picName) {
+    if (s.employeeId) {
       // Same path as a normal handover, so the history shows who got it and where.
-      await tx.execute(sql`select asset_assign(${assetId}::uuid, ${s.picUserId}::uuid, ${by}::uuid, ${s.note ?? NOTE}::text,
-        ${s.unitId}::uuid, ${JSON.stringify(changes)}::jsonb, clock_timestamp(), null::text, 'not_required'::text, ${s.picName ?? null}::text)`);
+      await tx.execute(sql`select asset_assign(${assetId}::uuid, ${s.employeeId}::uuid, ${by}::uuid, ${s.note ?? NOTE}::text,
+        ${s.unitId}::uuid, ${JSON.stringify(changes)}::jsonb, clock_timestamp(), null::text, 'not_required'::text)`);
       return;
     }
     if (!Object.keys(changes).length) return;
@@ -78,13 +78,13 @@ export const assetImportRepository = (tx: Tx): AssetImportRepository => ({
 
   async exportRows(unitId) {
     const rows = await tx
-      .select({ a: assets, unitCode: units.code, picLogin: pic.username, parentNumber: sql<string | null>`(select p.asset_number from assets p where p.id = ${assets.parentAssetId})` })
+      .select({ a: assets, unitCode: units.code, picName: pic.fullName, parentNumber: sql<string | null>`(select p.asset_number from assets p where p.id = ${assets.parentAssetId})` })
       .from(assets)
       .innerJoin(units, eq(units.id, assets.unitId))
-      .leftJoin(pic, eq(pic.id, assets.picUserId))
+      .leftJoin(pic, eq(pic.id, assets.employeeId))
       .where(unitId ? eq(assets.unitId, unitId) : undefined)
       .orderBy(asc(units.code), asc(assets.assetNumber));
-    return rows.map(({ a, unitCode, picLogin, parentNumber }) => ({
+    return rows.map(({ a, unitCode, picName, parentNumber }) => ({
       asset_number: a.assetNumber,
       unit_code: unitCode,
       asset_description: a.description,
@@ -99,7 +99,7 @@ export const assetImportRepository = (tx: Tx): AssetImportRepository => ({
       fa_asset_number: a.faAssetNumber,
       net_book_value: a.netBookValue,
       ...a.spec,
-      pic: picLogin ?? a.picName,
+      pic: picName,
       location: a.location,
       condition: a.condition ? CONDITION_LABEL[a.condition] : null,
       accessories: a.accessories,

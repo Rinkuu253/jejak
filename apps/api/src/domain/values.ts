@@ -46,3 +46,6 @@ export type Action = (typeof PERMISSION_ACTIONS)[number];
 
 export const MAC_SOURCES = ["pm", "manual"] as const;
 export type MacSource = (typeof MAC_SOURCES)[number];
+
+export const EMAIL_KINDS = ["personal", "shared"] as const;
+export type EmailKind = (typeof EMAIL_KINDS)[number];

@@ -3,9 +3,9 @@ import { alias, type PgColumn } from "drizzle-orm/pg-core";
 import type { AssetFilter, AssetRecord, AssetRepository } from "../../application/ports";
 import type { EventType } from "../../domain/asset";
 import type { Tx } from "../db/client";
-import { assets, users } from "../db/schema";
+import { assets, employees, users } from "../db/schema";
 
-const pic = alias(users, "pic");
+const pic = alias(employees, "pic");
 const creator = alias(users, "creator");
 const updater = alias(users, "updater");
 
@@ -20,13 +20,13 @@ const lastEventAt = sql<Date | null>`(select max(e.occurred_at) from asset_event
 /** The parent's number, for display; the link itself is parent_asset_id. */
 const parentAssetNumber = sql<string | null>`(select p.asset_number from assets p where p.id = "assets"."parent_asset_id")`;
 
-/** The holder: an account, or the name typed on the handover. */
-const holderName = sql<string | null>`coalesce(${pic.fullName}, ${assets.picName})`;
+
+const { legacyPicUserId: _u, legacyPicName: _n, ...assetColumns } = getTableColumns(assets);
 
 const columns = {
-  ...getTableColumns(assets),
+  ...assetColumns,
   parentAssetNumber,
-  picName: holderName,
+  picName: pic.fullName,
   picDepartment: pic.department,
   createdByName: creator.fullName,
   updatedByName: updater.fullName,
@@ -53,7 +53,7 @@ function whereFor(f: Omit<AssetFilter, "page" | "pageSize" | "status">): SQL | u
           ilike(assets.description, like(f.q)),
           ilike(assets.serialNumber, like(f.q)),
           ilike(assets.hostname, like(f.q)),
-          sql`${holderName} ilike ${like(f.q)}`,
+          ilike(pic.fullName, like(f.q)),
           sql`${model} ilike ${like(f.q)}`,
         )
       : undefined,
@@ -65,7 +65,7 @@ export const assetRepository = (tx: Tx): AssetRepository => {
     tx
       .select(columns)
       .from(assets)
-      .leftJoin(pic, eq(pic.id, assets.picUserId))
+      .leftJoin(pic, eq(pic.id, assets.employeeId))
       .leftJoin(creator, eq(creator.id, assets.createdBy))
       .leftJoin(updater, eq(updater.id, assets.updatedBy));
 
@@ -87,12 +87,12 @@ export const assetRepository = (tx: Tx): AssetRepository => {
         tx
           .select({ total: sql<number>`count(*)::int` })
           .from(assets)
-          .leftJoin(pic, eq(pic.id, assets.picUserId))
+          .leftJoin(pic, eq(pic.id, assets.employeeId))
           .where(filtered),
         tx
           .select({ status: assets.status, n: sql<number>`count(*)::int` })
           .from(assets)
-          .leftJoin(pic, eq(pic.id, assets.picUserId))
+          .leftJoin(pic, eq(pic.id, assets.employeeId))
           .where(base)
           .groupBy(assets.status),
       ]);
@@ -116,7 +116,7 @@ export const assetRepository = (tx: Tx): AssetRepository => {
           await tx
             .selectDistinct({ v: col })
             .from(assets)
-            .leftJoin(pic, eq(pic.id, assets.picUserId))
+            .leftJoin(pic, eq(pic.id, assets.employeeId))
             .where(and(scope, isNotNull(col)))
             .orderBy(col)
         ).map((r) => r.v as string);

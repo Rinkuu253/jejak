@@ -109,6 +109,59 @@ export async function deleteMacAction(_: FormState, f: FormData) {
   return remove(f, "/network", "/network");
 }
 
+// ---- office email accounts ----
+export async function saveEmailAction(_: FormState, f: FormData): Promise<FormState> {
+  return save(
+    f,
+    "/emails",
+    () => "/emails",
+    {
+      address: str(f, "address"),
+      kind: str(f, "kind"),
+      unitId: str(f, "unitId") || undefined,
+      employeeId: str(f, "employeeId"),
+      picName: str(f, "picName"),
+      picDepartment: str(f, "picDepartment"),
+      note: str(f, "note"),
+      active: flag(f, "active"),
+    },
+    "Perubahan email disimpan",
+  );
+}
+export async function deleteEmailAction(_: FormState, f: FormData) {
+  return remove(f, "/emails", "/emails");
+}
+
+// ---- employees ----
+export async function saveEmployeeAction(_: FormState, f: FormData): Promise<FormState> {
+  return save(
+    f,
+    "/employees",
+    (id) => `/employees/${id}`,
+    {
+      fullName: str(f, "fullName"),
+      employeeNo: str(f, "employeeNo"),
+      department: str(f, "department"),
+      jobTitle: str(f, "jobTitle"),
+      unitId: str(f, "unitId") || undefined,
+      note: str(f, "note"),
+      active: flag(f, "active"),
+    },
+    "Perubahan karyawan disimpan",
+  );
+}
+export async function mergeEmployeeAction(_: FormState, f: FormData): Promise<FormState> {
+  const into = str(f, "intoId");
+  if (!into) return { error: "Pilih karyawan tujuan dulu" };
+  const res = await apiWrite("POST", `/employees/${str(f, "id")}/merge`, { intoId: into });
+  if (!res.ok) return { error: res.error };
+  revalidatePath("/", "layout");
+  redirect(`/employees/${into}`);
+}
+export async function deleteEmployeeAction(_: FormState, f: FormData) {
+  return remove(f, "/employees", "/employees");
+}
+
 // ---- units ----
 export async function saveUnitAction(_: FormState, f: FormData): Promise<FormState> {
   return save(

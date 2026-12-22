@@ -38,7 +38,8 @@ Admin bisa membuat role baru di menu **Role akses**. Akses juga dibatasi per uni
 |---|---|
 | **Unit** | Perusahaan/PT/lokasi pemilik aset. Data tiap unit terpisah. |
 | **Aset** | Satu perangkat, dengan nomor aset unik, mis. `ACM-IT8024-NBK002`. |
-| **PIC / pemakai** | Orang yang memegang perangkat saat ini. |
+| **PIC / pemakai** | Orang yang memegang perangkat saat ini, diambil dari daftar Karyawan. |
+| **Karyawan** | Data induk orang. Tidak perlu akun Jejak. Nama baru yang diketik di form aset atau email otomatis didaftarkan. |
 | **Kejadian (event)** | Satu catatan perubahan: serah terima, pengembalian, pindah, perbaikan, upgrade, hilang, dihapuskan, koreksi. |
 | **Berita Acara** | Dokumen resmi serah terima. Jenis: BAST (serah terima), BAP (pengembalian), BAK (kerusakan/perbaikan), BAH (kehilangan), DOC. |
 | **PM** | Preventive maintenance: pemeriksaan berkala sebelum perangkat rusak. |
@@ -52,7 +53,7 @@ Admin bisa membuat role baru di menu **Role akses**. Akses juga dibatasi per uni
 
 ### 4.1 Memasukkan aset
 - **Satu per satu**: Data aset → **Tambah aset** (`/assets/new`). Nomor aset yang sudah ada ditolak; ubah datanya lewat
-  impor Excel atau Catat perubahan. Pemakai awal diketik bebas dan tercatat sebagai serah terima di riwayat. Atau
+  impor Excel atau Catat perubahan. Pemakai awal dipilih atau diketik (nama baru otomatis terdaftar di Karyawan) dan tercatat sebagai serah terima di riwayat. Atau
 - **Massal dari Excel**: unduh template di `/assets/import`, isi, lalu **Periksa file** (simulasi tanpa menyimpan),
   baru **Impor**. Kolom pemakai, lokasi, dan kondisi hanya berlaku untuk aset baru.
 - **Ubah data master** (deskripsi, grup, merek, akuntansi, dst.): halaman aset → **Ubah data**. Nomor aset dan unit
@@ -60,7 +61,7 @@ Admin bisa membuat role baru di menu **Role akses**. Akses juga dibatasi per uni
 
 ### 4.2 Serah terima dan perubahan
 1. Buka **Catat perubahan** (atau tombol di halaman aset). Scan QR di label aset untuk mengisi nomor otomatis.
-2. Pilih jenis kejadian, isi pemakai/lokasi/catatan. Penerima diketik bebas, tidak harus punya akun Jejak. Unit aset tetap,
+2. Pilih jenis kejadian, isi pemakai/lokasi/catatan. Penerima dipilih dari daftar Karyawan atau diketik; nama baru otomatis terdaftar dan tidak harus punya akun Jejak. Unit aset tetap,
    kecuali diganti lewat **Unit aset** (muncul kalau kamu bisa melihat lebih dari satu unit).
 3. Sistem membuat nomor dokumen otomatis, urut per unit dan bulan (mis. `BAST/ACM/2026/11/0001`).
 4. Setelah disimpan, halaman aset menampilkan dokumen yang belum selesai dengan tombol **Cetak** dan **Upload scan**.
@@ -116,11 +117,13 @@ checklist hanya boleh punya satu panduan terbit.
 | Maintenance | Kampanye, jadwal, pengerjaan PM, template checklist | `pm` |
 | BitLocker database | Recovery key laptop per drive, dicari lewat nomor aset, nama komputer, pemakai, atau ID key. Key baru tampil setelah klik **Lihat key** | `bitlocker` (bawaan hanya Admin IT) |
 | Daftar MAC | MAC address, kartu jaringan, dan IP terakhir per hostname. Terisi dari alat PM; perangkat lain bisa ditambah sendiri, juga yang belum jadi aset | `network` |
+| Database email | Akun email kantor: alamat, pemakai (dari daftar Karyawan), unit, dan status aktif. Email bersama boleh punya penanggung jawab. Password email tidak disimpan | `email` |
 | Dokumen | Berita Acara, unggah scan, arsip lama, aturan wajib | `docs` |
 | Audit fisik | Stock opname | `assets` |
 | Laporan | Statistik PM dan umur aset | `report` |
 | Panduan | Knowledge base | `kb` |
 | Merek & tipe laptop | Master merek dan tipe, dengan jumlah laptop per tipe (tanpa yang hilang atau dihapuskan). Bisa tambah, ganti nama, dan gabungkan tipe yang dobel | `models` |
+| Karyawan | Orang yang memegang aset dan email, terpisah dari akun login. Buka satu nama untuk melihat semua yang dipegang; filter **Nonaktif, perlu ditarik** menampilkan yang sudah keluar tapi masih memegang sesuatu. Data dobel bisa digabung | `employees` |
 | Users / Role akses / Unit | Master data dan hak akses | `users` / `roles` / `units` |
 
 Form tambah/ubah (user, unit, panduan, kampanye, jadwal, template, unggah scan) dibuka di **halaman sendiri**, bukan

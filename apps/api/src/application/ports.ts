@@ -3,7 +3,7 @@ import type { NetworkCard } from "../domain/network";
 import type { AssetState, EventType } from "../domain/asset";
 import type { DocMode } from "../domain/documents";
 import type { MenuDef } from "../domain/permissions";
-import type { AssetCondition, AssetStatus, AttachmentKind, DocumentStatus, EventDocStatus } from "../domain/values";
+import type { AssetCondition, AssetStatus, AttachmentKind, DocumentStatus, EmailKind, EventDocStatus } from "../domain/values";
 
 export interface Session {
   userId: string;
@@ -109,7 +109,7 @@ export interface AssetRecord {
   masterSyncedAt: Date | null;
   // internal state (changed through events)
   status: AssetStatus;
-  picUserId: string | null;
+  employeeId: string | null;
   picName: string | null;
   picDepartment: string | null;
   location: string | null;
@@ -229,7 +229,7 @@ export interface ImportReport {
   assigned: number;
   issues: ImportIssue[];
 }
-export interface StartingState { picUserId: string | null; /** Typed holder, used when picUserId is null. */ picName?: string; unitId: string; location?: string; condition?: string; accessories?: string; /** History note; defaults to the Excel import one. */ note?: string }
+export interface StartingState { employeeId: string | null; unitId: string; location?: string; condition?: string; accessories?: string; /** History note; defaults to the Excel import one. */ note?: string }
 
 // ---------------------------------------------------------------- preventive maintenance
 
@@ -808,6 +808,77 @@ export interface NetworkRepository {
   remove(id: string): Promise<void>;
 }
 
+// ---------------------------------------------------------------- employees
+
+/** Someone who holds assets or email accounts. Not a login: most have no Jejak account. */
+export interface EmployeeRef { id: string; unitId: string; fullName: string; employeeNo: string | null; department: string | null; isActive: boolean }
+export interface EmployeeRow extends EmployeeRef {
+  unitCode: string;
+  jobTitle: string | null;
+  note: string | null;
+  assetCount: number;
+  emailCount: number;
+}
+export interface EmployeeHoldings {
+  assets: { id: string; assetNumber: string; model: string | null; hostname: string | null; status: AssetStatus }[];
+  emails: { id: string; address: string; kind: EmailKind; isActive: boolean }[];
+}
+export type EmployeeStatus = "active" | "inactive" | "holding";
+export interface EmployeeFilter {
+  unitId?: string;
+  q?: string;
+  /** "holding" = inactive, but still holding an asset or an active email. */
+  status?: EmployeeStatus;
+  department?: string;
+  page: number;
+  pageSize: number;
+}
+export interface EmployeeEntry { unitId: string; fullName: string; employeeNo: string | null; department: string | null; jobTitle: string | null; isActive: boolean; note: string | null }
+export interface EmployeeRepository {
+  list(f: EmployeeFilter): Promise<{ items: EmployeeRow[]; total: number }>;
+  get(id: string): Promise<EmployeeRow | null>;
+  holdings(id: string): Promise<EmployeeHoldings>;
+  /** Active employees to suggest in forms. */
+  options(unitId?: string): Promise<EmployeeRef[]>;
+  /** Same name in the unit, ignoring case and extra spaces; active and inactive. */
+  byName(name: string, unitId: string): Promise<EmployeeRef[]>;
+  byUser(userId: string): Promise<EmployeeRef | null>;
+  linkUser(id: string, userId: string): Promise<void>;
+  /** Departments in use, on employees and on Jejak accounts. */
+  departments(unitId?: string): Promise<string[]>;
+  create(e: EmployeeEntry): Promise<string>;
+  update(id: string, e: EmployeeEntry): Promise<void>;
+  /** Moves assets and emails of `id` to `intoId`, then deletes `id`. */
+  merge(id: string, intoId: string): Promise<void>;
+  remove(id: string): Promise<void>;
+}
+
+// ---------------------------------------------------------------- office email accounts
+
+export interface EmailFilter { unitId?: string; q?: string; active?: boolean; kind?: EmailKind; department?: string; page: number; pageSize: number }
+export interface EmailRow {
+  id: string;
+  unitId: string;
+  unitCode: string;
+  address: string;
+  kind: EmailKind;
+  /** The owner, or for a shared mailbox the person in charge (optional). */
+  employeeId: string | null;
+  employeeName: string | null;
+  department: string | null;
+  employeeActive: boolean | null;
+  isActive: boolean;
+  note: string | null;
+}
+export interface EmailEntry { unitId: string; address: string; kind: EmailKind; employeeId: string | null; isActive: boolean; note: string | null }
+export interface EmailRepository {
+  list(f: EmailFilter): Promise<{ items: EmailRow[]; total: number }>;
+  get(id: string): Promise<EmailRow | null>;
+  create(e: EmailEntry, by: string): Promise<string>;
+  update(id: string, e: EmailEntry, by: string): Promise<void>;
+  remove(id: string): Promise<void>;
+}
+
 // ---------------------------------------------------------------- laptop brands & types
 
 export interface LaptopModelRow {
@@ -838,6 +909,8 @@ export interface LaptopModelRepository {
 
 export interface Repos {
   network: NetworkRepository;
+  employees: EmployeeRepository;
+  emails: EmailRepository;
   laptopModels: LaptopModelRepository;
   bitlocker: BitlockerRepository;
   reports: ReportRepository;

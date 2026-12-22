@@ -11,6 +11,7 @@ import {
   kbArticles,
   kbFeedback,
   kbVersions,
+  employees,
   pmCampaigns,
   pmChecklistItems,
   pmChecklistTemplates,
@@ -23,8 +24,7 @@ import {
   users,
 } from "../db/schema";
 
-const pic = alias(users, "pic");
-const holderName = sql<string | null>`coalesce(${pic.fullName}, ${assets.picName})`;
+const pic = alias(employees, "pic");
 const tech = alias(users, "tech");
 const author = alias(users, "author");
 
@@ -55,7 +55,7 @@ const rowColumns = {
   assetNumber: assets.assetNumber,
   description: assets.description,
   model,
-  picName: holderName,
+  picName: pic.fullName,
   picDepartment: pic.department,
   dueDate: pmSchedules.dueDate,
   windowStart: pmSchedules.windowStart,
@@ -78,7 +78,7 @@ export const pmRepository = (tx: Tx): PmRepository => {
       .from(pmSchedules)
       .innerJoin(assets, eq(assets.id, pmSchedules.assetId))
       .innerJoin(pmCampaigns, eq(pmCampaigns.id, pmSchedules.campaignId))
-      .leftJoin(pic, eq(pic.id, assets.picUserId))
+      .leftJoin(pic, eq(pic.id, assets.employeeId))
       .leftJoin(tech, eq(tech.id, pmSchedules.technicianId));
 
   const campaignColumns = {
@@ -348,7 +348,7 @@ export const pmRepository = (tx: Tx): PmRepository => {
       const where = and(
         eq(pmSchedules.campaignId, f.campaignId),
         TAB[f.tab],
-        f.q ? or(ilike(assets.assetNumber, like(f.q)), ilike(assets.description, like(f.q)), sql`${holderName} ilike ${like(f.q)}`) : undefined,
+        f.q ? or(ilike(assets.assetNumber, like(f.q)), ilike(assets.description, like(f.q)), ilike(pic.fullName, like(f.q))) : undefined,
       );
       const [items, [{ total }]] = await Promise.all([
         base()
@@ -360,7 +360,7 @@ export const pmRepository = (tx: Tx): PmRepository => {
           .select({ total: sql<number>`count(*)::int` })
           .from(pmSchedules)
           .innerJoin(assets, eq(assets.id, pmSchedules.assetId))
-          .leftJoin(pic, eq(pic.id, assets.picUserId))
+          .leftJoin(pic, eq(pic.id, assets.employeeId))
           .where(where),
       ]);
       return { items: items as ScheduleRow[], total };
@@ -404,7 +404,7 @@ export const pmRepository = (tx: Tx): PmRepository => {
         .innerJoin(pmCampaigns, eq(pmCampaigns.id, pmSchedules.campaignId))
         .innerJoin(pmChecklistTemplates, eq(pmChecklistTemplates.id, pmSchedules.templateId))
         .innerJoin(units, eq(units.id, pmSchedules.unitId))
-        .leftJoin(pic, eq(pic.id, assets.picUserId))
+        .leftJoin(pic, eq(pic.id, assets.employeeId))
         .leftJoin(tech, eq(tech.id, pmSchedules.technicianId))
         .where(eq(pmSchedules.id, id));
       if (!row) return null;

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Card } from "@/components/elements/Card";
 import { Checkbox } from "@/components/elements/Input";
@@ -10,7 +11,7 @@ import { AUDIT_RESULT_META, CONDITION_LABEL } from "@/lib/labels";
 
 const GRID = "m-0 grid grid-cols-2 gap-x-5 gap-y-3.5";
 
-export function CurrentStateCard({ asset, since, lastAudit }: { asset: Asset; since: string | null; lastAudit: AuditEntry | null }) {
+export function CurrentStateCard({ asset, since, lastAudit, linkHolder }: { asset: Asset; linkHolder: boolean; since: string | null; lastAudit: AuditEntry | null }) {
   const holder = asset.picName
     ? `${asset.picName}${asset.picDepartment ? ` · ${asset.picDepartment}` : ""}`
     : asset.status === "available" ? "Stok IT" : asset.status === "in_use" ? "Dipakai bersama" : "—";
@@ -21,7 +22,7 @@ export function CurrentStateCard({ asset, since, lastAudit }: { asset: Asset; si
         <span className="t-caption text-ink-muted">Dicatat di aplikasi ini</span>
       </div>
       <dl className={GRID}>
-        <DefinitionItem label="Dipakai oleh">{holder}</DefinitionItem>
+        <DefinitionItem label="Dipakai oleh">{linkHolder && asset.employeeId ? <Link href={`/employees/${asset.employeeId}`}>{holder}</Link> : holder}</DefinitionItem>
         <DefinitionItem label="Lokasi">{asset.location ?? "—"}</DefinitionItem>
         <DefinitionItem label="Sejak">{since ? formatDate(since) : "—"}</DefinitionItem>
         <DefinitionItem label="Kondisi">{asset.condition ? CONDITION_LABEL[asset.condition] : "—"}</DefinitionItem>

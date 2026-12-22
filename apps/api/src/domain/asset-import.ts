@@ -33,7 +33,7 @@ export const MASTER_COLUMNS = [
 
 /** Starting state for assets that are new in this file. Ignored for existing assets: those change via Catat perubahan. */
 export const STATE_COLUMNS = [
-  { key: "pic", header: "Pemakai (username/email)", aliases: ["pemakai", "pic", "user"], hint: "Username atau email pengguna. Kosong = di stok IT" },
+  { key: "pic", header: "Pemakai", aliases: ["pemakai (username/email)", "pic", "user"], hint: "Nama karyawan. Yang belum terdaftar otomatis didaftarkan. Kosong = di stok IT" },
   { key: "location", header: "Lokasi", aliases: ["location"], hint: "Contoh: Kantor pusat · Lt.5" },
   { key: "condition", header: "Kondisi", aliases: ["condition"], hint: "Baru, Baik, Rusak ringan, atau Rusak berat" },
   { key: "accessories", header: "Kelengkapan", aliases: ["accessories"], hint: "Contoh: Charger, tas" },

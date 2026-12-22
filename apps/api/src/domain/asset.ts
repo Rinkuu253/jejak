@@ -43,7 +43,7 @@ export const CONDITION_LABEL: Record<AssetCondition, string> = {
 /** The part of an asset that events change. PIC name rides along so history stays readable. */
 export interface AssetState {
   status: AssetStatus;
-  picUserId: string | null;
+  employeeId: string | null;
   picName: string | null;
   location: string | null;
   condition: AssetCondition | null;
@@ -52,9 +52,9 @@ export interface AssetState {
 
 export interface EventInput {
   type: EventType;
-  /** Holder as typed. picUserId is only set when that name is still the linked account. */
+  /** The holder from the employee list, with the name as it was at that moment. */
   picName?: string;
-  picUserId?: string;
+  employeeId?: string;
   location?: string;
   condition?: AssetCondition;
   accessories?: string;
@@ -66,6 +66,8 @@ export interface EventInput {
 /** Snapshot keys as stored in asset_events.before_state / after_state. */
 export type Snapshot = Partial<{
   status: AssetStatus;
+  employee_id: string | null;
+  /** Only in events from before the employee list: the holder's Jejak account. */
   pic_user_id: string | null;
   pic_name: string | null;
   location: string | null;
@@ -96,10 +98,10 @@ export function applyEvent(state: AssetState, raw: EventInput): AssetState {
     case "handover":
       if (!picName) throw new DomainError("Nama penerima wajib diisi");
       if (!location) throw new DomainError("Lokasi baru wajib diisi");
-      Object.assign(next, { status: "in_use", picUserId: raw.picUserId ?? null, picName, location });
+      Object.assign(next, { status: "in_use", employeeId: raw.employeeId ?? null, picName, location });
       break;
     case "return":
-      Object.assign(next, { status: "available", picUserId: null, picName: null, location: location ?? STOCK_LOCATION });
+      Object.assign(next, { status: "available", employeeId: null, picName: null, location: location ?? STOCK_LOCATION });
       break;
     case "move":
       if (!location) throw new DomainError("Lokasi baru wajib diisi");
@@ -115,10 +117,10 @@ export function applyEvent(state: AssetState, raw: EventInput): AssetState {
       Object.assign(next, { status: "lost", location: null });
       break;
     case "dispose":
-      Object.assign(next, { status: "disposed", picUserId: null, picName: null, location: location ?? STOCK_LOCATION });
+      Object.assign(next, { status: "disposed", employeeId: null, picName: null, location: location ?? STOCK_LOCATION });
       break;
     case "correction":
-      if (picName) Object.assign(next, { picUserId: raw.picUserId ?? null, picName });
+      if (picName) Object.assign(next, { employeeId: raw.employeeId ?? null, picName });
       if (location) next.location = location;
       break;
     default:
@@ -136,7 +138,7 @@ const SNAP_KEYS: [keyof AssetState, keyof Snapshot][] = [
   ["accessories", "accessories"],
 ];
 
-/** Only the fields that changed, before and after. pic_user_id and pic_name always go together. */
+/** Only the fields that changed, before and after. employee_id and pic_name always go together. */
 export function diffSnapshots(before: AssetState, after: AssetState): { before: Snapshot; after: Snapshot } {
   const b: Snapshot = {};
   const a: Snapshot = {};
@@ -146,9 +148,9 @@ export function diffSnapshots(before: AssetState, after: AssetState): { before: 
       (a as Record<string, unknown>)[key] = after[field];
     }
   }
-  if (before.picUserId !== after.picUserId || before.picName !== after.picName) {
-    Object.assign(b, { pic_user_id: before.picUserId, pic_name: before.picName });
-    Object.assign(a, { pic_user_id: after.picUserId, pic_name: after.picName });
+  if (before.employeeId !== after.employeeId || before.picName !== after.picName) {
+    Object.assign(b, { employee_id: before.employeeId, pic_name: before.picName });
+    Object.assign(a, { employee_id: after.employeeId, pic_name: after.picName });
   }
   return { before: b, after: a };
 }

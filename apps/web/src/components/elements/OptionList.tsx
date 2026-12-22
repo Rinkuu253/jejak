@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { Icon } from "@/components/elements/Icon";
 import { cn } from "@/lib/cn";
 
-export interface Option { value: string; label: string; hint?: string; disabled?: boolean; group?: string }
+export interface Option { value: string; label: string; /** What SuggestInput types when picked; defaults to `value`. */ text?: string; hint?: string; disabled?: boolean; group?: string }
 
 const GAP = 4;
 const EDGE = 8;

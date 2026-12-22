@@ -74,7 +74,7 @@ export interface Asset {
   spec: Record<string, string>;
   masterSyncedAt: string | null;
   status: AssetStatus;
-  picUserId: string | null;
+  employeeId: string | null;
   picName: string | null;
   picDepartment: string | null;
   location: string | null;
@@ -212,7 +212,7 @@ export interface ScheduleDetail extends ScheduleRow {
 }
 export interface ImportIssue { row: number | null; level: "error" | "warning" | "info"; message: string }
 export interface ImportReport { dryRun: boolean; total: number; inserted: number; updated: number; skipped: number; assigned: number; issues: ImportIssue[] }
-export interface RecordOptions { rules: DocumentRule[]; numbers: Record<string, string>; locations: string[]; units: { id: string; name: string }[] }
+export interface RecordOptions { rules: DocumentRule[]; numbers: Record<string, string>; locations: string[]; units: { id: string; name: string }[]; employees: EmployeeRef[]; departments: string[] }
 
 /** Current user, or redirect to /login. Cached per request. */
 export const requireSession = cache(async (): Promise<Session> => {
@@ -394,6 +394,40 @@ export interface MacRow {
   lastSeenAt: string | null;
 }
 export interface NetworkHost { id: string; assetNumber: string; hostname: string | null; unitId: string }
+
+// ---------------------------------------------------------------- employees
+
+export interface EmployeeRef { id: string; unitId: string; fullName: string; employeeNo: string | null; department: string | null; isActive: boolean }
+export interface EmployeeRow extends EmployeeRef {
+  unitCode: string;
+  jobTitle: string | null;
+  note: string | null;
+  assetCount: number;
+  emailCount: number;
+}
+export interface EmployeeDetail {
+  employee: EmployeeRow;
+  assets: { id: string; assetNumber: string; model: string | null; hostname: string | null; status: AssetStatus }[];
+  emails: { id: string; address: string; kind: EmailKind; isActive: boolean }[];
+}
+export interface EmployeeOptions { departments: string[]; employees: EmployeeRef[] }
+
+// ---------------------------------------------------------------- office email accounts
+
+export type EmailKind = "personal" | "shared";
+export interface EmailRow {
+  id: string;
+  unitId: string;
+  unitCode: string;
+  address: string;
+  kind: EmailKind;
+  employeeId: string | null;
+  employeeName: string | null;
+  department: string | null;
+  employeeActive: boolean | null;
+  isActive: boolean;
+  note: string | null;
+}
 
 // ---------------------------------------------------------------- laptop brands & types
 

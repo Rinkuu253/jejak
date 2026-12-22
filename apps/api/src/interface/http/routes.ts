@@ -23,6 +23,8 @@ import { documentRoutes } from "./document-routes";
 import { masterRoutes } from "./master-routes";
 import { auditRoutes } from "./audit-routes";
 import { bitlockerRoutes } from "./bitlocker-routes";
+import { emailRoutes } from "./email-routes";
+import { employeeRoutes } from "./employee-routes";
 import { laptopModelRoutes } from "./laptop-model-routes";
 import { networkRoutes } from "./network-routes";
 import { knowledgeRoutes } from "./knowledge-routes";
@@ -53,6 +55,8 @@ export const routes = new Elysia()
   .use(auditRoutes)
   .use(bitlockerRoutes)
   .use(networkRoutes)
+  .use(employeeRoutes)
+  .use(emailRoutes)
   .use(laptopModelRoutes)
   .use(reportRoutes)
   .get("/health", () => ({ ok: true }))
@@ -207,11 +211,13 @@ export const routes = new Elysia()
     ({ session, query }) =>
       uow(me(session), async (r) => {
         const s = me(session);
-        const [facets, models] = await Promise.all([
+        const [facets, models, employees, employeeDepartments] = await Promise.all([
           r.assets.facets(scopeUnit(s, query.unitId)),
           r.laptopModels.list({}),
+          r.employees.options(),
+          r.employees.departments(s.unitId ?? undefined),
         ]);
-        return { ...facets, laptopModels: models.map(({ brand, name }) => ({ brand, name })) };
+        return { ...facets, employees, employeeDepartments, laptopModels: models.map(({ brand, name }) => ({ brand, name })) };
       }),
     { beforeHandle: requires("assets.create"), query: t.Object({ unitId: str }) },
   )
@@ -223,6 +229,8 @@ export const routes = new Elysia()
         fields: body.fields,
         unitId: body.unitId,
         picName: body.picName,
+        employeeId: body.employeeId,
+        picDepartment: body.picDepartment,
         location: body.location,
         condition: body.condition,
         accessories: body.accessories,
@@ -233,6 +241,8 @@ export const routes = new Elysia()
         fields: t.Record(t.String(), t.String()),
         unitId: str,
         picName: str,
+        employeeId: t.Optional(t.Union([t.String({ format: "uuid" }), t.Literal("")])),
+        picDepartment: str,
         location: str,
         condition: str,
         accessories: str,
@@ -267,13 +277,15 @@ export const routes = new Elysia()
       uow(me(session), async (r) => {
         const s = me(session);
         const unitId = scopeUnit(s, query.unitId) ?? s.homeUnitId;
-        const [rules, numbers, locations, units] = await Promise.all([
+        const [rules, numbers, locations, units, employees, departments] = await Promise.all([
           r.documents.rules(),
           r.documents.peekNumbers(unitId, new Date()),
           r.assets.locations(unitId),
           r.units.list(s.unitId),
+          r.employees.options(),
+          r.employees.departments(s.unitId ?? undefined),
         ]);
-        return { rules: rules.filter((x) => x.required), numbers, locations, units: units.map(({ id, name }) => ({ id, name })) };
+        return { rules: rules.filter((x) => x.required), numbers, locations, units: units.map(({ id, name }) => ({ id, name })), employees, departments };
       }),
     { beforeHandle: requires("record.create"), query: t.Object({ unitId: str }) },
   )
@@ -286,6 +298,8 @@ export const routes = new Elysia()
         type: body.type as EventType,
         occurredAt: body.occurredAt,
         picName: body.picName,
+        employeeId: body.employeeId,
+        picDepartment: body.picDepartment,
         unitId: body.unitId,
         location: body.location,
         condition: pick<AssetCondition>(ASSET_CONDITIONS, body.condition),
@@ -309,6 +323,8 @@ export const routes = new Elysia()
         type: t.Union(RECORDABLE_EVENT_TYPES.map((x) => t.Literal(x)) as any),
         occurredAt: t.String(),
         picName: str,
+        employeeId: t.Optional(t.Union([t.String({ format: "uuid" }), t.Literal("")])),
+        picDepartment: str,
         unitId: str,
         location: str,
         condition: str,

@@ -6,6 +6,8 @@ import { assetRepository } from "./asset.repository";
 import { bitlockerRepository } from "./bitlocker.repository";
 import { dashboardRepository } from "./dashboard.repository";
 import { documentRepository } from "./document.repository";
+import { emailRepository } from "./email.repository";
+import { employeeRepository } from "./employee.repository";
 import { eventRepository } from "./event.repository";
 import { historyRepository } from "./history.repository";
 import { laptopModelRepository } from "./laptop-model.repository";
@@ -33,6 +35,8 @@ const repos = (tx: Tx): Repos => ({
   reports: reportRepository(tx),
   bitlocker: bitlockerRepository(tx),
   network: networkRepository(tx),
+  employees: employeeRepository(tx),
+  emails: emailRepository(tx),
   laptopModels: laptopModelRepository(tx),
 });
 

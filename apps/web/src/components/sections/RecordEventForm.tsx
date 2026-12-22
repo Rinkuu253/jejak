@@ -12,6 +12,7 @@ import { ChoiceCard } from "@/components/blocks/ChoiceCard";
 import { FormField, RequiredNote } from "@/components/blocks/FormField";
 import { StatusChip } from "@/components/blocks/StatusChip";
 import { SubmitButton } from "@/components/blocks/SubmitButton";
+import { EmployeeField } from "@/components/sections/EmployeeField";
 import type { Asset, AssetEvent, RecordOptions } from "@/lib/api";
 import { dateInputValue, formatDateTime } from "@/lib/format";
 import { CONDITION_LABEL, EVENT_META, type AssetCondition, type AssetStatus } from "@/lib/labels";
@@ -150,17 +151,18 @@ export function RecordEventForm({ asset, events, options, userName, now, initial
           {(pickPerson || withLocation) && (
             <div className={GRID}>
               {pickPerson ? (
-                <FormField label={kind === "correction" ? "Pemakai yang benar" : "Penerima"}>
-                  <Input
-                    name="picName"
-                    value={picName}
-                    onChange={(e) => setPicName(e.target.value)}
-                    placeholder={kind === "correction" ? "Kosongkan kalau tidak diubah" : "Nama penerima"}
-                    maxLength={120}
-                    autoComplete="off"
-                    required={kind === "handover"}
-                  />
-                </FormField>
+                <EmployeeField
+                  key={kind}
+                  label={kind === "correction" ? "Pemakai yang benar" : "Penerima"}
+                  employees={options.employees}
+                  departments={options.departments}
+                  unitId={kind === "handover" ? unitId : asset.unitId}
+                  current={asset.employeeId ? { id: asset.employeeId, name: asset.picName ?? "" } : undefined}
+                  value={picName}
+                  onChange={setPicName}
+                  placeholder={kind === "correction" ? "Kosongkan kalau tidak diubah" : "Pilih atau ketik nama"}
+                  required={kind === "handover"}
+                />
               ) : kind !== "dispose" && (
                 <FormField label={kind === "return" ? "Dikembalikan oleh" : "Pemakai"}>
                   <Input value={holderOf(asset)} readOnly />

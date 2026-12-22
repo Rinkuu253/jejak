@@ -10,12 +10,13 @@ import { FormField } from "@/components/blocks/FormField";
 import { FormFooter, FormSection } from "@/components/blocks/FormSection";
 import { FormMessage } from "@/components/blocks/FormMessage";
 import { SubmitButton } from "@/components/blocks/SubmitButton";
-import type { Unit } from "@/lib/api";
+import type { EmployeeRef, Unit } from "@/lib/api";
+import { EmployeeField } from "@/components/sections/EmployeeField";
 import { ASSET_FIELD_GROUPS, isTemporaryAssetNumber } from "@/lib/asset-fields";
 import { CONDITION_LABEL, type AssetCondition } from "@/lib/labels";
 import { useFormAction } from "@/lib/use-form-action";
 
-export interface AssetOptions { groups: string[]; departments: string[]; locations: string[]; laptopModels: { brand: string; name: string }[] }
+export interface AssetOptions { groups: string[]; departments: string[]; locations: string[]; employees: EmployeeRef[]; employeeDepartments: string[]; laptopModels: { brand: string; name: string }[] }
 
 const GRID = "grid grid-cols-1 gap-4 md:grid-cols-2";
 
@@ -86,9 +87,7 @@ export function AssetForm({ units, defaultUnitId, options, edit }: {
       {!edit && (
         <FormSection title="Kondisi awal">
           <div className={GRID}>
-            <FormField label="Pemakai" hint="Kosong = di stok IT. Kalau diisi, tercatat sebagai serah terima di riwayat.">
-              <Input name="picName" placeholder="Nama pemakai" maxLength={120} autoComplete="off" />
-            </FormField>
+            <EmployeeField label="Pemakai" hint="Kosong = di stok IT. Kalau diisi, tercatat sebagai serah terima di riwayat." employees={options.employees} departments={options.employeeDepartments} unitId={unitId} />
             <FormField label="Lokasi"><SuggestInput name="location" placeholder="mis. Kantor pusat · Lt.5" options={options.locations} /></FormField>
             <FormField label="Kondisi">
               <Select name="condition" defaultValue="new">
