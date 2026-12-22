@@ -3,6 +3,7 @@ import { inScope, type Tx } from "../db/client";
 import { assetImportRepository } from "./asset-import.repository";
 import { auditRepository } from "./audit.repository";
 import { assetRepository } from "./asset.repository";
+import { bitlockerRepository } from "./bitlocker.repository";
 import { dashboardRepository } from "./dashboard.repository";
 import { documentRepository } from "./document.repository";
 import { eventRepository } from "./event.repository";
@@ -28,6 +29,7 @@ const repos = (tx: Tx): Repos => ({
   kb: knowledgeRepository(tx),
   audits: auditRepository(tx),
   reports: reportRepository(tx),
+  bitlocker: bitlockerRepository(tx),
 });
 
 export const unitOfWork: UnitOfWork = (session, work) =>

@@ -1,4 +1,5 @@
 import { DomainError } from "../domain/asset";
+import { splitRecoveryKeys } from "../domain/bitlocker";
 import { nextDueDate, parseDeviceReport, type PmResult } from "../domain/maintenance";
 import { AGREED_VIA, FOLLOW_UPS, PM_CONDITIONS, REVISION_REQUESTERS } from "../domain/values";
 import { generatePmReportPdf, type PmReportPdfData } from "../infrastructure/pdf";
@@ -179,9 +180,17 @@ export function setResult(d: Deps, s: Session, id: string, itemId: string, i: { 
   });
 }
 
+/** New values win. BitLocker fields are numbered per drive, so a report that has any replaces all of the old ones. */
+function mergeDeviceInfo(old: Record<string, unknown>, device: Record<string, string>) {
+  const isBitlocker = (k: string) => k.startsWith("bitlocker");
+  const kept = Object.keys(device).some(isBitlocker) ? Object.fromEntries(Object.entries(old).filter(([k]) => !isBitlocker(k))) : old;
+  return { ...kept, ...device, checked_at: new Date().toISOString() };
+}
+
 /** PM Toolkit report.json: stored as a device report, mapped to checklist items by auto_key, device info refreshed. */
 export function uploadReport(d: Deps, s: Session, id: string, raw: unknown) {
-  const report = parseDeviceReport(raw);
+  const { clean, keys } = splitRecoveryKeys(raw);
+  const report = parseDeviceReport(clean);
   return d.uow(s, async (r) => {
     const sch = await loadSchedule(r, s, id);
     mustBeWorking(sch);
@@ -197,7 +206,8 @@ export function uploadReport(d: Deps, s: Session, id: string, raw: unknown) {
         : report.hostname && asset.hostname && report.hostname.toLowerCase() === asset.hostname.toLowerCase()
           ? "hostname"
           : "manual";
-    await r.pm.saveDeviceReport({ id: sch.id, unitId: sch.unitId, assetId: asset.id }, { ...report, matchedBy, payload: raw }, s.userId);
+    await r.pm.saveDeviceReport({ id: sch.id, unitId: sch.unitId, assetId: asset.id }, { ...report, matchedBy, payload: clean }, s.userId);
+    await r.bitlocker.save(asset.id, keys, s.userId);
 
     let mapped = 0;
     for (const it of report.items) {
@@ -210,7 +220,7 @@ export function uploadReport(d: Deps, s: Session, id: string, raw: unknown) {
     if (Object.keys(report.device).length || report.biosSerial || report.hostname) {
       await r.pm.updateAssetDevice(
         asset.id,
-        { deviceInfo: { ...asset.deviceInfo, ...report.device, checked_at: new Date().toISOString() }, biosSerial: report.biosSerial, hostname: report.hostname },
+        { deviceInfo: mergeDeviceInfo(asset.deviceInfo, report.device), biosSerial: report.biosSerial, hostname: report.hostname },
         s.userId,
       );
     }
@@ -223,7 +233,8 @@ export function uploadReport(d: Deps, s: Session, id: string, raw: unknown) {
  * the asset's device info refreshed. Checklist results are not touched.
  */
 export function uploadAssetReport(d: Deps, s: Session, assetNumber: string, raw: unknown) {
-  const report = parseDeviceReport(raw);
+  const { clean, keys } = splitRecoveryKeys(raw);
+  const report = parseDeviceReport(clean);
   return d.uow(s, async (r) => {
     const asset = await r.assets.findByNumber(assetNumber);
     if (!asset || (s.unitId && s.unitId !== asset.unitId)) throw new NotFoundError("Aset tidak ditemukan");
@@ -237,10 +248,11 @@ export function uploadAssetReport(d: Deps, s: Session, assetNumber: string, raw:
         : report.hostname && asset.hostname && report.hostname.toLowerCase() === asset.hostname.toLowerCase()
           ? "hostname"
           : "manual";
-    await r.pm.saveDeviceReport({ id: null, unitId: asset.unitId, assetId: asset.id }, { ...report, matchedBy, payload: raw }, s.userId);
+    await r.pm.saveDeviceReport({ id: null, unitId: asset.unitId, assetId: asset.id }, { ...report, matchedBy, payload: clean }, s.userId);
+    await r.bitlocker.save(asset.id, keys, s.userId);
     await r.pm.updateAssetDevice(
       asset.id,
-      { deviceInfo: { ...asset.deviceInfo, ...report.device, checked_at: new Date().toISOString() }, biosSerial: report.biosSerial, hostname: report.hostname },
+      { deviceInfo: mergeDeviceInfo(asset.deviceInfo, report.device), biosSerial: report.biosSerial, hostname: report.hostname },
       s.userId,
     );
     return { matchedBy, fields: Object.keys(report.device).length };

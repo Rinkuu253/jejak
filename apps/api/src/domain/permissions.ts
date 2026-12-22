@@ -20,6 +20,8 @@ export const MENUS: readonly MenuDef[] = [
   { key: "assets", label: "Data aset", group: "Aset", sortOrder: 20, actions: ALL },
   { key: "record", label: "Catat perubahan", group: "Aset", sortOrder: 30, actions: ["view", "create"] },
   { key: "pm", label: "Maintenance", group: "Aset", sortOrder: 40, actions: ALL },
+  // "view" opens the list and lets the user reveal a recovery key.
+  { key: "bitlocker", label: "BitLocker database", group: "Aset", sortOrder: 45, actions: ["view"] },
   { key: "docs", label: "Dokumen", group: "Aset", sortOrder: 50, actions: ["view", "create", "update", "export"] },
   { key: "report", label: "Laporan", group: "Umum", sortOrder: 60, actions: ["view", "export"] },
   { key: "users", label: "Pengguna", group: "Master data", sortOrder: 70, actions: ALL },

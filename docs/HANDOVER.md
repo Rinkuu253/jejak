@@ -134,7 +134,7 @@ Policy `unit_isolation` di 15 tabel ber-`unit_id`:
 - Setiap request API: `auth-plugin` → `find_session(userId)` membaca ulang user, role, permission, status aktif, dan
   lock. **Nonaktifkan user / ubah role berlaku seketika**; tidak ada cache.
 - **Permission** = string `menu.action`. Menu (`domain/permissions.ts → MENUS`, disimpan di tabel `menus`):
-  `home, assets, record, pm, docs, report, users, roles, units, kb`. Aksi: `view, create, update, delete, export`.
+  `home, assets, record, pm, bitlocker, docs, report, users, roles, units, kb`. Aksi: `view, create, update, delete, export`.
   Disimpan sebagai satu baris `role_permissions` per menu (kolom `can_*`).
 - Role bawaan (`is_system`, tidak bisa dihapus): **Admin IT** (semua, semua unit), **Teknisi**, **Viewer**.
 - Pengaman di `application/master-data.ts`: tidak bisa menonaktifkan/menghapus/mengganti role atau unit akun
@@ -283,7 +283,7 @@ Editor template checklist memang tidak punya papan desain; tampilannya hanya dis
   (`domain/maintenance.ts`). Item terisi: 3, 6, 7, 8, 11, 12 (hanya dengan `-RequiredApps`), 13, 16, 17, 18, 19, 22.
   Yang gagal dibaca ditandai `check`, bukan `ok`.
 - `device` di laporan (teks datar, maks 200 karakter per nilai) juga memuat isi referensi sysinfo Mat: domain/Entra ID, TPM,
-  BitLocker per drive (status, ID, dan recovery key di `bitlocker_N_recovery_key`; keputusan Mat 21 Des 2026, jadi `device_info`/payload berisi rahasia), lisensi Windows/Office
+  BitLocker per drive (status, ID, dan recovery key di `bitlocker_N_recovery_key`; keputusan Mat 21 Des 2026. File laporannya berisi rahasia, lihat §6.8), lisensi Windows/Office
   (5 karakter terakhir, dicocokkan ke `licenses.csv` opsional yang di-.gitignore), Office C2R, NIC fisik (MAC asli, mode, IP),
   baterai dari `powercfg /batteryreport` (health, cycle). Kueri lisensi dan baterai jalan paralel (runspace).
 - Kartu "Pengecekan otomatis" di `MaintenanceDetailScreen.tsx` memakai hasil ini.
@@ -294,6 +294,8 @@ Editor template checklist memang tidak punya papan desain; tampilannya hanya dis
   Hanya nomor `-TMP-` yang boleh diganti, sekali, lewat **Ubah data** (`PATCH /assets/:number` dengan `fields.asset_number`,
   `renumber`). Aset tanpa PM berjalan menerima data perangkat lewat `POST /assets/:number/device-report`
   (`uploadAssetReport`: `device_reports` tanpa `schedule_id`, `device_info`/hostname/serial BIOS diperbarui, checklist tidak).
+- Data perangkat di tab Spesifikasi dikelompokkan dan diberi label di `apps/web/src/lib/device-info.ts`; field baru dari skrip
+  muncul di "Lainnya" sampai ditambahkan di sana.
 - Aturan Mat (21 Des 2026): semua relasi antar-record memakai UUID; nomor aset/dokumen hanya label unik. Migrasi `0004`
   mengganti `assets.parent_asset_number` (FK ke nomor) menjadi `parent_asset_id` (FK ke `assets.id`); nomor induk untuk
   tampilan diambil lewat subquery, dan impor Excel tetap menerima nomor induk lalu menyimpannya sebagai id.
@@ -304,6 +306,17 @@ Editor template checklist memang tidak punya papan desain; tampilannya hanya dis
   per kampanye, `POST /pm/schedules/:id/start` dengan `-StartPm`, `POST /pm/schedules/:id/report`). `-CreateAssets` memanggil
   `GET /assets/:number` lalu `POST /assets` (field `asset_number`, `asset_description`, `serial_number`, `machine_device_name`). Hanya pakai
   `System.Net.Http`, jalan di Windows PowerShell 5.1. Diuji dengan API tiruan, belum dengan API asli.
+
+### 6.8 BitLocker database (`/bitlocker`, migrasi `0005`)
+
+- Saat laporan diunggah, `splitRecoveryKeys` (`domain/bitlocker.ts`) memindahkan recovery key ke tabel `bitlocker_keys`
+  (FK `asset_id`). `assets.device_info` dan `device_reports.payload` disimpan tanpa key, jadi API aset dan PM tidak pernah
+  memuatnya. Migrasi `0005` memindahkan data lama dengan cara yang sama.
+- `GET /bitlocker` mengembalikan daftar tanpa key; `GET /bitlocker/:id/key` mengembalikan satu key. Dua-duanya butuh
+  `bitlocker.view`. Migrasi menyalakannya untuk role yang boleh mengubah role (Admin IT); role lain diatur di menu Role.
+- RLS mengikuti aset (`asset_visible`), bukan `unit_id`. Key lama tetap disimpan dan ditandai **Key lama** kalau laporan
+  terbaru memuat key lain untuk drive yang sama.
+- Key disimpan sebagai teks biasa di database, dan belum ada catatan siapa yang membuka key.
 
 ### 6.8 Watermark "Created with SatuInti"
 
