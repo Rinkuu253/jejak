@@ -134,7 +134,7 @@ Policy `unit_isolation` di 15 tabel ber-`unit_id`:
 - Setiap request API: `auth-plugin` → `find_session(userId)` membaca ulang user, role, permission, status aktif, dan
   lock. **Nonaktifkan user / ubah role berlaku seketika**; tidak ada cache.
 - **Permission** = string `menu.action`. Menu (`domain/permissions.ts → MENUS`, disimpan di tabel `menus`):
-  `home, assets, record, pm, bitlocker, network, email, docs, report, employees, users, roles, units, models, kb`. Aksi: `view, create, update, delete, export`.
+  `home, assets, record, pm, bitlocker, network, email, licenses, docs, report, employees, users, roles, units, models, kb`. Aksi: `view, create, update, delete, export`.
   Disimpan sebagai satu baris `role_permissions` per menu (kolom `can_*`).
 - Role bawaan (`is_system`, tidak bisa dihapus): **Admin IT** (semua, semua unit), **Teknisi**, **Viewer**.
 - Pengaman di `application/master-data.ts`: tidak bisa menonaktifkan/menghapus/mengganti role atau unit akun
@@ -347,6 +347,18 @@ Editor template checklist memang tidak punya papan desain; tampilannya hanya dis
 - `email_accounts`: alamat unik lintas unit (`lower(address)`). Email `personal` wajib punya karyawan, `shared` tidak. Tidak ada kolom password, dan jangan ditambah.
 - Izin `email.*` dan `employees.*`: migrasi menyalin hak menu Data aset ke tiap role yang sudah ada.
 - Impor Excel: kolom Pemakai menerima nama, username, atau email akun Jejak.
+
+### 6.7d Lisensi (`/licenses`), migrasi `0009`
+
+- `licenses` = satu pembelian (nama, vendor, jumlah, masa berlaku); `license_assignments` = satu kursi yang terpasang, menunjuk tepat satu
+  dari aset, karyawan, atau akun email lewat UUID. Tujuannya ditentukan `licenses.target`; `category` turunannya (`email` hanya untuk akun email).
+- Pemakai tidak disimpan di kursi aset dan email: diambil dari pemegang aset atau pemilik email saat ini, jadi ikut berubah saat serah terima.
+- Terpakai, sisa, dan "perlu ditarik" dihitung dari kursi, tidak disimpan. Memasang melebihi jumlah yang dibeli boleh dan ditampilkan sebagai kelebihan.
+- Perlu ditarik: karyawan atau akun email nonaktif, email milik karyawan nonaktif, aset hilang atau dihapuskan. Laptop yang pemegangnya nonaktif
+  tidak dihitung, karena softwarenya tetap di laptop itu.
+- Unit dan tujuan terkunci, dan lisensi tidak bisa dihapus, selama masih ada kursi terpasang.
+- Product key tidak disimpan. Jangan ditambah tanpa enkripsi.
+- Izin `licenses.*`: migrasi menyalin hak menu Data aset. RLS kursi mengikuti lisensinya; policy baca `uses_license_here` di `employees`.
 
 ### 6.8 Watermark "Created with SatuInti"
 

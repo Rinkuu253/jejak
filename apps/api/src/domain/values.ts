@@ -47,5 +47,11 @@ export type Action = (typeof PERMISSION_ACTIONS)[number];
 export const MAC_SOURCES = ["pm", "manual"] as const;
 export type MacSource = (typeof MAC_SOURCES)[number];
 
+export const LICENSE_CATEGORIES = ["software", "email"] as const;
+export type LicenseCategory = (typeof LICENSE_CATEGORIES)[number];
+/** What one seat is counted against. An email licence always goes to an email account. */
+export const LICENSE_TARGETS = ["asset", "employee", "email"] as const;
+export type LicenseTarget = (typeof LICENSE_TARGETS)[number];
+
 export const EMAIL_KINDS = ["personal", "shared"] as const;
 export type EmailKind = (typeof EMAIL_KINDS)[number];

@@ -16,6 +16,7 @@ const MAIN: Item[] = [
   { menu: "bitlocker", href: "/bitlocker", icon: "key", label: "BitLocker database", match: (p) => p.startsWith("/bitlocker"), ready: true },
   { menu: "network", href: "/network", icon: "network", label: "Daftar MAC", match: (p) => p.startsWith("/network"), ready: true },
   { menu: "email", href: "/emails", icon: "mail", label: "Database email", match: (p) => p.startsWith("/emails"), ready: true },
+  { menu: "licenses", href: "/licenses", icon: "license", label: "Lisensi", match: (p) => p.startsWith("/licenses"), ready: true },
   { menu: "docs", href: "/documents", icon: "file", label: "Dokumen", match: (p) => p.startsWith("/documents"), ready: true },
   { menu: "report", href: "/reports", icon: "chart", label: "Laporan", match: (p) => p.startsWith("/reports"), ready: true },
 ];

@@ -23,6 +23,8 @@ export const emailRepository = (tx: Tx): EmailRepository => {
         employeeActive: employees.isActive,
         isActive: emails.isActive,
         note: emails.note,
+        licenses: sql<string[]>`array(select l.name from license_assignments la join licenses l on l.id = la.license_id
+          where la.email_id = "email_accounts"."id" order by l.name)`,
       })
       .from(emails)
       .innerJoin(units, eq(units.id, emails.unitId))

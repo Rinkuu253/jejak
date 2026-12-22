@@ -59,7 +59,7 @@ export async function EmailsScreen({ params }: { params: EmailsParams }) {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[960px] border-collapse text-[14px] leading-5 text-ink">
               <thead>
-                <tr>{["Alamat email", "Pemakai", "Departemen", "Unit", "Status", ...(canOpen ? [""] : [])].map((h) => <th key={h} scope="col" className={TH}>{h || <span className="sr-only">Aksi</span>}</th>)}</tr>
+                <tr>{["Alamat email", "Pemakai", "Departemen", "Unit", "Lisensi", "Status", ...(canOpen ? [""] : [])].map((h) => <th key={h} scope="col" className={TH}>{h || <span className="sr-only">Aksi</span>}</th>)}</tr>
               </thead>
               <tbody>
                 {items.map((r) => (
@@ -78,6 +78,7 @@ export async function EmailsScreen({ params }: { params: EmailsParams }) {
                     </td>
                     <td className={TD}>{r.department ?? "—"}</td>
                     <td className={`${TD} whitespace-nowrap`}>{r.unitCode}</td>
+                    <td className={TD}>{r.licenses.join(", ") || "—"}</td>
                     <td className={TD}><Chip tone={r.isActive ? "success" : "neutral"}>{r.isActive ? "Aktif" : "Nonaktif"}</Chip></td>
                     {canOpen && <td className={TD}><Link href={`/emails/${r.id}`} aria-label={`Ubah ${r.address}`}>Ubah</Link></td>}
                   </tr>
