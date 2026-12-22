@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
+    id: "/",
     name: "Jejak · Riwayat aset IT",
     short_name: "Jejak",
     description: "Riwayat aset IT per unit: aset, maintenance, dokumen, dan audit fisik.",

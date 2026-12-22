@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import "./globals.css";
+import { AppUpdate } from "@/components/blocks/AppUpdate";
 import { LoaderPreload } from "@/components/blocks/ActionLoader";
 import { THEME_COOKIE } from "@/lib/cookies";
 
@@ -31,6 +32,7 @@ const mono = localFont({
 export const metadata: Metadata = {
   title: { default: "Jejak", template: "Jejak · %s" },
   description: "Riwayat aset IT per unit",
+  appleWebApp: { title: "Jejak" },
 };
 
 export const viewport: Viewport = {
@@ -46,6 +48,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body>
         {children}
         <LoaderPreload />
+        <AppUpdate />
       </body>
     </html>
   );

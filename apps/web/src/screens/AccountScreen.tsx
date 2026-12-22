@@ -2,6 +2,7 @@ import { Avatar } from "@/components/elements/Avatar";
 import { Card } from "@/components/elements/Card";
 import { DefinitionItem } from "@/components/blocks/DefinitionItem";
 import { PageHeader } from "@/components/blocks/PageHeader";
+import { AppCard } from "@/components/sections/AppCard";
 import { PasswordForm } from "@/components/sections/PasswordForm";
 import { getUnits, requireSession } from "@/lib/api";
 import { initials } from "@/lib/format";
@@ -27,6 +28,7 @@ export async function AccountScreen() {
           <p className="t-caption m-0 text-ink-muted">Nama, role dan unit diatur oleh admin IT di menu Pengguna.</p>
         </Card>
         <PasswordForm />
+        <AppCard />
       </div>
     </>
   );
