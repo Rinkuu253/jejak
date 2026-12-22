@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/elements/Link";
 import { Icon } from "@/components/elements/Icon";
 import { PageSizeSelect } from "@/components/blocks/PageSizeSelect";
 import { cn } from "@/lib/cn";

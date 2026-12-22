@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/elements/Link";
 import type { ReactNode } from "react";
 import { Card } from "@/components/elements/Card";
 import { Chip } from "@/components/elements/Chip";

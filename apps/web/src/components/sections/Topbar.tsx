@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/elements/Link";
 import { logoutAction } from "@/actions/auth";
 import { Avatar } from "@/components/elements/Avatar";
 import { Button } from "@/components/elements/Button";

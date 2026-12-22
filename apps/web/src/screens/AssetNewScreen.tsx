@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/elements/Link";
 import { ButtonLink } from "@/components/elements/Button";
 import { PageHeader } from "@/components/blocks/PageHeader";
 import { AssetForm, type AssetOptions } from "@/components/sections/AssetForm";

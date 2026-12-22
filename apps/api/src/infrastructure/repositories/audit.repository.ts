@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { AuditCounts, AuditDetail, AuditItemRecord, AuditRepository, AuditResult, AuditSummary } from "../../application/ports";
 import type { Tx } from "../db/client";
@@ -27,6 +27,14 @@ const toCounts = (r: { total: number; found: number; wrongLocation: number; miss
   pending: Number(r.pending),
 });
 
+const like = (q: string) => `%${q.replace(/[%_\\]/g, "\\$&")}%`;
+
+/** A change was recorded on the asset after the audit marked it. */
+const followedUp = sql<boolean>`(${auditItems.result} in ('wrong_location', 'missing') and exists (
+  select 1 from asset_events e
+  where e.asset_id = ${auditItems.assetId} and e.created_at > ${auditItems.scannedAt}
+    and e.event_type not in ('register', 'maintenance')))`;
+
 export const auditRepository = (tx: Tx): AuditRepository => ({
   async list(unitId) {
     const [heads, grouped] = await Promise.all([
@@ -53,7 +61,12 @@ export const auditRepository = (tx: Tx): AuditRepository => ({
     return heads.map((h): AuditSummary => ({ ...h, counts: byAudit.get(h.id) ?? empty }));
   },
 
-  async detail(id): Promise<AuditDetail | null> {
+  async head(id) {
+    const [row] = await tx.select({ id: audits.id, finishedAt: audits.finishedAt }).from(audits).where(eq(audits.id, id));
+    return row ?? null;
+  },
+
+  async detail(id, f): Promise<AuditDetail | null> {
     const [head] = await tx
       .select({
         id: audits.id,
@@ -68,7 +81,38 @@ export const auditRepository = (tx: Tx): AuditRepository => ({
       .where(eq(audits.id, id));
     if (!head) return null;
 
-    const rows = await tx
+    const where = and(
+      eq(auditItems.auditId, id),
+      f.result ? eq(auditItems.result, f.result) : undefined,
+      f.q
+        ? or(
+            ilike(assets.assetNumber, like(f.q)),
+            ilike(assets.description, like(f.q)),
+            ilike(assets.location, like(f.q)),
+            ilike(employees.fullName, like(f.q)),
+            sql`${model} ilike ${like(f.q)}`,
+          )
+        : undefined,
+    );
+    const [[grouped], open, [{ matching }]] = await Promise.all([
+      tx.select(counted(auditItems.result)).from(auditItems).where(eq(auditItems.auditId, id)),
+      tx
+        .select({ result: auditItems.result })
+        .from(auditItems)
+        .innerJoin(assets, eq(assets.id, auditItems.assetId))
+        .where(and(eq(auditItems.auditId, id), sql`${auditItems.result} in ('wrong_location', 'missing')`, sql`not ${followedUp}`))
+        .orderBy(asc(assets.assetNumber)),
+      tx
+        .select({ matching: sql<number>`count(*)::int` })
+        .from(auditItems)
+        .innerJoin(assets, eq(assets.id, auditItems.assetId))
+        .leftJoin(employees, eq(employees.id, assets.employeeId))
+        .where(where),
+    ]);
+    // Marking the last item of a filter's last page makes that page disappear: show the one before it.
+    const page = f.page ? Math.min(f.page, Math.max(1, Math.ceil(matching / f.pageSize))) : 1;
+
+    const query = tx
       .select({
         id: auditItems.id,
         assetId: auditItems.assetId,
@@ -81,17 +125,16 @@ export const auditRepository = (tx: Tx): AuditRepository => ({
         scannedAt: auditItems.scannedAt,
         scannedByName: scanner.fullName,
         note: auditItems.note,
-        followedUp: sql<boolean>`(${auditItems.result} in ('wrong_location', 'missing') and exists (
-          select 1 from asset_events e
-          where e.asset_id = ${auditItems.assetId} and e.created_at > ${auditItems.scannedAt}
-            and e.event_type not in ('register', 'maintenance')))`,
+        followedUp,
       })
       .from(auditItems)
       .innerJoin(assets, eq(assets.id, auditItems.assetId))
       .leftJoin(employees, eq(employees.id, assets.employeeId))
       .leftJoin(scanner, eq(scanner.id, auditItems.scannedBy))
-      .where(eq(auditItems.auditId, id))
-      .orderBy(asc(assets.assetNumber));
+      .where(where)
+      .orderBy(asc(assets.assetNumber))
+      .$dynamic();
+    const rows = await (f.page ? query.limit(f.pageSize).offset((page - 1) * f.pageSize) : query);
 
     const items: AuditItemRecord[] = rows.map((r) => ({
       id: r.id,
@@ -107,14 +150,8 @@ export const auditRepository = (tx: Tx): AuditRepository => ({
       note: r.note,
       followedUp: r.followedUp,
     }));
-    const counts = { total: items.length, found: 0, wrongLocation: 0, missing: 0, pending: 0 };
-    for (const i of items) {
-      if (i.result === "found") counts.found++;
-      else if (i.result === "wrong_location") counts.wrongLocation++;
-      else if (i.result === "missing") counts.missing++;
-      else counts.pending++;
-    }
-    return { ...head, counts, items };
+    const first = (open[0]?.result as AuditResult | undefined) ?? null;
+    return { ...head, counts: toCounts(grouped), items, matching, page, toFollow: { count: open.length, first } };
   },
 
   async candidates(unitId) {

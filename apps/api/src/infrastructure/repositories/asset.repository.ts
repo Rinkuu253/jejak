@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, getTableColumns, ilike, isNotNull, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, ilike, inArray, isNotNull, or, sql, type SQL } from "drizzle-orm";
 import { alias, type PgColumn } from "drizzle-orm/pg-core";
 import type { AssetFilter, AssetRecord, AssetRepository } from "../../application/ports";
 import type { EventType } from "../../domain/asset";
@@ -78,17 +78,18 @@ export const assetRepository = (tx: Tx): AssetRepository => {
     async search(f) {
       const base = whereFor(f);
       const filtered = f.status ? and(base, eq(assets.status, f.status)) : base;
-      const [items, [{ total }], byStatus] = await Promise.all([
-        select()
-          .where(filtered)
-          .orderBy(desc(sql`coalesce(${lastEventAt}, "assets"."created_at")`), asc(assets.assetNumber))
-          .limit(f.pageSize)
-          .offset((f.page - 1) * f.pageSize),
-        tx
-          .select({ total: sql<number>`count(*)::int` })
-          .from(assets)
-          .leftJoin(pic, eq(pic.id, assets.employeeId))
-          .where(filtered),
+      const order = [desc(sql`coalesce(${lastEventAt}, "assets"."created_at")`), asc(assets.assetNumber)];
+      // Sort on ids alone, then read the full columns (spec, device info, model) for this page only.
+      const page = tx
+        .select({ id: assets.id })
+        .from(assets)
+        .leftJoin(pic, eq(pic.id, assets.employeeId))
+        .where(filtered)
+        .orderBy(...order)
+        .limit(f.pageSize)
+        .offset((f.page - 1) * f.pageSize);
+      const [items, byStatus] = await Promise.all([
+        select().where(inArray(assets.id, page)).orderBy(...order),
         tx
           .select({ status: assets.status, n: sql<number>`count(*)::int` })
           .from(assets)
@@ -101,7 +102,7 @@ export const assetRepository = (tx: Tx): AssetRepository => {
         counts[r.status] = r.n;
         counts.all += r.n;
       }
-      return { items: items.map(toRecord), total, counts };
+      return { items: items.map(toRecord), total: (f.status ? counts[f.status] : counts.all) ?? 0, counts };
     },
 
     findByNumber: (n) => one(eq(assets.assetNumber, n)),
@@ -116,13 +117,21 @@ export const assetRepository = (tx: Tx): AssetRepository => {
           await tx
             .selectDistinct({ v: col })
             .from(assets)
-            .leftJoin(pic, eq(pic.id, assets.employeeId))
             .where(and(scope, isNotNull(col)))
             .orderBy(col)
         ).map((r) => r.v as string);
+      const holderDepartments = async () =>
+        (
+          await tx
+            .selectDistinct({ v: pic.department })
+            .from(assets)
+            .innerJoin(pic, eq(pic.id, assets.employeeId))
+            .where(and(scope, isNotNull(pic.department)))
+            .orderBy(pic.department)
+        ).map((r) => r.v!);
       const [groups, departments, locations] = await Promise.all([
         distinct(assets.assetGroup),
-        distinct(pic.department),
+        holderDepartments(),
         distinct(assets.location),
       ]);
       return { groups, departments, locations };

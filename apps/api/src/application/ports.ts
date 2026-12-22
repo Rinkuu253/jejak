@@ -699,7 +699,10 @@ export interface AuditItemRecord {
   /** A change was recorded for this asset after the audit marked it "beda lokasi" or "tidak ada". */
   followedUp: boolean;
 }
-export interface AuditDetail extends AuditSummary { items: AuditItemRecord[] }
+/** One page of an audit's items; without `page` all of them. */
+export interface AuditItemFilter { result?: AuditResult; q?: string; page?: number; pageSize: number }
+/** `matching` = items in the filter over all pages; `toFollow` = differences not yet recorded on their asset. */
+export interface AuditDetail extends AuditSummary { items: AuditItemRecord[]; matching: number; page: number; toFollow: { count: number; first: AuditResult | null } }
 export interface AuditCandidate {
   id: string;
   assetNumber: string;
@@ -712,7 +715,9 @@ export interface AuditCandidate {
 }
 export interface AuditRepository {
   list(unitId?: string): Promise<AuditSummary[]>;
-  detail(id: string): Promise<AuditDetail | null>;
+  /** Just enough to see that it exists and whether it is still open. */
+  head(id: string): Promise<{ id: string; finishedAt: Date | null } | null>;
+  detail(id: string, filter: AuditItemFilter): Promise<AuditDetail | null>;
   /** Non-disposed assets of the unit, for picking what goes into a new audit. */
   candidates(unitId: string): Promise<AuditCandidate[]>;
   /** Snapshot of the non-disposed assets in the unit (all, or only `assetIds`), all `pending`. */

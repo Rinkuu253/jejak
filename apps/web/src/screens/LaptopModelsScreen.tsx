@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/elements/Link";
 import { EmptyState } from "@/components/blocks/EmptyState";
 import { PageHeader } from "@/components/blocks/PageHeader";
 import { ButtonLink } from "@/components/elements/Button";

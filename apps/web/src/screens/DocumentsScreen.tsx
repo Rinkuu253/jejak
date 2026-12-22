@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { ButtonLink } from "@/components/elements/Button";
 import { Card } from "@/components/elements/Card";
 import { Icon } from "@/components/elements/Icon";
@@ -24,7 +25,7 @@ export async function DocumentsScreen({ params }: { params: DocumentsParams }) {
   const listQuery =
     tab === "all"
       ? { unitId, q: params.q, type: params.type, page: params.page, pageSize: params.pageSize }
-      : { unitId, status: "waiting_signature", pageSize: 100 };
+      : { unitId, status: "waiting_signature", page: params.page, pageSize: params.pageSize };
   const [list, types, rules] = await Promise.all([
     api<DocumentList>("/documents", listQuery),
     api<DocumentTypeOption[]>("/documents/types"),
@@ -32,7 +33,7 @@ export async function DocumentsScreen({ params }: { params: DocumentsParams }) {
   ]);
 
   const href = (patch: Partial<DocumentsParams>) => {
-    const keep = tab === "all" ? { q: params.q, type: params.type, page: params.page, pageSize: params.pageSize } : {};
+    const keep = tab === "all" ? { q: params.q, type: params.type, page: params.page, pageSize: params.pageSize } : tab === "waiting" ? { page: params.page, pageSize: params.pageSize } : {};
     const qs = new URLSearchParams();
     for (const [k, v] of Object.entries({ tab: tab === "waiting" ? undefined : tab, ...keep, ...patch })) if (v) qs.set(k, v);
     return `/documents${qs.size ? `?${qs}` : ""}`;
@@ -45,6 +46,8 @@ export async function DocumentsScreen({ params }: { params: DocumentsParams }) {
   };
   const page = Math.max(1, Number(params.page) || 1);
   const pageSize = Math.min(100, Math.max(1, Number(params.pageSize) || 10));
+  // The last scan of the last page was uploaded: that page no longer exists.
+  if (tab === "waiting" && list.items.length === 0 && list.total > 0) redirect(href({ page: String(Math.ceil(list.total / pageSize)) }));
 
   return (
     <>
@@ -63,7 +66,12 @@ export async function DocumentsScreen({ params }: { params: DocumentsParams }) {
           {tab === "waiting" && (
             <>
               <p className="m-0 text-ink-muted">Sudah dicetak tapi scan bertanda tangan belum diupload.</p>
-              <WaitingTable rows={list.items} uploadHref={(id) => withFrom(`/documents/${id}/scan`, href({}))} canUpload={can("docs.create")} />
+              <WaitingTable
+                rows={list.items}
+                uploadHref={(id) => withFrom(`/documents/${id}/scan`, href({}))}
+                canUpload={can("docs.create")}
+                footer={list.total > 0 && <Pagination page={page} pageSize={pageSize} total={list.total} noun="dokumen" href={(p) => href({ page: String(p) })} />}
+              />
             </>
           )}
           {tab === "all" && (

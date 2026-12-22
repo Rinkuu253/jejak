@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/elements/Link";
 import type { ReactNode } from "react";
 import { Button, buttonClass, ButtonLink } from "@/components/elements/Button";
 import { Chip } from "@/components/elements/Chip";
@@ -38,11 +38,12 @@ function Frame({ head, children, empty, footer, minWidth = 900 }: { head: string
   );
 }
 
-export function WaitingTable({ rows, uploadHref, canUpload }: { rows: DocumentListItem[]; uploadHref: (id: string) => string; canUpload: boolean }) {
+export function WaitingTable({ rows, uploadHref, canUpload, footer }: { rows: DocumentListItem[]; uploadHref: (id: string) => string; canUpload: boolean; footer: ReactNode }) {
   return (
     <Frame
       head={["No. dokumen", "Jenis", "Aset", "Untuk", "Dibuat", ""]}
       empty={rows.length === 0 && <EmptyState title="Semua dokumen sudah lengkap">Tidak ada berita acara yang menunggu scan bertanda tangan.</EmptyState>}
+      footer={footer}
     >
       {rows.map((d) => {
         const a = age(d.createdAt);

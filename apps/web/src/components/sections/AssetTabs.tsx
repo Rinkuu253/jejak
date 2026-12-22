@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/elements/Link";
 import { Card } from "@/components/elements/Card";
 import { Chip } from "@/components/elements/Chip";
 import { CopyButton } from "@/components/blocks/CopyButton";

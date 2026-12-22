@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/elements/Link";
 import type { ReactNode } from "react";
 import { CopyButton } from "@/components/blocks/CopyButton";
 import { EmptyState } from "@/components/blocks/EmptyState";
@@ -9,21 +9,22 @@ import { Chip } from "@/components/elements/Chip";
 import { Icon } from "@/components/elements/Icon";
 import { TD, TH } from "@/components/sections/AssetTable";
 import { FilterForm } from "@/components/sections/FilterForm";
-import { api, requireCan, selectedUnit, type EmailRow, type Page } from "@/lib/api";
+import { api, requireWith, selectedUnit, type EmailRow, type Page } from "@/lib/api";
 
 export interface EmailsParams { q?: string; status?: string; kind?: string; department?: string; page?: string; pageSize?: string }
 
 const Sub = ({ children }: { children: ReactNode }) => <span className="block t-caption text-ink-muted">{children}</span>;
 
 export async function EmailsScreen({ params }: { params: EmailsParams }) {
-  const session = await requireCan("email.view");
-  const can = (p: string) => session.permissions.includes(p);
   const page = Math.max(1, Number(params.page) || 1);
   const pageSize = [10, 25, 50].includes(Number(params.pageSize)) ? Number(params.pageSize) : 10;
   const { q, status, kind, department } = params;
-  const { items, total, departments } = await api<Page<EmailRow> & { departments: string[] }>("/emails", {
-    unitId: await selectedUnit(), q, status, kind, department, page, pageSize,
-  });
+  const [session, { items, total, departments }] = await requireWith("email.view", async () =>
+    api<Page<EmailRow> & { departments: string[] }>("/emails", {
+      unitId: await selectedUnit(), q, status, kind, department, page, pageSize,
+    }),
+  );
+  const can = (p: string) => session.permissions.includes(p);
   const canOpen = can("email.update") || can("email.delete");
 
   const href = (p: number) => {

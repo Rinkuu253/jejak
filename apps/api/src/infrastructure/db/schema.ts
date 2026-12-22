@@ -248,6 +248,9 @@ export const assetEvents = pgTable(
     oneOf("asset_events_doc_status_check", t.docStatus, v.EVENT_DOC_STATUSES),
     index("asset_events_asset_idx").on(t.assetId, t.occurredAt.desc()),
     index("asset_events_unit_idx").on(t.unitId, t.occurredAt.desc()),
+    // Beranda: latest activity, and since when an asset has its status. nullsFirst: what a plain "order by ... desc" needs.
+    index("asset_events_recent_idx").on(t.occurredAt.desc().nullsFirst(), t.createdAt.desc().nullsFirst()),
+    index("asset_events_status_idx").on(t.assetId, t.occurredAt.desc()).where(sql`${t.afterState} ? 'status'`),
   ],
 );
 
@@ -695,6 +698,8 @@ export const pmResults = pgTable(
     oneOf("pm_results_result_check", t.result, v.PM_RESULTS),
     oneOf("pm_results_source_check", t.source, v.RESULT_SOURCES),
     unique("pm_results_schedule_item").on(t.scheduleId, t.itemId),
+    // Laporan: checklist items that fail most.
+    index("pm_results_ng_idx").on(t.scheduleId, t.itemId).where(sql`${t.result} = 'ng'`),
   ],
 );
 

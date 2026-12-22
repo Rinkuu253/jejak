@@ -1,6 +1,6 @@
 import { DomainError } from "../domain/asset";
 import { NotFoundError } from "./errors";
-import type { AuditResult, Session, UnitOfWork } from "./ports";
+import type { AuditItemFilter, AuditResult, Session, UnitOfWork } from "./ports";
 import { scopeUnit } from "./scope";
 
 interface Deps { uow: UnitOfWork }
@@ -16,9 +16,9 @@ export function listAudits(d: Deps, s: Session, unitId?: string) {
 /** Unit a new audit is taken in: the top-bar unit, else the user's home unit (same rule as PM campaigns). */
 const auditUnit = (s: Session, unitId?: string) => scopeUnit(s, unitId) ?? s.homeUnitId;
 
-export function getAudit(d: Deps, s: Session, id: string) {
+export function getAudit(d: Deps, s: Session, id: string, filter: AuditItemFilter) {
   return d.uow(s, async (r) => {
-    const audit = await r.audits.detail(id);
+    const audit = await r.audits.detail(id, filter);
     if (!audit) throw new NotFoundError("Audit tidak ditemukan");
     return audit;
   });
@@ -53,7 +53,7 @@ export function markAsset(d: Deps, s: Session, id: string, input: { assetNumber?
   const result = (MARKS as string[]).includes(input.result ?? "") ? (input.result as AuditResult) : null;
   if (!result) throw new DomainError("Hasil audit tidak dikenal");
   return d.uow(s, async (r) => {
-    const audit = await r.audits.detail(id);
+    const audit = await r.audits.head(id);
     if (!audit) throw new NotFoundError("Audit tidak ditemukan");
     if (audit.finishedAt) throw new DomainError("Audit sudah selesai. Buka lagi kalau mau mengubah hasilnya.");
     const hit = await r.audits.mark(id, assetNumber, result, text(input.note), s.userId);
@@ -64,7 +64,7 @@ export function markAsset(d: Deps, s: Session, id: string, input: { assetNumber?
 
 export function setAuditFinished(d: Deps, s: Session, id: string, finished: boolean) {
   return d.uow(s, async (r) => {
-    const audit = await r.audits.detail(id);
+    const audit = await r.audits.head(id);
     if (!audit) throw new NotFoundError("Audit tidak ditemukan");
     if (finished && audit.finishedAt) throw new DomainError("Audit sudah selesai");
     if (!finished && !audit.finishedAt) throw new DomainError("Audit belum selesai");

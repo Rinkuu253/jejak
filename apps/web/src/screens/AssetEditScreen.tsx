@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/elements/Link";
 import { notFound } from "next/navigation";
 import { ButtonLink } from "@/components/elements/Button";
 import { PageHeader } from "@/components/blocks/PageHeader";

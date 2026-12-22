@@ -70,7 +70,15 @@ export const documentRepository = (tx: Tx): DocumentRepository => ({
       .from(documents)
       .innerJoin(documentTypes, eq(documentTypes.id, documents.docTypeId))
       .leftJoin(assetEvents, eq(assetEvents.id, documents.eventId))
-      .where(sql`${assetOfDocument} = ${assetId}`)
+      .where(
+        and(
+          // Narrows it down with indexes first; the line below has the last word.
+          sql`${documents.id} in (
+            select d.id from asset_events e join documents d on d.event_id = e.id where e.asset_id = ${assetId}
+            union all select at.document_id from attachments at where at.asset_id = ${assetId})`,
+          sql`${assetOfDocument} = ${assetId}`,
+        ),
+      )
       .orderBy(desc(documents.docDate), desc(documents.createdAt));
 
     // Only the current scan version; replaced scans stay in storage for the record.

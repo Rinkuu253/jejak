@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/elements/Link";
 import { buttonClass, ButtonLink } from "@/components/elements/Button";
 import { Icon } from "@/components/elements/Icon";
 import { PageHeader } from "@/components/blocks/PageHeader";
@@ -6,7 +6,7 @@ import { Pagination } from "@/components/blocks/Pagination";
 import { PillLink } from "@/components/blocks/PillLink";
 import { AssetFilters } from "@/components/sections/AssetFilters";
 import { AssetTable, NoAssets } from "@/components/sections/AssetTable";
-import { api, requireSession, selectedUnit, type Asset } from "@/lib/api";
+import { api, requireWith, selectedUnit, type Asset } from "@/lib/api";
 
 export interface AssetListParams { status?: string; q?: string; group?: string; department?: string; location?: string; model?: string; page?: string; pageSize?: string }
 
@@ -35,8 +35,7 @@ const href = (p: AssetListParams, patch: Partial<AssetListParams>) => {
 };
 
 export async function AssetListScreen({ params }: { params: AssetListParams }) {
-  const [session, unitId] = await Promise.all([requireSession(), selectedUnit()]);
-  const data = await api<ListResponse>("/assets", { unitId, ...params });
+  const [session, data] = await requireWith(null, async () => api<ListResponse>("/assets", { unitId: await selectedUnit(), ...params }));
   const status = params.status ?? "";
   const can = (p: string) => session.permissions.includes(p);
   const filtered = !!(params.q || params.group || params.department || params.location || params.model || params.status);
