@@ -14,6 +14,7 @@ const assetOfDocument = sql`coalesce("asset_events"."asset_id",
   (select at.asset_id from attachments at where at.document_id = "documents"."id" and at.asset_id is not null limit 1))`;
 
 const assetModel = sql<string | null>`coalesce(
+  (select concat_ws(' ', lm.brand, lm.name) from laptop_models lm where lm.id = "assets"."laptop_model_id"),
   nullif(trim(concat_ws(' ', "assets"."spec"->>'manufacture', "assets"."spec"->>'machine_device_name')), ''),
   "assets"."device_info"->>'model')`;
 

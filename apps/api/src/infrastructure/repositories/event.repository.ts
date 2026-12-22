@@ -51,6 +51,7 @@ const toRecord = ({ before, after, ...r }: Row): EventRecord => {
 };
 
 const assetModel = sql<string | null>`coalesce(
+  (select concat_ws(' ', lm.brand, lm.name) from laptop_models lm where lm.id = "assets"."laptop_model_id"),
   nullif(trim(concat_ws(' ', "assets"."spec"->>'manufacture', "assets"."spec"->>'machine_device_name')), ''),
   "assets"."device_info"->>'model')`;
 

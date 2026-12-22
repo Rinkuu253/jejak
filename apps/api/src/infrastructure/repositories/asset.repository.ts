@@ -10,6 +10,7 @@ const creator = alias(users, "creator");
 const updater = alias(users, "updater");
 
 const model = sql<string | null>`coalesce(
+  (select concat_ws(' ', lm.brand, lm.name) from laptop_models lm where lm.id = "assets"."laptop_model_id"),
   nullif(trim(concat_ws(' ', "assets"."spec"->>'manufacture', "assets"."spec"->>'machine_device_name')), ''),
   "assets"."device_info"->>'model')`;
 const lastEventType = sql<EventType | null>`(select e.event_type from asset_events e where e.asset_id = "assets"."id"
@@ -42,6 +43,7 @@ function whereFor(f: Omit<AssetFilter, "page" | "pageSize" | "status">): SQL | u
     f.assetGroup ? eq(assets.assetGroup, f.assetGroup) : undefined,
     f.department ? eq(pic.department, f.department) : undefined,
     f.location ? eq(assets.location, f.location) : undefined,
+    f.laptopModelId ? eq(assets.laptopModelId, f.laptopModelId) : undefined,
     f.q
       ? or(
           ilike(assets.assetNumber, like(f.q)),

@@ -14,7 +14,7 @@ import { ASSET_FIELD_GROUPS, isTemporaryAssetNumber } from "@/lib/asset-fields";
 import { CONDITION_LABEL, type AssetCondition } from "@/lib/labels";
 import { useFormAction } from "@/lib/use-form-action";
 
-export interface AssetOptions { people: Person[]; groups: string[]; departments: string[]; locations: string[] }
+export interface AssetOptions { people: Person[]; groups: string[]; departments: string[]; locations: string[]; laptopModels: { brand: string; name: string }[] }
 
 const GRID = "grid grid-cols-1 gap-4 md:grid-cols-2";
 
@@ -112,7 +112,7 @@ export function AssetForm({ units, defaultUnitId, options, edit }: {
                   defaultValue={v[f.key]}
                   placeholder={f.placeholder}
                   inputMode={f.numeric ? "numeric" : undefined}
-                  list={f.departments ? "asset-departments" : undefined}
+                  list={f.departments ? "asset-departments" : f.key === "manufacture" ? "laptop-brands" : f.key === "machine_device_name" ? "laptop-names" : undefined}
                 />
               </FormField>
             ))}
@@ -123,6 +123,9 @@ export function AssetForm({ units, defaultUnitId, options, edit }: {
       <datalist id="asset-groups">{options.groups.map((x) => <option key={x} value={x} />)}</datalist>
       <datalist id="asset-departments">{options.departments.map((x) => <option key={x} value={x} />)}</datalist>
       <datalist id="asset-locations">{options.locations.map((x) => <option key={x} value={x} />)}</datalist>
+
+      <datalist id="laptop-brands">{[...new Set(options.laptopModels.map((m) => m.brand))].map((x) => <option key={x} value={x} />)}</datalist>
+      <datalist id="laptop-names">{[...new Set(options.laptopModels.map((m) => m.name))].map((x) => <option key={x} value={x} />)}</datalist>
 
       {edit && (
         <p className="t-caption m-0 text-ink-muted">

@@ -43,6 +43,13 @@
       "when": 1797907694240,
       "tag": "0005_bitlocker_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797910860607,
+      "tag": "0006_network_macs_laptop_models",
+      "breakpoints": true
     }
   ]
 }

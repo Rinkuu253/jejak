@@ -32,6 +32,7 @@ const dayOf = sql`coalesce(("pm_schedules"."planned_at" at time zone 'Asia/Jakar
 const weekStart = sql`date_trunc('week', now() at time zone 'Asia/Jakarta')::date`;
 const thisWeek = sql`${dayOf} between ${weekStart} and ${weekStart} + 6`;
 const model = sql<string | null>`coalesce(
+  (select concat_ws(' ', lm.brand, lm.name) from laptop_models lm where lm.id = "assets"."laptop_model_id"),
   nullif(trim(concat_ws(' ', "assets"."spec"->>'manufacture', "assets"."spec"->>'machine_device_name')), ''),
   "assets"."device_info"->>'model')`;
 

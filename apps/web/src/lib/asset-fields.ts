@@ -9,7 +9,7 @@ export const ASSET_FIELD_GROUPS: { title: string; fields: AssetField[] }[] = [
     fields: [
       { key: "manufacture", label: "Merek", placeholder: "mis. Dell" },
       { key: "machine_device_name", label: "Model", placeholder: "mis. Latitude 5440" },
-      { key: "machine_device_type", label: "Jenis perangkat", placeholder: "mis. Notebook" },
+      { key: "machine_device_type", label: "Jenis perangkat", placeholder: "mis. Notebook", hint: "Isi Notebook supaya ikut dihitung di Merek & tipe laptop." },
       { key: "machine_device_sn", label: "SN pabrik" },
       { key: "machine_id", label: "Machine ID" },
       { key: "capacity", label: "Kapasitas", placeholder: "mis. 16 GB / 512 GB SSD" },

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { buttonClass, ButtonLink } from "@/components/elements/Button";
 import { Icon } from "@/components/elements/Icon";
 import { PageHeader } from "@/components/blocks/PageHeader";
@@ -7,7 +8,7 @@ import { AssetFilters } from "@/components/sections/AssetFilters";
 import { AssetTable, NoAssets } from "@/components/sections/AssetTable";
 import { api, requireSession, selectedUnit, type Asset } from "@/lib/api";
 
-export interface AssetListParams { status?: string; q?: string; group?: string; department?: string; location?: string; page?: string; pageSize?: string }
+export interface AssetListParams { status?: string; q?: string; group?: string; department?: string; location?: string; model?: string; page?: string; pageSize?: string }
 
 interface ListResponse {
   items: Asset[];
@@ -38,7 +39,7 @@ export async function AssetListScreen({ params }: { params: AssetListParams }) {
   const data = await api<ListResponse>("/assets", { unitId, ...params });
   const status = params.status ?? "";
   const can = (p: string) => session.permissions.includes(p);
-  const filtered = !!(params.q || params.group || params.department || params.location || params.status);
+  const filtered = !!(params.q || params.group || params.department || params.location || params.model || params.status);
 
   return (
     <>
@@ -66,6 +67,11 @@ export async function AssetListScreen({ params }: { params: AssetListParams }) {
         ))}
       </div>
       <AssetFilters key={JSON.stringify(params)} values={params} facets={data.facets} />
+      {params.model && (
+        <p className="t-label m-0 text-ink-muted">
+          Disaring per tipe laptop{data.items[0]?.model ? `: ${data.items[0].model}` : ""}. <Link href={href(params, { model: undefined, page: undefined })}>Tampilkan semua aset</Link>
+        </p>
+      )}
       <AssetTable
         rows={data.items}
         empty={<NoAssets filtered={filtered} canImport={can("assets.create")} />}

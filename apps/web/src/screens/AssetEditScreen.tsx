@@ -17,7 +17,7 @@ export async function AssetEditScreen({ assetNumber }: { assetNumber: string }) 
   const [units, options] = await Promise.all([
     getUnits(),
     // Suggestions come from the asset's own unit. /assets/options needs assets.create; fall back to none without it.
-    api<AssetOptions>("/assets/options", { unitId: asset.unitId }).catch(() => ({ people: [], groups: [], departments: [], locations: [] })),
+    api<AssetOptions>("/assets/options", { unitId: asset.unitId }).catch(() => ({ people: [], groups: [], departments: [], locations: [], laptopModels: [] })),
   ]);
   const href = `/assets/${encodeURIComponent(asset.assetNumber)}`;
 
