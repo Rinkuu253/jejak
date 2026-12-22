@@ -44,7 +44,7 @@ export const licenseOptions = (d: Deps, s: Session, id: string) =>
   d.uow(s, async (r) => {
     const l = await load(r, id);
     if (l.target !== "employee") return { candidates: await r.licenses.candidates(l), employees: [], departments: [] };
-    const [employees, departments] = await Promise.all([r.employees.options(), r.employees.departments(l.unitId)]);
+    const [employees, departments] = await Promise.all([r.employees.options(s.permissions.includes("assets.view")), r.employees.departments(l.unitId)]);
     return { candidates: [], employees, departments };
   });
 

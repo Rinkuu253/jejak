@@ -217,7 +217,7 @@ export const routes = new Elysia()
         const [facets, models, employees, employeeDepartments] = await Promise.all([
           r.assets.facets(scopeUnit(s, query.unitId)),
           r.laptopModels.list({}),
-          r.employees.options(),
+          r.employees.options(s.permissions.includes("assets.view")),
           r.employees.departments(s.unitId ?? undefined),
         ]);
         return { ...facets, employees, employeeDepartments, laptopModels: models.map(({ brand, name }) => ({ brand, name })) };
@@ -286,7 +286,7 @@ export const routes = new Elysia()
           r.documents.peekNumbers(unitId, new Date()),
           r.assets.locations(unitId),
           r.units.list(s.unitId),
-          r.employees.options(),
+          r.employees.options(s.permissions.includes("assets.view")),
           r.employees.departments(s.unitId ?? undefined),
         ]);
         return { rules: rules.filter((x) => x.required), numbers, locations, units: units.map(({ id, name }) => ({ id, name })), employees, departments };

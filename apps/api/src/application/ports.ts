@@ -838,6 +838,8 @@ export interface NetworkRepository {
 
 /** Someone who holds assets or email accounts. Not a login: most have no Jejak account. */
 export interface EmployeeRef { id: string; unitId: string; fullName: string; employeeNo: string | null; department: string | null; isActive: boolean }
+/** What a form needs to tell people apart; `holding` = asset numbers, empty for someone who may not see assets. */
+export interface EmployeeOption extends EmployeeRef { unitCode: string; holding: string[] }
 export interface EmployeeRow extends EmployeeRef {
   unitCode: string;
   jobTitle: string | null;
@@ -867,7 +869,7 @@ export interface EmployeeRepository {
   get(id: string): Promise<EmployeeRow | null>;
   holdings(id: string): Promise<EmployeeHoldings>;
   /** Active employees to suggest in forms. */
-  options(unitId?: string): Promise<EmployeeRef[]>;
+  options(withAssets: boolean): Promise<EmployeeOption[]>;
   /** Same name in the unit, ignoring case and extra spaces; active and inactive. */
   byName(name: string, unitId: string): Promise<EmployeeRef[]>;
   byUser(userId: string): Promise<EmployeeRef | null>;

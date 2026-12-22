@@ -60,7 +60,7 @@ export const listEmployees = (d: Deps, s: Session, f: EmployeeFilter) =>
 export const employeeOptions = (d: Deps, s: Session) =>
   d.uow(s, async (r) => {
     const unitId = s.unitId ?? undefined;
-    const [departments, employees] = await Promise.all([r.employees.departments(unitId), r.employees.options()]);
+    const [departments, employees] = await Promise.all([r.employees.departments(unitId), r.employees.options(s.permissions.includes("assets.view"))]);
     return { departments, employees };
   });
 

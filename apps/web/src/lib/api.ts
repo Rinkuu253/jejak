@@ -212,7 +212,7 @@ export interface ScheduleDetail extends ScheduleRow {
 }
 export interface ImportIssue { row: number | null; level: "error" | "warning" | "info"; message: string }
 export interface ImportReport { dryRun: boolean; total: number; inserted: number; updated: number; skipped: number; assigned: number; issues: ImportIssue[] }
-export interface RecordOptions { rules: DocumentRule[]; numbers: Record<string, string>; locations: string[]; units: { id: string; name: string }[]; employees: EmployeeRef[]; departments: string[] }
+export interface RecordOptions { rules: DocumentRule[]; numbers: Record<string, string>; locations: string[]; units: { id: string; name: string }[]; employees: EmployeeOption[]; departments: string[] }
 
 /** Current user, or redirect to /login. Cached per request. */
 export const requireSession = cache(async (): Promise<Session> => {
@@ -410,6 +410,8 @@ export interface NetworkHost { id: string; assetNumber: string; hostname: string
 // ---------------------------------------------------------------- employees
 
 export interface EmployeeRef { id: string; unitId: string; fullName: string; employeeNo: string | null; department: string | null; isActive: boolean }
+/** Suggested in forms; `holding` = asset numbers, empty without assets.view. */
+export interface EmployeeOption extends EmployeeRef { unitCode: string; holding: string[] }
 export interface EmployeeRow extends EmployeeRef {
   unitCode: string;
   jobTitle: string | null;
@@ -423,7 +425,7 @@ export interface EmployeeDetail {
   emails: { id: string; address: string; kind: EmailKind; isActive: boolean }[];
   licenses: { id: string; name: string; via: string | null }[];
 }
-export interface EmployeeOptions { departments: string[]; employees: EmployeeRef[] }
+export interface EmployeeOptions { departments: string[]; employees: EmployeeOption[] }
 
 // ---------------------------------------------------------------- office email accounts
 

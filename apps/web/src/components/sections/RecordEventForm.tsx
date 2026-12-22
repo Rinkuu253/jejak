@@ -160,7 +160,7 @@ export function RecordEventForm({ asset, events, options, userName, now, initial
                   current={asset.employeeId ? { id: asset.employeeId, name: asset.picName ?? "" } : undefined}
                   value={picName}
                   onChange={setPicName}
-                  placeholder={kind === "correction" ? "Kosongkan kalau tidak diubah" : "Pilih atau ketik nama"}
+                  placeholder={kind === "correction" ? "Kosongkan kalau tidak diubah" : "Cari atau ketik nama"}
                   required={kind === "handover"}
                 />
               ) : kind !== "dispose" && (

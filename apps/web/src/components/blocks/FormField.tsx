@@ -32,7 +32,7 @@ function messageFor(el: Control, label: string) {
  * disagree with what the form accepts. When the browser rejects the control on submit, the message shows here instead
  * of in the browser's bubble, and the first rejected field gets the focus.
  */
-export function FormField({ label, hint, children, className, hideLabel }: { label: string; hint?: string; children: ReactNode; className?: string; hideLabel?: boolean }) {
+export function FormField({ label, hint, children, className, hideLabel }: { label: string; hint?: ReactNode; children: ReactNode; className?: string; hideLabel?: boolean }) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
