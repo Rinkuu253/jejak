@@ -1,6 +1,6 @@
 @echo off
 rem Jejak PM - satu pintu untuk cek laptop dan upload hasil ke Jejak. Created with SatuInti
-rem Versi paket: 2026.12.22-d
+rem Versi paket: 2026.12.22-e
 rem Bagian pertama menjalankan dirinya lagi di jendela cmd /k, jadi jendela TIDAK PERNAH
 rem menutup sendiri, walaupun ada error (termasuk nama folder dengan tanda kurung).
 if "%JEJAK_CHILD%"=="1" goto main
@@ -11,7 +11,7 @@ exit /b
 :main
 setlocal
 title Jejak PM
-echo Jejak PM - versi paket 2026.12.22-d
+echo Jejak PM - versi paket 2026.12.22-e
 echo Folder: "%~dp0"
 echo.
 
