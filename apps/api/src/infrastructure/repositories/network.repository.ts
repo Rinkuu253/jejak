@@ -6,6 +6,7 @@ import { guarded } from "../db/errors";
 import { assets, networkMacs as macs, users } from "../db/schema";
 
 const pic = alias(users, "pic");
+const holderName = sql<string | null>`coalesce(${pic.fullName}, ${assets.picName})`;
 const like = (q: string) => `%${q.replace(/[%_\\]/g, "\\$&")}%`;
 const hostname = sql<string | null>`coalesce(${assets.hostname}, ${macs.hostname})`;
 const unitId = sql<string>`coalesce(${assets.unitId}, ${macs.unitId})`;
@@ -19,7 +20,7 @@ export const networkRepository = (tx: Tx): NetworkRepository => {
         assetId: macs.assetId,
         assetNumber: assets.assetNumber,
         hostname,
-        picName: pic.fullName,
+        picName: holderName,
         unitId,
         mac: macs.mac,
         activeMac: macs.activeMac,
@@ -77,7 +78,7 @@ export const networkRepository = (tx: Tx): NetworkRepository => {
           ? or(
               sql`${hostname} ilike ${like(f.q)}`,
               ilike(assets.assetNumber, like(f.q)),
-              ilike(pic.fullName, like(f.q)),
+              sql`${holderName} ilike ${like(f.q)}`,
               ilike(macs.lastIp, like(f.q)),
               ilike(macs.note, like(f.q)),
               ...(hex.length >= 2 ? [macs.mac, macs.activeMac].map((c) => sql`replace(${c}, '-', '') like ${like(hex)}`) : []),

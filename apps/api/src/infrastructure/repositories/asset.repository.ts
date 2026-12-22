@@ -20,10 +20,13 @@ const lastEventAt = sql<Date | null>`(select max(e.occurred_at) from asset_event
 /** The parent's number, for display; the link itself is parent_asset_id. */
 const parentAssetNumber = sql<string | null>`(select p.asset_number from assets p where p.id = "assets"."parent_asset_id")`;
 
+/** The holder: an account, or the name typed on the handover. */
+const holderName = sql<string | null>`coalesce(${pic.fullName}, ${assets.picName})`;
+
 const columns = {
   ...getTableColumns(assets),
   parentAssetNumber,
-  picName: pic.fullName,
+  picName: holderName,
   picDepartment: pic.department,
   createdByName: creator.fullName,
   updatedByName: updater.fullName,
@@ -50,7 +53,7 @@ function whereFor(f: Omit<AssetFilter, "page" | "pageSize" | "status">): SQL | u
           ilike(assets.description, like(f.q)),
           ilike(assets.serialNumber, like(f.q)),
           ilike(assets.hostname, like(f.q)),
-          ilike(pic.fullName, like(f.q)),
+          sql`${holderName} ilike ${like(f.q)}`,
           sql`${model} ilike ${like(f.q)}`,
         )
       : undefined,

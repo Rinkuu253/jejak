@@ -60,7 +60,8 @@ Admin bisa membuat role baru di menu **Role akses**. Akses juga dibatasi per uni
 
 ### 4.2 Serah terima dan perubahan
 1. Buka **Catat perubahan** (atau tombol di halaman aset). Scan QR di label aset untuk mengisi nomor otomatis.
-2. Pilih jenis kejadian, isi pemakai/lokasi/catatan.
+2. Pilih jenis kejadian, isi pemakai/lokasi/catatan. Penerima diketik bebas, tidak harus punya akun Jejak. Unit aset tetap,
+   kecuali diganti lewat **Unit aset** (muncul kalau kamu bisa melihat lebih dari satu unit).
 3. Sistem membuat nomor dokumen otomatis, urut per unit dan bulan (mis. `BAST/ACM/2026/11/0001`).
 4. Setelah disimpan, halaman aset menampilkan dokumen yang belum selesai dengan tombol **Cetak** dan **Upload scan**.
    Menu **Dokumen** punya daftar yang sama. PDF-nya berisi QR verifikasi dan tiga kolom tanda tangan.

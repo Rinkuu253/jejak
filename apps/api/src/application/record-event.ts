@@ -17,6 +17,8 @@ export interface RecordEventRequest extends EventInput {
   occurredAt: string;
   ticketNo?: string;
   correctsId?: string;
+  /** Handover only: moves the asset to this unit. Empty keeps the unit it is in. */
+  unitId?: string;
   docMode?: DocMode;
   replacementNumber?: string;
   documentFiles: File[];
@@ -61,12 +63,13 @@ export async function recordEvent(deps: Deps, session: Session, req: RecordEvent
       throw new DomainError("Aset yang sudah dihapuskan hanya bisa dikoreksi");
     }
 
-    let picName: string | undefined;
-    if (req.picUserId) {
-      const person = await r.users.person(req.picUserId);
-      if (!person) throw new DomainError("Penerima tidak ditemukan atau sudah nonaktif");
-      picName = person.fullName;
-    }
+    // The holder is plain text. Typing the current holder's name again keeps their account linked.
+    const picName = clean(req.picName) ?? undefined;
+    const sameHolder = picName && asset.picUserId && picName.toLowerCase() === asset.picName?.toLowerCase();
+    const account = sameHolder ? await r.users.person(asset.picUserId!) : null;
+
+    const unitId = req.type === "handover" ? clean(req.unitId) : null;
+    if (unitId && unitId !== asset.unitId && !(await r.units.list(session.unitId)).some((u) => u.id === unitId)) throw new DomainError("Unit tidak ditemukan atau sudah nonaktif");
 
     const correctsId = req.type === "correction" ? clean(req.correctsId) : null;
     if (req.type === "correction") {
@@ -75,7 +78,7 @@ export async function recordEvent(deps: Deps, session: Session, req: RecordEvent
     }
 
     const before = stateOf(asset);
-    const next = applyEvent(before, { ...req, picName });
+    const next = applyEvent(before, { ...req, picName: account?.fullName ?? picName, picUserId: account?.id });
     const rule = (await r.documents.rules()).find((x) => x.eventType === req.type && x.required) ?? null;
     const docMode: DocMode = req.docMode ?? "generate";
     if (rule && docMode === "upload" && req.documentFiles.length === 0) {
@@ -109,6 +112,7 @@ export async function recordEvent(deps: Deps, session: Session, req: RecordEvent
       note: clean(req.note),
       ticketNo: clean(req.ticketNo),
       correctsId,
+      unitId,
       userId: session.userId,
       rule,
       docMode,
@@ -122,7 +126,7 @@ export async function recordEvent(deps: Deps, session: Session, req: RecordEvent
 
 /** A temporary replacement is logged as a handover of the spare to the same PIC. */
 async function lendReplacement(r: Repos, session: Session, broken: AssetRecord, req: RecordEventRequest, occurredAt: Date) {
-  if (!broken.picUserId) throw new DomainError("Aset ini tidak punya pemakai, jadi tidak perlu perangkat pengganti");
+  if (!broken.picName) throw new DomainError("Aset ini tidak punya pemakai, jadi tidak perlu perangkat pengganti");
   const spare = await r.assets.findByNumberOrSerial(clean(req.replacementNumber)!, broken.unitId);
   if (!spare) throw new DomainError("Perangkat pengganti tidak ditemukan di unit ini");
   if (spare.status !== "available") throw new DomainError(`${spare.assetNumber} tidak tersedia di stok`);

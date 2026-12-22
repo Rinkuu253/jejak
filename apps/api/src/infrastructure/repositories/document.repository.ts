@@ -219,6 +219,7 @@ export const documentRepository = (tx: Tx): DocumentRepository => ({
         condition: assets.condition,
         accessories: assets.accessories,
         picUserId: assets.picUserId,
+        picName: assets.picName,
       })
       .from(documents)
       .innerJoin(units, eq(units.id, documents.unitId))
@@ -231,23 +232,21 @@ export const documentRepository = (tx: Tx): DocumentRepository => ({
     if (!row) return null;
 
     let recipient: { fullName: string; department: string | null } | null = null;
-    const recipientUserId =
-      (row.afterState as any)?.pic_user_id ||
-      (row.beforeState as any)?.pic_user_id ||
-      row.picUserId;
-
-    if (recipientUserId) {
+    // The new holder, else (return, dispose) the one who gave it back, else today's holder. Id and typed name must come
+    // from the same snapshot: a typed name has no id, and must not fall through to the previous holder's account.
+    type Holder = { pic_user_id?: string | null; pic_name?: string | null } | null;
+    const holder = [row.afterState as Holder, row.beforeState as Holder].find((h) => h?.pic_user_id || h?.pic_name) ?? {
+      pic_user_id: row.picUserId,
+      pic_name: row.picName,
+    };
+    if (holder.pic_user_id) {
       const [u] = await tx
         .select({ fullName: users.fullName, department: users.department })
         .from(users)
-        .where(eq(users.id, recipientUserId));
+        .where(eq(users.id, holder.pic_user_id));
       if (u) recipient = u;
     }
-
-    if (!recipient) {
-      const name = (row.afterState as any)?.pic_name || (row.beforeState as any)?.pic_name;
-      if (name) recipient = { fullName: name, department: null };
-    }
+    if (!recipient && holder.pic_name) recipient = { fullName: holder.pic_name, department: null };
 
     return {
       id: row.id,

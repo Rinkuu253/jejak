@@ -148,6 +148,8 @@ export const assets = pgTable(
     // internal columns: changed through asset_events
     status: text("status").$type<v.AssetStatus>().notNull().default("available"),
     picUserId: uuid("pic_user_id").references(() => users.id),
+    /** Holder typed as plain text on a handover (no Jejak account). Null whenever picUserId is set. */
+    picName: text("pic_name"),
     location: text("location"),
     condition: text("condition").$type<v.AssetCondition>(),
     accessories: text("accessories"),
@@ -166,6 +168,7 @@ export const assets = pgTable(
     oneOf("assets_criticality_check", t.criticality, v.CRITICALITIES),
     oneOf("assets_status_check", t.status, v.ASSET_STATUSES),
     oneOf("assets_condition_check", t.condition, v.ASSET_CONDITIONS),
+    check("assets_pic_check", sql`${t.picUserId} is null or ${t.picName} is null`),
     index("assets_unit_status_idx").on(t.unitId, t.status),
     index("assets_pic_idx").on(t.picUserId),
     index("assets_parent_idx").on(t.parentAssetId),

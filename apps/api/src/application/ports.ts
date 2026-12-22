@@ -209,6 +209,8 @@ export interface RecordEventCommand {
   note: string | null;
   ticketNo: string | null;
   correctsId: string | null;
+  /** Handover only: the unit the asset moves to. Empty keeps its unit. */
+  unitId?: string | null;
   userId: string;
   rule: DocumentRule | null;
   docMode: DocMode;

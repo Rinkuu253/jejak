@@ -61,7 +61,7 @@ export const reportRepository = (tx: Tx): ReportRepository => ({
       await tx.execute(sql`
         select a.asset_number, ${model} as model, ${year} as year,
                extract(year from now())::int - ${year} as age,
-               u.full_name as pic_name, a.asset_group
+               coalesce(u.full_name, a.pic_name) as pic_name, a.asset_group
         from assets a
         left join users u on u.id = a.pic_user_id
         where a.status <> 'disposed' and ${year} is not null
@@ -134,7 +134,7 @@ export const reportRepository = (tx: Tx): ReportRepository => ({
           s.due_date, s.window_start, s.window_end, s.planned_at, s.status, s.overall_condition,
           s.finished_at, s.technician_id, t.full_name as technician_name, s.signed_by_name,
           a.asset_number, a.description as asset_description, ${model} as model,
-          a.location, un.name as unit_name, pic.full_name as pic_name, pic.department as pic_department,
+          a.location, un.name as unit_name, coalesce(pic.full_name, a.pic_name) as pic_name, pic.department as pic_department,
           d.doc_number
         from pm_schedules s
         join assets a on a.id = s.asset_id

@@ -117,7 +117,7 @@ Policy `unit_isolation` di 15 tabel ber-`unit_id`:
 |---|---|
 | `find_login(login)`, `find_session(user)`, `login_attempt(user, ok)` | `SECURITY DEFINER`, dipakai sebelum unit diketahui. Lock 15 menit setelah 5x salah password. |
 | `next_doc_number(unit, prefix, date)` | `BAST/ACM/2026/11/0001`, urut per unit + prefix + bulan (`document_sequences`). |
-| `asset_assign(asset, pic, by, note, unit, changes, occurred_at, ticket, doc_status)` | Jalur utama ganti PIC (handover/return). 5 parameter pertama sesuai ERD; sisanya tambahan dengan default. |
+| `asset_assign(asset, pic, by, note, unit, changes, occurred_at, ticket, doc_status, pic_name)` | Jalur utama ganti PIC (handover/return). 5 parameter pertama sesuai ERD; sisanya tambahan dengan default. Kalau `pic` kosong dan `pic_name` diisi, penerimanya teks bebas (`assets.pic_name`) dan unit tetap kecuali `unit` diisi. |
 | `import_asset_master(by)` | Pindahkan `asset_master_import` → `assets` (insert/update/skip), lalu kosongkan staging. |
 | `pm_generate(campaign, per_day)` | Sebar jadwal ke Senin–Jumat, skip `holidays`. **Mendukung pemilihan template checklist otomatis**: memprioritaskan template dengan `asset_group = r.asset_group`, lalu fallback ke template dengan `asset_group IS NULL`. |
 | `pm_reschedule(schedule, new_at, requested_by, reason, by)` | Cek window, akhir pekan/libur, batas revisi (`'it'` tidak dihitung). Zona waktu **Asia/Jakarta** (hard-coded). |
