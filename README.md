@@ -24,6 +24,8 @@ Two Vercel projects from this repo plus one Supabase project:
   `S3_REGION=<project region>`, `S3_FORCE_PATH_STYLE=true`, keys from Storage › S3 Configuration, a private bucket.
 - `WEB_PROXY_SECRET` (random, ≥ 32 chars, the same value in both projects): lets the web app tell the API which address a person
   signs in from. Without it the sign-in limit is per account only.
+- `BITLOCKER_SECRET` (API only, random, ≥ 32 chars, required): encrypts the BitLocker recovery keys. Keep a copy in a password manager:
+  without it the stored keys can't be read, and it can't be swapped for a new one.
 - Web env: `API_URL=https://<api project>.vercel.app`, `COOKIE_DOMAIN=` (empty: `vercel.app` cookies must be
   host-only), `COOKIE_SECURE=true`.
 - Each project only builds when its own folder changed: Ignored Build Step is
@@ -37,7 +39,7 @@ Two Vercel projects from this repo plus one Supabase project:
 
 1. Create a **Docker Compose** resource pointing at this repo (`docker-compose.yml` at the root).
 2. Fill in the environment variables listed in `.env.example` (Coolify picks them up from the compose file).
-   Required: `DATABASE_URL`, `JWT_SECRET` (≥ 32 chars), `S3_REGION`, `S3_BUCKET`,
+   Required: `DATABASE_URL`, `JWT_SECRET` (≥ 32 chars), `BITLOCKER_SECRET` (≥ 32 chars, keep a copy elsewhere), `S3_REGION`, `S3_BUCKET`,
    `SEED_ADMIN_PASSWORD`. The `DATABASE_URL` login must be allowed to create roles (Postgres' default superuser is).
 3. Attach your HTTPS domain to the `web` service only (port 3000). `api` has no published port and no domain: it is
    reachable just from `web` over the internal Docker network, and the browser never talks to it directly.

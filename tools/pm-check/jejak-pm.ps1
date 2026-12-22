@@ -21,7 +21,7 @@
     Login ke Jejak, cocokkan tiap file di folder hasil ke aset (nomor aset, hostname, serial BIOS)
     dan ke jadwal PM aset itu yang belum selesai, tampilkan rencana, tanya Y/N, lalu unggah.
     Aset yang belum ada dibuat (kalau file punya nomor aset dan unit diisi). File yang berhasil
-    dipindah ke hasil\terkirim, catatan di hasil\upload-log-<waktu>.csv.
+    dipindah ke hasil\terkirim dan recovery key-nya dihapus dari file, catatan di hasil\upload-log-<waktu>.csv.
 #>
 param(
   # Menu (default), Check, Upload, atau Full (cek lalu langsung upload).
@@ -546,8 +546,46 @@ function Invoke-PmUpload {
     return $null
   }
 
+  # ---------------------------------------------------------------- hapus recovery key dari file terkirim
+
+  $keyPattern = "\d{6}(?:-\d{6}){7}"
+  function Get-RecoveryKeys([string]$Text) {
+    [regex]::Matches($Text, $keyPattern) | ForEach-Object { $_.Value } | Sort-Object -Unique
+  }
+
+  # Menimpa recovery key dengan XXXXXX langsung di file yang sama (panjang sama, tanpa salinan), lalu dibaca ulang.
+  function Clear-RecoveryKeys($File) {
+    $utf8 = New-Object System.Text.UTF8Encoding($false)
+    $text = $utf8.GetString([IO.File]::ReadAllBytes($File.FullName))
+    $clean = $utf8.GetBytes([regex]::Replace($text, $keyPattern, ((@("XXXXXX") * 8) -join "-")))
+    $stream = New-Object System.IO.FileStream($File.FullName, [IO.FileMode]::Open, [IO.FileAccess]::Write, [IO.FileShare]::None)
+    try { $stream.Write($clean, 0, $clean.Length); $stream.SetLength($clean.Length); $stream.Flush($true) } finally { $stream.Dispose() }
+    if (@(Get-RecoveryKeys ([IO.File]::ReadAllText($File.FullName))).Count -gt 0) { throw "key masih terbaca di file" }
+  }
+
+  # Semua file di folder terkirim, termasuk sisa versi lama alat ini. Key hanya dihapus kalau Jejak memastikan
+  # semua key di file itu sudah tersimpan; kalau ragu, file dibiarkan apa adanya.
+  function Clear-SentFiles {
+    $dir = Join-Path $Folder "terkirim"
+    if ($DryRun -or -not (Test-Path -LiteralPath $dir)) { return }
+    $cleaned = 0
+    foreach ($f in @(Get-ChildItem -LiteralPath $dir -Filter *.json -File)) {
+      try {
+        $keys = @(Get-RecoveryKeys ([IO.File]::ReadAllText($f.FullName)))
+        if ($keys.Count -eq 0) { continue }
+        $known = @((Invoke-Api "POST" "/bitlocker/known" @{ recoveryKeys = $keys }).known)
+        if (@($keys | Where-Object { $known -notcontains $_ }).Count -gt 0) { throw "ada key yang belum tersimpan di Jejak. Pindahkan file ini ke folder hasil lalu upload lagi" }
+        Clear-RecoveryKeys $f
+        $cleaned++
+      } catch {
+        Write-Host "  Recovery key di terkirim\$($f.Name) TIDAK dihapus: $_" -ForegroundColor Yellow
+      }
+    }
+    if ($cleaned -gt 0) { Write-Host "  Recovery key sudah tersimpan di Jejak dan dihapus dari $cleaned file di folder terkirim." -ForegroundColor Green }
+  }
+
   $files = Get-ChildItem -LiteralPath $Folder -Filter *.json -File | Sort-Object Name
-  if (-not $files) { Write-Host "Tidak ada file .json di $Folder" -ForegroundColor Yellow; return }
+  if (-not $files) { Write-Host "Tidak ada file .json di $Folder" -ForegroundColor Yellow; Clear-SentFiles; return }
 
   $log = New-Object System.Collections.ArrayList
   function Add-Log($File, [string]$Status, [string]$Asset, [string]$Message) {
@@ -765,6 +803,7 @@ function Invoke-PmUpload {
 
   # ---------------------------------------------------------------- ringkasan
 
+  Clear-SentFiles
   $stamp = [DateTime]::UtcNow.AddHours(7).ToString("yyyyMMdd-HHmmss")
   $logFile = Join-Path $Folder "upload-log-$stamp.csv"
   $log | Export-Csv -LiteralPath $logFile -NoTypeInformation -Encoding UTF8
@@ -867,7 +906,7 @@ if ($Mode -eq "Check") {
   $keluar = $false
   while (-not $keluar) {
     Write-Host ""
-    Write-Host "Jejak PM v2026.12.22-e  |  Created with SatuInti" -ForegroundColor Cyan
+    Write-Host "Jejak PM v2026.12.22-f  |  Created with SatuInti" -ForegroundColor Cyan
     Write-Host "  1. Cek laptop ini lalu langsung upload ke Jejak (disarankan)"
     Write-Host "  2. Cek laptop saja (hasil disimpan ke folder hasil)"
     Write-Host "  3. Upload folder hasil ke Jejak"

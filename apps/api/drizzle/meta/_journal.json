@@ -78,6 +78,13 @@
       "when": 1797920209236,
       "tag": "0010_login_throttle_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797922397047,
+      "tag": "0011_bitlocker_encryption",
+      "breakpoints": true
     }
   ]
 }

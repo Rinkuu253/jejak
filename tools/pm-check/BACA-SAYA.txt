@@ -25,7 +25,9 @@ Cara pakai:
 Data yang dikumpulkan: checklist PM, model, serial BIOS, CPU, RAM, OS, disk, TPM, domain/Entra ID,
 BitLocker (status, ID, dan RECOVERY KEY), lisensi Windows/Office (5 karakter terakhir), Office
 terpasang, kartu jaringan (MAC asli, IP), kesehatan baterai.
-Karena berisi recovery key, simpan folder "hasil" dengan aman dan hapus dari flashdisk setelah diunggah.
+Sebelum diunggah, file di folder "hasil" berisi recovery key: jaga flashdisknya dan unggah secepatnya.
+Setelah diunggah, key dihapus dari file begitu Jejak memastikan key itu sudah tersimpan. File yang key-nya
+belum tersimpan tidak disentuh dan namanya ditampilkan di layar.
 
 Opsional: licenses.csv (kolom BU,Version,PIDKEY) di folder ini supaya lisensi Office dicocokkan ke BU.
 Hanya 5 karakter terakhir kunci yang dipakai. Jangan dibagikan atau dimasukkan ke repo.
@@ -37,7 +39,7 @@ Yang dilakukan saat upload:
   - Kalau aset punya jadwal PM yang belum selesai, PM-nya dimulai lalu hasil diunggah.
     Centang manual teknisi tidak ditimpa.
   - Satu laptop dengan beberapa file: hanya yang terbaru yang diunggah.
-  - File yang berhasil dipindah ke hasil\terkirim. Catatan lengkap di hasil\upload-log-<waktu>.csv.
+  - File yang berhasil dipindah ke hasil\terkirim, tanpa recovery key. Catatan lengkap di hasil\upload-log-<waktu>.csv.
   - Aset baru belum punya jadwal PM: buat jadwalnya di Jejak, lalu upload lagi.
 
 Akun Jejak yang dipakai butuh akses: Aset lihat, Aset tambah (untuk aset baru), PM ubah.

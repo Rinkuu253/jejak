@@ -537,12 +537,29 @@ export const bitlockerKeys = pgTable(
     assetId: uuid("asset_id").notNull().references(() => assets.id, { onDelete: "cascade" }),
     drive: text("drive").notNull(),
     keyId: text("key_id"),
+    /** Encrypted by the API (security/recovery-key.ts); the database never sees the key itself. */
     recoveryKey: text("recovery_key").notNull(),
+    recoveryKeyHash: text("recovery_key_hash"),
     reportedBy: uuid("reported_by").references(() => users.id),
     firstSeenAt: ts("first_seen_at").notNull().defaultNow(),
     lastSeenAt: ts("last_seen_at").notNull().defaultNow(),
   },
-  (t) => [unique("bitlocker_keys_asset_key").on(t.assetId, t.recoveryKey)],
+  (t) => [
+    unique("bitlocker_keys_asset_hash").on(t.assetId, t.recoveryKeyHash),
+    check("bitlocker_keys_sealed_check", sql`${t.recoveryKey} LIKE 'v1.%' AND ${t.recoveryKeyHash} IS NOT NULL`),
+  ],
+);
+
+/** Who opened which recovery key. Append-only for the app login. */
+export const bitlockerKeyViews = pgTable(
+  "bitlocker_key_views",
+  {
+    id: id(),
+    keyId: uuid("key_id").notNull().references(() => bitlockerKeys.id),
+    userId: uuid("user_id").notNull().references(() => users.id),
+    viewedAt: ts("viewed_at").notNull().defaultNow(),
+  },
+  (t) => [index("bitlocker_key_views_viewed_at_idx").on(t.viewedAt)],
 );
 
 /**

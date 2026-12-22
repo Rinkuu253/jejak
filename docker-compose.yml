@@ -24,6 +24,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:?}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-12h}
       WEB_PROXY_SECRET: ${WEB_PROXY_SECRET:-}
+      # Locks the BitLocker recovery keys. Keep a copy outside the server.
+      BITLOCKER_SECRET: ${BITLOCKER_SECRET:?}
       # AWS S3. Leave the keys empty to use an instance/IAM role instead.
       S3_REGION: ${S3_REGION:?}
       S3_BUCKET: ${S3_BUCKET:?}

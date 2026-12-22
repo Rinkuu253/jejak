@@ -8,6 +8,7 @@ import { DOCUMENT_RULES, DOCUMENT_TYPES } from "../../domain/documents";
 import { DEFAULT_CHECKLIST } from "../../domain/maintenance";
 import { DEFAULT_ROLES, MENUS } from "../../domain/permissions";
 import { hashPassword } from "../security/password";
+import { openRecoveryKey, recoveryKeyHash, sealRecoveryKey, SEALED_PREFIX } from "../security/recovery-key";
 import { demoAssets, demoDeviceInfo, demoPeople } from "./demo-data";
 import * as s from "./schema";
 import { permissionRows } from "../repositories/role.repository";
@@ -24,6 +25,7 @@ export async function bootstrap() {
     // Two deployments building at once must not migrate the same database side by side.
     await owner`select pg_advisory_lock(hashtext('jejak:bootstrap'))`;
     await migrate(odb, { migrationsFolder: "./drizzle" });
+    await sealRecoveryKeys(owner);
     await ensureAppRole(owner);
     await closeSupabaseDataApi(owner);
     await upsertReferenceData(odb);
@@ -31,6 +33,31 @@ export async function bootstrap() {
   } finally {
     await owner.end();
   }
+}
+
+/**
+ * Encrypts recovery keys stored before migration 0011, then has Postgres check that none is left readable. Stops the
+ * deploy when BITLOCKER_SECRET is not the one the stored keys were encrypted with.
+ */
+async function sealRecoveryKeys(owner: postgres.Sql) {
+  await owner.begin(async (tx) => {
+    const [{ foreign }] = await tx<{ foreign: number }[]>`
+      select count(*)::int as foreign from bitlocker_keys where recovery_key like 'v1.%' and not starts_with(recovery_key, ${SEALED_PREFIX})`;
+    if (foreign > 0) {
+      throw new Error(`BITLOCKER_SECRET does not match ${foreign} stored BitLocker recovery key(s). Put back the previous value; with this one they can't be read.`);
+    }
+    const plain = await tx<{ id: string; assetId: string; key: string }[]>`
+      select id, asset_id as "assetId", recovery_key as key from bitlocker_keys where recovery_key not like 'v1.%' for update`;
+    for (const r of plain) {
+      const [stored] = await tx<{ key: string }[]>`
+        update bitlocker_keys set recovery_key = ${sealRecoveryKey(r.assetId, r.key)}, recovery_key_hash = ${recoveryKeyHash(r.key)}
+        where id = ${r.id} returning recovery_key as key`;
+      // The readable copy is gone after this commit, so what was stored must open again first.
+      if (openRecoveryKey(r.assetId, stored.key) !== r.key) throw new Error("An encrypted recovery key did not read back; nothing was changed.");
+    }
+    if (plain.length) console.log(`[bootstrap] encrypted ${plain.length} BitLocker recovery key(s), all read back correctly`);
+    await tx`alter table bitlocker_keys validate constraint bitlocker_keys_sealed_check`;
+  });
 }
 
 /** SCRAM-SHA-256 verifier (RFC 5802/7677, Postgres format) with a salt derived from the password, so it is stable. */
@@ -76,7 +103,7 @@ async function ensureAppRole(owner: postgres.Sql) {
     GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO ${role};
     GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO ${role};
     -- History is append-only: the app may only flip asset_events.doc_status.
-    REVOKE UPDATE, DELETE, TRUNCATE ON asset_events, kb_versions FROM ${role};
+    REVOKE UPDATE, DELETE, TRUNCATE ON asset_events, kb_versions, bitlocker_key_views FROM ${role};
     GRANT UPDATE (doc_status) ON asset_events TO ${role};
   `);
 }

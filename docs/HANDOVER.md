@@ -288,7 +288,7 @@ Editor template checklist memang tidak punya papan desain; tampilannya hanya dis
   (`domain/maintenance.ts`). Item terisi: 3, 6, 7, 8, 11, 12 (hanya dengan `-RequiredApps`), 13, 16, 17, 18, 19, 22.
   Yang gagal dibaca ditandai `check`, bukan `ok`.
 - `device` di laporan (teks datar, maks 200 karakter per nilai) juga memuat isi referensi sysinfo Mat: domain/Entra ID, TPM,
-  BitLocker per drive (status, ID, dan recovery key di `bitlocker_N_recovery_key`; keputusan Mat 21 Des 2026. File laporannya berisi rahasia, lihat §6.7a), lisensi Windows/Office
+  BitLocker per drive (status, ID, dan recovery key di `bitlocker_N_recovery_key`; keputusan Mat 21 Des 2026. File laporannya berisi rahasia sampai diunggah; setelah itu key di file `terkirim` ditimpa `XXXXXX`, lihat §6.7a), lisensi Windows/Office
   (5 karakter terakhir, dicocokkan ke `licenses.csv` opsional yang di-.gitignore), Office C2R, NIC fisik (MAC asli, mode, IP),
   baterai dari `powercfg /batteryreport` (health, cycle). Kueri lisensi dan baterai jalan paralel (runspace).
 - Kartu "Pengecekan otomatis" di `MaintenanceDetailScreen.tsx` memakai hasil ini.
@@ -321,7 +321,15 @@ Editor template checklist memang tidak punya papan desain; tampilannya hanya dis
   `bitlocker.view`. Migrasi menyalakannya untuk role yang boleh mengubah role (Admin IT); role lain diatur di menu Role.
 - RLS mengikuti aset (`asset_visible`), bukan `unit_id`. Key lama tetap disimpan dan ditandai **Key lama** kalau laporan
   terbaru memuat key lain untuk drive yang sama.
-- Key disimpan sebagai teks biasa di database, dan belum ada catatan siapa yang membuka key.
+- **Enkripsi** (migrasi `0011`, `infrastructure/security/recovery-key.ts`): kolom `recovery_key` berisi AES-256-GCM yang terikat ke `asset_id`,
+  dengan kunci turunan `BITLOCKER_SECRET` di env API. `recovery_key_hash` (HMAC) dipakai untuk mengenali key yang sama. Constraint
+  `bitlocker_keys_sealed_check` menolak key yang masih terbaca. Bootstrap mengenkripsi key lama sekali jalan.
+- **`BITLOCKER_SECRET` wajib disimpan juga di luar server** (password manager). Kalau hilang, semua key di Jejak tidak bisa dibaca;
+  satu-satunya jalan adalah menjalankan alat PM lagi di laptop yang masih bisa dibuka. Nilai yang berbeda dari yang dipakai mengenkripsi
+  membuat deploy berhenti di bootstrap, jadi versi lama tetap jalan. Belum ada fitur ganti kunci.
+- **Catatan pembukaan**: setiap `GET /bitlocker/:id/key` menulis `bitlocker_key_views` di transaksi yang sama (append-only untuk `aset_app`).
+  Tampil di tab **Riwayat dibuka** (`GET /bitlocker/views`).
+- `POST /bitlocker/known` (izin `pm.update`) menjawab key mana saja yang sudah tersimpan. Alat PM memakainya sebelum menghapus key dari file.
 
 ### 6.7b Daftar MAC (`/network`) dan Merek & tipe laptop (`/laptop-models`), migrasi `0006`
 

@@ -767,11 +767,26 @@ export interface BitlockerRow {
   lastSeenAt: Date;
   /** False when a newer report showed a different key for the same drive. */
   isCurrent: boolean;
+  lastViewedAt: Date | null;
+  lastViewedBy: string | null;
+}
+export interface BitlockerViewRow {
+  id: string;
+  assetNumber: string;
+  hostname: string | null;
+  drive: string;
+  keyId: string | null;
+  viewedBy: string | null;
+  viewedAt: Date;
 }
 export interface BitlockerRepository {
   save(assetId: string, keys: RecoveryKey[], by: string): Promise<void>;
+  /** Which of these keys are stored, on any asset this person may see. */
+  known(recoveryKeys: string[]): Promise<string[]>;
   list(f: BitlockerFilter): Promise<{ items: BitlockerRow[]; total: number }>;
-  reveal(id: string): Promise<string | null>;
+  /** Returns the key and records that `by` opened it. */
+  reveal(id: string, by: string): Promise<string | null>;
+  views(f: BitlockerFilter): Promise<{ items: BitlockerViewRow[]; total: number }>;
 }
 
 // ---------------------------------------------------------------- MAC addresses
