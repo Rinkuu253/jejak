@@ -8,7 +8,7 @@ import { DOCUMENT_RULES, DOCUMENT_TYPES } from "../../domain/documents";
 import { DEFAULT_CHECKLIST } from "../../domain/maintenance";
 import { DEFAULT_ROLES, MENUS } from "../../domain/permissions";
 import { hashPassword } from "../security/password";
-import { recoveryKeyHash, sealRecoveryKey, SEALED_PREFIX } from "../security/recovery-key";
+import { openRecoveryKey, recoveryKeyHash, sealRecoveryKey, SEALED_PREFIX } from "../security/recovery-key";
 import { demoAssets, demoDeviceInfo, demoPeople } from "./demo-data";
 import * as s from "./schema";
 import { permissionRows } from "../repositories/role.repository";
@@ -49,9 +49,13 @@ async function sealRecoveryKeys(owner: postgres.Sql) {
     const plain = await tx<{ id: string; assetId: string; key: string }[]>`
       select id, asset_id as "assetId", recovery_key as key from bitlocker_keys where recovery_key not like 'v1.%' for update`;
     for (const r of plain) {
-      await tx`update bitlocker_keys set recovery_key = ${sealRecoveryKey(r.assetId, r.key)}, recovery_key_hash = ${recoveryKeyHash(r.key)} where id = ${r.id}`;
+      const [stored] = await tx<{ key: string }[]>`
+        update bitlocker_keys set recovery_key = ${sealRecoveryKey(r.assetId, r.key)}, recovery_key_hash = ${recoveryKeyHash(r.key)}
+        where id = ${r.id} returning recovery_key as key`;
+      // The readable copy is gone after this commit, so what was stored must open again first.
+      if (openRecoveryKey(r.assetId, stored.key) !== r.key) throw new Error("An encrypted recovery key did not read back; nothing was changed.");
     }
-    if (plain.length) console.log(`[bootstrap] encrypted ${plain.length} BitLocker recovery key(s)`);
+    if (plain.length) console.log(`[bootstrap] encrypted ${plain.length} BitLocker recovery key(s), all read back correctly`);
     await tx`alter table bitlocker_keys validate constraint bitlocker_keys_sealed_check`;
   });
 }
