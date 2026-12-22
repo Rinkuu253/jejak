@@ -448,6 +448,25 @@ export const deviceReports = pgTable(
   (t) => [oneOf("device_reports_matched_by_check", t.matchedBy, v.MATCHED_BY)],
 );
 
+/**
+ * BitLocker recovery keys from the PM tool, kept out of assets.device_info and device_reports.payload.
+ * No unit_id: row level security follows the asset, so the keys move along when the asset changes unit.
+ */
+export const bitlockerKeys = pgTable(
+  "bitlocker_keys",
+  {
+    id: id(),
+    assetId: uuid("asset_id").notNull().references(() => assets.id, { onDelete: "cascade" }),
+    drive: text("drive").notNull(),
+    keyId: text("key_id"),
+    recoveryKey: text("recovery_key").notNull(),
+    reportedBy: uuid("reported_by").references(() => users.id),
+    firstSeenAt: ts("first_seen_at").notNull().defaultNow(),
+    lastSeenAt: ts("last_seen_at").notNull().defaultNow(),
+  },
+  (t) => [unique("bitlocker_keys_asset_key").on(t.assetId, t.recoveryKey)],
+);
+
 export const pmResults = pgTable(
   "pm_results",
   {

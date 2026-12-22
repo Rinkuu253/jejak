@@ -102,6 +102,21 @@ export const DEVICE_INFO_LABEL: Record<string, string> = {
   os: "Sistem operasi",
   battery: "Baterai",
   encryption: "Enkripsi disk",
+  computer_name: "Nama komputer",
+  bios_serial: "Nomor seri BIOS",
+  bios_version: "Versi BIOS",
+  ram_gb: "RAM",
+  drive_sistem: "Drive sistem",
+  disk_sistem_gb: "Ukuran drive sistem",
+  battery_serial: "Nomor seri baterai",
+  windows_license: "Lisensi Windows",
+  office_installed: "Office terpasang",
+  office_license: "Lisensi Office",
+  domain: "Domain",
+  entra_id: "Entra ID",
+  net: "Jaringan",
+  tpm: "TPM",
+  bitlocker: "BitLocker",
 };
 
 /** Master spec keys (assets.spec) from the asset master import. */

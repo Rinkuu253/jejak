@@ -8,8 +8,9 @@ import { TabLink } from "@/components/blocks/TabLink";
 import { TimelineItem } from "@/components/blocks/TimelineItem";
 import { TD, TH } from "@/components/sections/AssetTable";
 import type { Asset, AssetDocument, AssetEvent, AuditEntry, FileRecord, PmEntry, Unit } from "@/lib/api";
+import { deviceGroups } from "@/lib/device-info";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { AUDIT_RESULT_META, DEVICE_INFO_LABEL, DOC_STATUS_META, EVENT_META, FILE_KIND_LABEL, PM_STATUS_META, SPEC_LABEL } from "@/lib/labels";
+import { AUDIT_RESULT_META, DOC_STATUS_META, EVENT_META, FILE_KIND_LABEL, PM_STATUS_META, SPEC_LABEL } from "@/lib/labels";
 
 export const TAB_KEYS = ["history", "spec", "audit", "pm", "docs", "system"] as const;
 export type TabKey = (typeof TAB_KEYS)[number];
@@ -25,11 +26,12 @@ interface Props {
   maintenance: PmEntry[];
   tab: TabKey;
   canDocs: boolean;
+  canBitlocker: boolean;
 }
 
 const PAD = "flex flex-col gap-3.5 px-6 py-5";
 
-export function AssetTabs({ asset, unit, events, documents, files, audits, maintenance, tab, canDocs }: Props) {
+export function AssetTabs({ asset, unit, events, documents, files, audits, maintenance, tab, canDocs, canBitlocker }: Props) {
   const base = `/assets/${encodeURIComponent(asset.assetNumber)}`;
   const tabs = TAB_KEYS.filter((k) => k !== "docs" || canDocs);
   return (
@@ -40,7 +42,7 @@ export function AssetTabs({ asset, unit, events, documents, files, audits, maint
         ))}
       </div>
       {tab === "history" && <History events={events} />}
-      {tab === "spec" && <Spec asset={asset} />}
+      {tab === "spec" && <Spec asset={asset} canBitlocker={canBitlocker} />}
       {tab === "audit" && <Audits audits={audits} />}
       {tab === "pm" && <Maintenance rows={maintenance} />}
       {tab === "docs" && canDocs && <Documents documents={documents} files={files} />}
@@ -77,11 +79,14 @@ function History({ events }: { events: AssetEvent[] }) {
   );
 }
 
-function Spec({ asset }: { asset: Asset }) {
+function Spec({ asset, canBitlocker }: { asset: Asset; canBitlocker: boolean }) {
   const master = Object.entries(asset.spec).filter(([, v]) => v);
-  const device = Object.entries(asset.deviceInfo).filter(([k, v]) => k !== "checked_at" && v !== null && v !== "");
+  // Some reports leave the BIOS serial and host name out of the device data; the asset has its own copy.
+  const hasDevice = Object.keys(asset.deviceInfo).some((k) => k !== "checked_at");
+  const device = hasDevice ? deviceGroups({ bios_serial: asset.biosSerial, computer_name: asset.hostname, ...asset.deviceInfo }) : [];
   const checkedAt = typeof asset.deviceInfo.checked_at === "string" ? asset.deviceInfo.checked_at : null;
-  const grid = "m-0 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-x-6 gap-y-3.5";
+  const encrypted = Object.keys(asset.deviceInfo).some((k) => /^bitlocker_\d+$/.test(k));
+  const grid = "m-0 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-x-6 gap-y-3.5";
   if (master.length === 0 && device.length === 0) {
     return <div className={PAD}><EmptyState title="Belum ada spesifikasi">Spesifikasi terisi dari data master atau dari pengecekan perangkat saat maintenance.</EmptyState></div>;
   }
@@ -89,10 +94,10 @@ function Spec({ asset }: { asset: Asset }) {
     <div className={PAD}>
       {master.length > 0 && (
         <>
-          <h3 className="t-strong m-0">Dari data master aset</h3>
+          <h3 className="t-section m-0">Dari data master aset</h3>
           <dl className={grid}>
             {master.map(([k, v]) => <DefinitionItem key={k} label={SPEC_LABEL[k] ?? k}>{v}</DefinitionItem>)}
-            {asset.hostname && <DefinitionItem label="Hostname">{asset.hostname}</DefinitionItem>}
+            {!hasDevice && asset.hostname && <DefinitionItem label="Nama komputer">{asset.hostname}</DefinitionItem>}
           </dl>
         </>
       )}
@@ -101,10 +106,21 @@ function Spec({ asset }: { asset: Asset }) {
           <div className="flex gap-3 rounded-md bg-page px-4 py-3 text-ink-muted">
             Data di bawah diambil dari pengecekan perangkat saat maintenance{checkedAt ? ` · ${formatDate(checkedAt)}` : ""}.
           </div>
-          <dl className={grid}>
-            {device.map(([k, v]) => <DefinitionItem key={k} label={DEVICE_INFO_LABEL[k] ?? k}>{String(v)}</DefinitionItem>)}
-            {asset.biosSerial && <DefinitionItem label="Nomor seri BIOS">{asset.biosSerial}</DefinitionItem>}
-          </dl>
+          {device.map((g) => (
+            <section key={g.title} className="flex flex-col gap-3 border-b border-line-subtle pb-5 last:border-b-0 last:pb-0">
+              <h3 className="t-section m-0">{g.title}</h3>
+              <dl className={grid}>
+                {g.fields.map((f) => (
+                  <DefinitionItem key={f.key} label={f.label}>
+                    {f.lines.map((line, i) => <span key={i} className="block break-words">{line}</span>)}
+                  </DefinitionItem>
+                ))}
+              </dl>
+              {g.title === "Keamanan" && encrypted && canBitlocker && (
+                <Link href={`/bitlocker?q=${encodeURIComponent(asset.assetNumber)}`} className="t-label self-start">Buka recovery key di BitLocker database</Link>
+              )}
+            </section>
+          ))}
         </>
       )}
     </div>

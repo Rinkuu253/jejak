@@ -107,6 +107,7 @@ checklist hanya boleh punya satu panduan terbit.
 | Data aset | Daftar, filter, detail, impor/ekspor Excel, cetak label | `assets` |
 | Catat perubahan | Serah terima dan kejadian lain | `record` |
 | Maintenance | Kampanye, jadwal, pengerjaan PM, template checklist | `pm` |
+| BitLocker database | Recovery key laptop per drive, dicari lewat nomor aset, nama komputer, pemakai, atau ID key. Key baru tampil setelah klik **Lihat key** | `bitlocker` (bawaan hanya Admin IT) |
 | Dokumen | Berita Acara, unggah scan, arsip lama, aturan wajib | `docs` |
 | Audit fisik | Stock opname | `assets` |
 | Laporan | Statistik PM dan umur aset | `report` |

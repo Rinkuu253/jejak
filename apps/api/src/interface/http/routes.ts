@@ -22,6 +22,7 @@ import { errorPlugin } from "./error-plugin";
 import { documentRoutes } from "./document-routes";
 import { masterRoutes } from "./master-routes";
 import { auditRoutes } from "./audit-routes";
+import { bitlockerRoutes } from "./bitlocker-routes";
 import { knowledgeRoutes } from "./knowledge-routes";
 import { pmRoutes } from "./pm-routes";
 import { reportRoutes } from "./report-routes";
@@ -48,6 +49,7 @@ export const routes = new Elysia()
   .use(pmRoutes)
   .use(knowledgeRoutes)
   .use(auditRoutes)
+  .use(bitlockerRoutes)
   .use(reportRoutes)
   .get("/health", () => ({ ok: true }))
 

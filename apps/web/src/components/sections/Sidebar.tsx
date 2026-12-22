@@ -13,6 +13,7 @@ const MAIN: Item[] = [
   { menu: "assets", href: "/audits", icon: "check", label: "Audit fisik", match: (p) => p.startsWith("/audits"), ready: true },
   { menu: "record", href: "/record", icon: "plusCircle", label: "Catat perubahan", match: (p) => p.startsWith("/record"), ready: true },
   { menu: "pm", href: "/maintenance", icon: "wrench", label: "Maintenance", match: (p) => p.startsWith("/maintenance"), ready: true },
+  { menu: "bitlocker", href: "/bitlocker", icon: "key", label: "BitLocker database", match: (p) => p.startsWith("/bitlocker"), ready: true },
   { menu: "docs", href: "/documents", icon: "file", label: "Dokumen", match: (p) => p.startsWith("/documents"), ready: true },
   { menu: "report", href: "/reports", icon: "chart", label: "Laporan", match: (p) => p.startsWith("/reports"), ready: true },
 ];

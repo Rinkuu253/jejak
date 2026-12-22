@@ -1,3 +1,4 @@
+import type { RecoveryKey } from "../domain/bitlocker";
 import type { AssetState, EventType } from "../domain/asset";
 import type { DocMode } from "../domain/documents";
 import type { MenuDef } from "../domain/permissions";
@@ -731,7 +732,31 @@ export interface ReportRepository {
   scheduleRows(campaignId: string): Promise<ScheduleExportRow[]>;
 }
 
+// ---------------------------------------------------------------- BitLocker database
+
+export interface BitlockerFilter { unitId?: string; q?: string; page: number; pageSize: number }
+/** One recovery key without the key itself. */
+export interface BitlockerRow {
+  id: string;
+  assetId: string;
+  assetNumber: string;
+  description: string | null;
+  hostname: string | null;
+  picName: string | null;
+  drive: string;
+  keyId: string | null;
+  lastSeenAt: Date;
+  /** False when a newer report showed a different key for the same drive. */
+  isCurrent: boolean;
+}
+export interface BitlockerRepository {
+  save(assetId: string, keys: RecoveryKey[], by: string): Promise<void>;
+  list(f: BitlockerFilter): Promise<{ items: BitlockerRow[]; total: number }>;
+  reveal(id: string): Promise<string | null>;
+}
+
 export interface Repos {
+  bitlocker: BitlockerRepository;
   reports: ReportRepository;
   audits: AuditRepository;
   kb: KbRepository;

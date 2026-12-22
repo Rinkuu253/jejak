@@ -50,7 +50,7 @@ export async function AssetDetailScreen({ assetNumber, tab }: { assetNumber: str
         <CurrentStateCard asset={data.asset} since={since} lastAudit={data.audits.find((a) => a.at) ?? null} />
         <MasterDataCard asset={data.asset} />
       </div>
-      <AssetTabs {...data} tab={active} canDocs={canDocs} />
+      <AssetTabs {...data} tab={active} canDocs={canDocs} canBitlocker={session.permissions.includes("bitlocker.view")} />
     </>
   );
 }

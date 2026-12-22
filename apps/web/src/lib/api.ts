@@ -356,6 +356,21 @@ export interface AuditCandidate {
   picDepartment: string | null;
 }
 
+// ---------------------------------------------------------------- BitLocker database
+
+export interface BitlockerRow {
+  id: string;
+  assetId: string;
+  assetNumber: string;
+  description: string | null;
+  hostname: string | null;
+  picName: string | null;
+  drive: string;
+  keyId: string | null;
+  lastSeenAt: string;
+  isCurrent: boolean;
+}
+
 // ---------------------------------------------------------------- reports
 
 export interface ReportOverview {
