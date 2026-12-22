@@ -134,7 +134,7 @@ Skrip PowerShell yang **hanya membaca** informasi laptop Windows dan menulis sat
 pengaturan, tidak memasang apa pun, tidak memakai jaringan.
 
 **Cara pakai**
-1. Di laptop yang dicek: `Jejak-PM.bat` → menu 1 (atau `powershell -ExecutionPolicy Bypass -File .\jejak-pm.ps1 -Mode Check -AssetNumber ACM-IT8024-NBK002`)
+1. Di laptop yang dicek: `Jejak-PM.bat` → menu 2 (atau `powershell -ExecutionPolicy Bypass -File .\jejak-pm.ps1 -Mode Check -AssetNumber ACM-IT8024-NBK002`)
 2. Opsional: `-RequiredApps "Google Chrome","Microsoft Office"` untuk mengecek aplikasi standar.
 3. Jalankan **sebagai administrator** supaya BitLocker dan sebagian data baterai terbaca.
 4. Di Jejak: **Maintenance → buka PM aset → kartu "Pengecekan otomatis" → unggah file `report-….json` tadi.**
@@ -147,12 +147,12 @@ diberikan), 13 antivirus, 16 firewall (termasuk firewall antivirus pihak ketiga 
 Yang tidak bisa dibaca skrip ditandai **cek manual**, tidak pernah diisi "baik" secara asal. Item fisik (kebersihan,
 kondisi casing, kabel, dsb.) tetap diperiksa teknisi.
 
-**Paket 1 folder (`tools/pm-check/`)**: salin foldernya ke flashdisk. Isinya hanya `Jejak-PM.bat` (menu: 1 cek laptop, minta admin sendiri;
-2 upload dengan rencana + Y/N, buat aset baru, mulai PM) dan `jejak-pm.ps1`. Unit aset baru diatur di baris atas file .bat. Petunjuk singkat ada di `BACA-SAYA.txt`.
+**Paket 1 folder (`tools/pm-check/`)**: salin foldernya ke flashdisk. Isinya hanya `Jejak-PM.bat` (menu: 1 cek laptop lalu langsung upload, 2 cek saja, minta admin sendiri;
+3 upload dengan rencana + Y/N, buat aset baru, mulai PM) dan `jejak-pm.ps1`. Unit aset baru diatur di baris atas file .bat. Petunjuk singkat ada di `BACA-SAYA.txt`.
 
-**Unggah banyak hasil sekaligus (`tools/pm-check/jejak-pm.ps1` (menu 2))**
+**Unggah banyak hasil sekaligus (`tools/pm-check/jejak-pm.ps1` (menu 3))**
 Kumpulkan file hasil dari banyak laptop di satu folder, lalu dari laptop yang ada internetnya:
-`Jejak-PM.bat` → menu 2 (rencana ditampilkan dulu, lalu konfirmasi Y/N). Skrip mencocokkan tiap file ke aset (nomor aset, lalu hostname, lalu serial BIOS) dan ke
+`Jejak-PM.bat` → menu 3 (rencana ditampilkan dulu, lalu konfirmasi Y/N). Skrip mencocokkan tiap file ke aset (nomor aset, lalu hostname, lalu serial BIOS) dan ke
 jadwal PM aset itu yang belum selesai, lalu mengunggahnya. PM yang belum dimulai dilewati, kecuali pakai `-StartPm`.
 Kalau satu aset punya beberapa file, hanya yang terbaru yang diunggah. File yang berhasil dipindah ke subfolder
 `terkirim`, dan semua hasil dicatat di `upload-log-<waktu>.csv`. Akun butuh akses ubah PM.
