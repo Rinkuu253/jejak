@@ -356,6 +356,8 @@ export interface ScheduleDetail extends ScheduleRow {
   /** storageKey/mimeType are for server-side use (PDF photos) and are stripped before the API responds. */
   photos: (FileRecord & { kind: string; storageKey?: string; mimeType?: string })[];
   report: { receivedAt: Date; matchedBy: string | null; itemCount: number } | null;
+  /** Signed-report document created when the PM finishes (only when the document rules ask for one). */
+  reportDocument: { id: string; docNumber: string; status: string } | null;
 }
 export type SchedulePatch = Partial<{
   agreedWith: string | null;
@@ -679,6 +681,8 @@ export interface AuditItemRecord {
   scannedAt: Date | null;
   scannedByName: string | null;
   note: string | null;
+  /** A change was recorded for this asset after the audit marked it "beda lokasi" or "tidak ada". */
+  followedUp: boolean;
 }
 export interface AuditDetail extends AuditSummary { items: AuditItemRecord[] }
 export interface AuditCandidate {

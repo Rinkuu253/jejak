@@ -7,12 +7,14 @@ import { Chip } from "@/components/elements/Chip";
 import { Icon } from "@/components/elements/Icon";
 import { SubmitButton } from "@/components/blocks/SubmitButton";
 import { TD, TH } from "@/components/sections/AssetTable";
+import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
 
 export function ArchiveUploadForm({ prefixes }: { prefixes: { prefix: string; label: string }[] }) {
   const [state, run] = useActionState<ArchiveState, FormData>(archiveAction, {});
   const [pending, start] = useTransition();
   const [mode, setMode] = useState<"check" | "save">("check");
+  const [missing, setMissing] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [checkedFor, setCheckedFor] = useState<string | null>(null);
 
@@ -33,10 +35,11 @@ export function ArchiveUploadForm({ prefixes }: { prefixes: { prefix: string; la
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <label className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed border-line-control bg-page p-8 text-center">
+      <label className={cn("flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed bg-page p-8 text-center", missing ? "border-danger-fg" : "border-line-control")}>
         <span className="flex text-primary"><Icon name="upload" size={32} /></span>
         <span className="t-strong">{picked ? picked.split(":")[0] : "Pilih file arsip (bisa banyak sekaligus)"}</span>
         <span className="t-label text-ink-muted">PDF, JPG atau PNG · maks. 200 file · maks. 20 MB per file</span>
+        {missing && <span role="alert" className="t-label font-medium text-danger-fg">Pilih file dulu.</span>}
         <input
           name="files"
           type="file"
@@ -44,8 +47,13 @@ export function ArchiveUploadForm({ prefixes }: { prefixes: { prefix: string; la
           required
           accept="application/pdf,image/*"
           className="sr-only"
+          onInvalid={(e) => {
+            e.preventDefault();
+            setMissing(true);
+          }}
           onChange={(e) => {
             const list = e.target.files;
+            setMissing(false);
             setPicked(list && list.length ? `${list.length} file dipilih:${[...list].map((f) => f.name + f.size).join("|")}` : null);
           }}
         />

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { planAction, type PmState } from "@/actions/maintenance";
 import { ButtonLink } from "@/components/elements/Button";
 import { Input, Select, Textarea } from "@/components/elements/Input";
@@ -23,6 +24,13 @@ export function PlanForm({ schedule: s, technicians, backHref }: { schedule: Sch
   const allowed = (v: string) =>
     v === "it" ? true : v === "escalation" ? atLimit && !escalated : !atLimit && !escalated;
   const defaultRequester = escalated ? "it" : atLimit ? "escalation" : "user";
+  const initial = { date: s.plannedAt ? dateInputValue(new Date(s.plannedAt)) : s.dueDate, time: s.plannedAt ? timeInputValue(s.plannedAt) : "09:00" };
+  const [slot, setSlot] = useState(initial);
+  const [requester, setRequester] = useState(defaultRequester);
+  // Who asked and why only matter once an existing slot actually moves (same rules as planSchedule in the API).
+  const moving = !!s.plannedAt && (slot.date !== initial.date || slot.time !== initial.time);
+  const needsReason = late || requester === "it" || requester === "escalation" || lastAllowed;
+  const needsApprover = moving && requester === "escalation";
   return (
     <div className="flex flex-col gap-6">
       <form onSubmit={onSubmit} className="flex flex-col gap-5 rounded-lg border border-line bg-card p-6">
@@ -45,12 +53,12 @@ export function PlanForm({ schedule: s, technicians, backHref }: { schedule: Sch
         )}
         <div className="grid grid-cols-2 gap-3">
           <FormField label="Tanggal">
-            <Input name="date" type="date" min={late ? today : s.windowStart} max={late ? undefined : s.windowEnd} defaultValue={s.plannedAt ? dateInputValue(new Date(s.plannedAt)) : s.dueDate} required />
+            <Input name="date" type="date" min={late ? today : s.windowStart} max={late ? undefined : s.windowEnd} value={slot.date} onChange={(e) => setSlot({ ...slot, date: e.target.value })} required />
           </FormField>
-          <FormField label="Jam"><Input name="time" type="time" defaultValue={s.plannedAt ? timeInputValue(s.plannedAt) : "09:00"} required /></FormField>
+          <FormField label="Jam"><Input name="time" type="time" value={slot.time} onChange={(e) => setSlot({ ...slot, time: e.target.value })} required /></FormField>
         </div>
-        <FormField label="Disepakati dengan" hint="Kosongkan kalau belum ada kesepakatan.">
-          <Input name="agreedWith" defaultValue={s.agreedWith ?? ""} placeholder="Nama atasan pemakai" />
+        <FormField label="Disepakati dengan" hint={needsApprover ? "Nama yang menyetujui tanggal final, mis. manager." : "Kosongkan kalau belum ada kesepakatan."}>
+          <Input name="agreedWith" defaultValue={s.agreedWith ?? ""} placeholder="Nama atasan pemakai" required={needsApprover} />
         </FormField>
         <FormField label="Lewat">
           <Select name="agreedVia" defaultValue={s.agreedVia ?? "whatsapp"}>
@@ -64,28 +72,22 @@ export function PlanForm({ schedule: s, technicians, backHref }: { schedule: Sch
           </Select>
         </FormField>
         {!s.plannedAt && late && (
-          <FormField label="Alasan terlambat" hint="Wajib diisi.">
+          <FormField label="Alasan terlambat">
             <Textarea name="reason" className="min-h-[72px]" placeholder="mis. pemakai cuti panjang" required />
           </FormField>
         )}
-        {s.plannedAt && (
+        {moving && (
           <>
-            <FormField label="Kalau ganti jadwal, siapa yang minta?">
-              <Select name="requestedBy" defaultValue={defaultRequester}>
+            <FormField label="Siapa yang minta ganti jadwal?">
+              <Select name="requestedBy" value={requester} onChange={(e) => setRequester(e.target.value)}>
                 {Object.entries(REQUESTED_BY_LABEL).map(([v, l]) => <option key={v} value={v} disabled={!allowed(v)}>{l}</option>)}
               </Select>
             </FormField>
             <FormField
               label="Alasan"
-              hint={
-                late || atLimit || escalated
-                  ? "Wajib diisi."
-                  : lastAllowed
-                    ? "Wajib kalau pemakai yang minta: ini penggantian terakhir yang diizinkan. Selalu wajib kalau tim IT yang minta."
-                    : "Wajib kalau tim IT yang minta."
-              }
+              hint={lastAllowed && !atLimit && (requester === "user" || requester === "no_show") ? "Ini penggantian terakhir yang diizinkan." : undefined}
             >
-              <Textarea name="reason" className="min-h-[72px]" placeholder="mis. closing akhir bulan" />
+              <Textarea name="reason" className="min-h-[72px]" placeholder="mis. closing akhir bulan" required={needsReason} />
             </FormField>
           </>
         )}

@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { apiFetch } from "@/lib/api";
+import { safeBack } from "@/lib/back";
 
 export interface RecordEventState { error?: string; at?: number }
 
@@ -9,6 +10,7 @@ export async function recordEventAction(_: RecordEventState, form: FormData): Pr
   // Empty strings / empty file inputs are dropped so optional API fields stay absent.
   const body = new FormData();
   for (const [k, v] of form.entries()) {
+    if (k === "from") continue;
     if (typeof v === "string" ? v.trim() === "" : v.size === 0) continue;
     body.append(k, v);
   }
@@ -17,5 +19,5 @@ export async function recordEventAction(_: RecordEventState, form: FormData): Pr
   if (res.status === 401) redirect("/login");
   const data = await res.json().catch(() => null);
   if (!res.ok) return { error: data?.message ?? "Gagal menyimpan perubahan", at: Date.now() };
-  redirect(`/assets/${encodeURIComponent(data.assetNumber)}`);
+  redirect(safeBack(form.get("from")?.toString(), `/assets/${encodeURIComponent(data.assetNumber)}?saved=${encodeURIComponent(String(form.get("type")))}`));
 }

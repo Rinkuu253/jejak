@@ -9,6 +9,7 @@ import { AllDocumentsTable, WaitingTable } from "@/components/sections/DocumentT
 import { DocumentRulesTable } from "@/components/sections/DocumentRulesTable";
 import { FilterForm } from "@/components/sections/FilterForm";
 import { api, requireCan, selectedUnit, type DocumentList, type DocumentRule, type DocumentTypeOption } from "@/lib/api";
+import { withFrom } from "@/lib/back";
 import { DOC_TYPE_SHORT } from "@/lib/labels";
 
 export interface DocumentsParams { tab?: string; q?: string; type?: string; page?: string; pageSize?: string }
@@ -62,7 +63,7 @@ export async function DocumentsScreen({ params }: { params: DocumentsParams }) {
           {tab === "waiting" && (
             <>
               <p className="m-0 text-ink-muted">Sudah dicetak tapi scan bertanda tangan belum diupload.</p>
-              <WaitingTable rows={list.items} uploadHref={(id) => `/documents/${id}/scan`} canUpload={can("docs.create")} />
+              <WaitingTable rows={list.items} uploadHref={(id) => withFrom(`/documents/${id}/scan`, href({}))} canUpload={can("docs.create")} />
             </>
           )}
           {tab === "all" && (
@@ -78,7 +79,7 @@ export async function DocumentsScreen({ params }: { params: DocumentsParams }) {
               />
               <AllDocumentsTable
                 rows={list.items}
-                uploadHref={(id) => `/documents/${id}/scan`}
+                uploadHref={(id) => withFrom(`/documents/${id}/scan`, href({}))}
                 canUpload={can("docs.create")}
                 footer={list.total > 0 && <Pagination page={page} pageSize={pageSize} total={list.total} noun="dokumen" href={(p) => href({ page: String(p) })} />}
               />

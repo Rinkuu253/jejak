@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/elements/Input";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 export function PageSizeSelect({ value, options = [10, 25, 50] }: { value: number; options?: number[] }) {
@@ -7,10 +8,12 @@ export function PageSizeSelect({ value, options = [10, 25, 50] }: { value: numbe
   const path = usePathname();
   const params = useSearchParams();
   return (
-    <label className="t-label flex items-center gap-2 text-ink-muted">
+    <div className="t-label flex items-center gap-2 text-ink-muted">
       Baris per halaman
-      <select
-        className="focus-ring box-border h-9 w-[84px] rounded-md border border-line-control bg-card px-2 text-[14px] text-ink"
+      <Select
+        compact
+        className="w-[76px]"
+        aria-label="Baris per halaman"
         value={value}
         onChange={(e) => {
           const qs = new URLSearchParams(params);
@@ -22,7 +25,7 @@ export function PageSizeSelect({ value, options = [10, 25, 50] }: { value: numbe
         {options.map((o) => (
           <option key={o} value={o}>{o}</option>
         ))}
-      </select>
-    </label>
+      </Select>
+    </div>
   );
 }

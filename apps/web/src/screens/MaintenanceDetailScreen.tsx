@@ -4,11 +4,13 @@ import { Button, ButtonLink, buttonClass } from "@/components/elements/Button";
 import { Card } from "@/components/elements/Card";
 import { Chip } from "@/components/elements/Chip";
 import { Icon } from "@/components/elements/Icon";
-import { ConfirmCard, FindingsCard, FinishForm, PhotosCard, ReportUpload, StartButton } from "@/components/sections/PmCards";
+import { ConfirmCard, FindingsCard, PhotosCard, ReportUpload } from "@/components/sections/PmCards";
+import { ScrollTop } from "@/components/blocks/ScrollTop";
+import { PmSteps } from "@/components/sections/PmSteps";
 import { PmChecklist } from "@/components/sections/PmChecklist";
 import { api, ApiError, requireCan, type Person, type ScheduleDetail } from "@/lib/api";
 import { formatDate, formatDateTime, formatRange, formatSlot } from "@/lib/format";
-import { AGREED_VIA_LABEL, PM_CONDITION_LABEL, PM_STATUS_META } from "@/lib/labels";
+import { AGREED_VIA_LABEL, PM_STATUS_META } from "@/lib/labels";
 
 const Info = ({ label, title, children }: { label: string; title: string; children: React.ReactNode }) => (
   <Card className="gap-1">
@@ -28,10 +30,10 @@ export async function MaintenanceDetailScreen({ id }: { id: string }) {
     throw e;
   });
   const s = data.schedule;
-  const canUpdate = session.permissions.includes("pm.update");
+  const can = (p: string) => session.permissions.includes(p);
+  const canUpdate = can("pm.update");
   const working = s.status === "in_progress" && canUpdate;
   const status = PM_STATUS_META[s.status] ?? { label: s.status, tone: "neutral" as const };
-  const todo = s.items.filter((i) => !i.result || i.result.result === "check").length;
   const minutes = s.startedAt ? Math.round(((s.finishedAt ? new Date(s.finishedAt).getTime() : Date.now()) - new Date(s.startedAt).getTime()) / 60_000) : null;
 
   return (
@@ -66,25 +68,11 @@ export async function MaintenanceDetailScreen({ id }: { id: string }) {
           ) : (
             <Button disabled title="Laporan PDF tersedia setelah PM dimulai"><Icon name="file" />Lihat laporan PDF</Button>
           )}
-          {canUpdate && ["planned", "agreed", "overdue"].includes(s.status) && (
-            <>
-              {s.status !== "agreed" && <ButtonLink href={`/maintenance?campaign=${s.campaignId}&tab=all&plan=${s.id}`}>Atur jadwal</ButtonLink>}
-              <StartButton id={s.id} />
-            </>
-          )}
-          {working && <FinishForm id={s.id} todo={todo} />}
         </div>
       </header>
 
-      {s.status === "done" && (
-        <div className="flex flex-wrap items-center gap-3 rounded-lg bg-success-bg px-4 py-3 text-success-fg">
-          <Icon name="check" size={18} strokeWidth={2.5} />
-          <span>
-            Selesai {s.finishedAt ? formatDateTime(s.finishedAt) : ""} · kondisi {(PM_CONDITION_LABEL[s.overallCondition ?? ""] ?? "—").toLowerCase()}
-            {s.nextDueDate && ` · PM berikutnya sekitar ${formatDate(s.nextDueDate)}`}
-          </span>
-        </div>
-      )}
+      <ScrollTop />
+      <PmSteps s={s} canUpdate={canUpdate} canDocs={can("docs.view")} canUpload={can("docs.create")} />
 
       <section aria-label="Info PM" className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4">
         <Info label="Jadwal" title={s.plannedAt ? formatSlot(s.plannedAt) : `${formatDate(s.dueDate)} (belum disepakati)`}>
@@ -108,10 +96,6 @@ export async function MaintenanceDetailScreen({ id }: { id: string }) {
           Perkiraan {s.estMinutes} menit · teknisi {s.technicianName ?? "belum ditentukan"} · {s.templateName}
         </Info>
       </section>
-
-      {s.status !== "in_progress" && s.status !== "done" && canUpdate && (
-        <p className="m-0 rounded-md bg-page px-4 py-3 text-ink-muted">Checklist bisa diisi setelah PM dimulai.</p>
-      )}
 
       <PmChecklist
         scheduleId={s.id}

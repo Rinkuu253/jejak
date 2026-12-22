@@ -19,8 +19,6 @@ export function UnitForm({ unit, canEdit, canDelete }: { unit?: UnitDetail; canE
     <div className="flex flex-col gap-6">
       <form onSubmit={onSubmit} className="flex flex-col gap-6 rounded-lg border border-line bg-card p-6">
         <fieldset disabled={!canEdit} className="m-0 flex flex-col gap-6 border-0 p-0">
-          <input type="hidden" name="id" value={unit?.id ?? ""} />
-
           <FormSection title="Identitas">
             <FormField label="Nama unit" hint="Bebas ditulis, boleh diubah kapan saja.">
               <Input name="name" defaultValue={unit?.name} placeholder="mis. PT Contoh Sejahtera" required />
@@ -37,6 +35,7 @@ export function UnitForm({ unit, canEdit, canDelete }: { unit?: UnitDetail; canE
             <FormField label="Catatan"><Textarea name="note" defaultValue={unit?.note ?? ""} placeholder="Alamat atau keterangan lain" /></FormField>
             <Checkbox name="active" label="Unit aktif" defaultChecked={unit?.isActive ?? true} />
           </FormSection>
+          <input type="hidden" name="id" value={unit?.id ?? ""} />
         </fieldset>
 
         <p className="t-caption m-0 text-ink-muted">ID unit dibuat otomatis saat disimpan dan tidak pernah berubah, walaupun nama unit diganti.</p>

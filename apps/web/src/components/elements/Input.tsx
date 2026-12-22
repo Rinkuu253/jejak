@@ -1,19 +1,22 @@
-import type { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
-import { cn } from "@/lib/cn";
+"use client";
 
-const CONTROL =
-  "focus-ring box-border w-full rounded-md border border-line-control bg-card px-3 text-[14px] leading-5 text-ink placeholder:text-ink-muted";
+import type { InputHTMLAttributes, TextareaHTMLAttributes } from "react";
+import { cn } from "@/lib/cn";
+import { CONTROL } from "@/lib/control";
+import { useFieldProps } from "@/lib/field-context";
+
+export { Select } from "@/components/elements/Select";
+
+/** Centres the browser's file button in the field and makes it look like ours. */
+const FILE =
+  "cursor-pointer py-[5px] pl-1.5 file:mr-3 file:h-8 file:cursor-pointer file:rounded-sm file:border-0 file:bg-primary-soft file:px-3 file:text-[13px] file:font-medium file:text-primary";
 
 export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cn(CONTROL, "h-[var(--control-height)]", className)} {...rest} />;
-}
-
-export function Select({ className, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select className={cn(CONTROL, "h-[var(--control-height)]", className)} {...rest} />;
+  return <input {...useFieldProps()} className={cn(CONTROL, "h-[var(--control-height)]", rest.type === "file" && FILE, className)} {...rest} />;
 }
 
 export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cn(CONTROL, "min-h-24 resize-y py-3", className)} {...rest} />;
+  return <textarea {...useFieldProps()} className={cn(CONTROL, "min-h-24 resize-y py-3", className)} {...rest} />;
 }
 
 export function Checkbox({ label, className, ...rest }: { label: string } & Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {

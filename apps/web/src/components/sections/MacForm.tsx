@@ -8,6 +8,7 @@ import { FormMessage } from "@/components/blocks/FormMessage";
 import { FormFooter, FormSection } from "@/components/blocks/FormSection";
 import { SubmitButton } from "@/components/blocks/SubmitButton";
 import { ButtonLink } from "@/components/elements/Button";
+import { SuggestInput } from "@/components/elements/SuggestInput";
 import { Input, Select, Textarea } from "@/components/elements/Input";
 import type { MacRow, NetworkHost, Unit } from "@/lib/api";
 import { useFormAction } from "@/lib/use-form-action";
@@ -31,7 +32,14 @@ export function MacForm({ row, hosts, units, defaultUnitId, canEdit, canDelete }
           <FormSection title="Perangkat">
             {fromPm && <p className="m-0 text-ink-muted">Data ini dari alat PM dan diperbarui setiap kali laptopnya dicek. Yang bisa diubah hanya catatannya.</p>}
             <FormField label="Hostname" hint={fromPm ? undefined : "Kalau cocok dengan hostname atau nomor aset yang sudah terdaftar, MAC ini langsung tersambung ke asetnya."}>
-              <Input name="host" list="mac-hosts" defaultValue={row?.hostname ?? row?.assetNumber ?? ""} placeholder="mis. LAPTOP-IT01" required autoComplete="off" readOnly={fromPm} />
+              <SuggestInput
+                name="host"
+                options={hosts.filter((h) => h.unitId === unitId && h.hostname).map((h) => ({ value: h.hostname!, label: h.hostname!, hint: h.assetNumber }))}
+                defaultValue={row?.hostname ?? row?.assetNumber ?? ""}
+                placeholder="mis. LAPTOP-IT01"
+                required
+                readOnly={fromPm}
+              />
             </FormField>
             <FormField label="MAC address" hint={fromPm ? undefined : "Boleh pakai titik dua, strip, atau tanpa pemisah."}>
               <Input name="mac" defaultValue={row?.mac} placeholder="mis. 3C-52-82-AA-BB-01" required autoComplete="off" readOnly={fromPm} />
@@ -47,13 +55,11 @@ export function MacForm({ row, hosts, units, defaultUnitId, canEdit, canDelete }
             )}
           </FormSection>
           <FormSection title="Detail">
-            <FormField label="Kartu jaringan"><Input name="adapter" list="mac-adapters" defaultValue={row?.adapter ?? ""} placeholder="mis. Wi-Fi" readOnly={fromPm} /></FormField>
+            <FormField label="Kartu jaringan"><SuggestInput name="adapter" options={["Wi-Fi", "Ethernet", "Bluetooth"]} defaultValue={row?.adapter ?? ""} placeholder="mis. Wi-Fi" readOnly={fromPm} /></FormField>
             <FormField label="IP"><Input name="ip" defaultValue={row?.lastIp ?? ""} placeholder="mis. 192.168.1.20" readOnly={fromPm} /></FormField>
             <FormField label="Catatan"><Textarea name="note" defaultValue={row?.note ?? ""} /></FormField>
           </FormSection>
           <input type="hidden" name="id" value={row?.id ?? ""} />
-          <datalist id="mac-hosts">{hosts.filter((h) => h.unitId === unitId).map((h) => <option key={h.id} value={h.hostname!}>{h.assetNumber}</option>)}</datalist>
-          <datalist id="mac-adapters"><option value="Wi-Fi" /><option value="Ethernet" /><option value="Bluetooth" /></datalist>
         </fieldset>
         <FormMessage state={state} />
         {canEdit && (

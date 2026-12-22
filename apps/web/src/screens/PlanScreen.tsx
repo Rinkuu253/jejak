@@ -2,9 +2,10 @@ import { notFound, redirect } from "next/navigation";
 import { ButtonLink } from "@/components/elements/Button";
 import { PageHeader } from "@/components/blocks/PageHeader";
 import { PlanForm } from "@/components/sections/PlanForm";
+import { safeBack } from "@/lib/back";
 import { api, ApiError, requireCan, type Person, type ScheduleDetail } from "@/lib/api";
 
-export async function PlanScreen({ id }: { id: string }) {
+export async function PlanScreen({ id, from }: { id: string; from?: string }) {
   const session = await requireCan("pm.view");
   if (!session.permissions.includes("pm.update")) redirect("/maintenance");
   const plan = await api<{ schedule: ScheduleDetail; technicians: Person[] }>(`/pm/schedules/${encodeURIComponent(id)}`).catch((e) => {
@@ -13,16 +14,17 @@ export async function PlanScreen({ id }: { id: string }) {
   });
   if (!plan) notFound();
   const s = plan.schedule;
+  const back = safeBack(from, `/maintenance?campaign=${s.campaignId}`);
 
   return (
     <>
       <PageHeader
         title="Atur jadwal"
         subtitle={<span className="t-id text-[13px]">{s.assetNumber} · {s.picName ?? "Stok IT"}</span>}
-        actions={<ButtonLink href="/maintenance" scroll={false}>Kembali ke daftar</ButtonLink>}
+        actions={<ButtonLink href={back} scroll={false}>Kembali</ButtonLink>}
       />
       <div className="max-w-[720px]">
-        <PlanForm key={s.id} schedule={s} technicians={plan.technicians} backHref="/maintenance" />
+        <PlanForm key={s.id} schedule={s} technicians={plan.technicians} backHref={back} />
       </div>
     </>
   );

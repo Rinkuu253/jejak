@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { createAuditAction, type AuditState } from "@/actions/audits";
 import { Button } from "@/components/elements/Button";
 import { Input, Radio, Select } from "@/components/elements/Input";
-import { FormField } from "@/components/blocks/FormField";
+import { FormField, RequiredNote } from "@/components/blocks/FormField";
 import { FormMessage } from "@/components/blocks/FormMessage";
 import { SubmitButton } from "@/components/blocks/SubmitButton";
 import type { AuditCandidate } from "@/lib/api";
@@ -69,7 +69,7 @@ export function CreateAuditForm({ candidates, unitId, unitName }: { candidates: 
         <FormField label="Nama audit">
           <Input name="title" required placeholder="mis. Audit Semester 1 · ACM · Gedung A" />
         </FormField>
-        <FormField label="Lokasi (opsional)" hint="Label saja, untuk membedakan audit di daftar.">
+        <FormField label="Lokasi" hint="Label saja, untuk membedakan audit di daftar.">
           <Input name="location" placeholder="mis. Gedung A · Lt.2" />
         </FormField>
       </div>
@@ -145,7 +145,8 @@ export function CreateAuditForm({ candidates, unitId, unitName }: { candidates: 
       )}
 
       <FormMessage state={state} />
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <RequiredNote className="mr-auto" />
         <SubmitButton pending={pending} pendingLabel="Membuat…">
           {scope === "all" ? `Mulai audit (${candidates.length} aset)` : `Mulai audit (${picked.size} aset)`}
         </SubmitButton>

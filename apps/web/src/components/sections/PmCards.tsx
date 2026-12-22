@@ -28,7 +28,7 @@ import { useFormAction } from "@/lib/use-form-action";
 
 const Head = ({ id, title, children }: { id: string; title: string; children?: React.ReactNode }) => (
   <div className="flex flex-wrap items-center justify-between gap-3">
-    <h2 id={id} className="t-section m-0">{title}</h2>
+    <h2 id={id} className="t-section m-0 scroll-mt-5">{title}</h2>
     {children}
   </div>
 );
@@ -44,34 +44,34 @@ function useResetOnSuccess(state: PmState) {
 
 // ---------------------------------------------------------------- header actions
 
-export function StartButton({ id }: { id: string }) {
+export function StartButton({ id, primary }: { id: string; primary: boolean }) {
   const [state, onSubmit, pending] = useFormAction<PmState>(startAction, {});
   return (
     <form onSubmit={onSubmit} className="flex flex-col items-end gap-2">
       <input type="hidden" name="id" value={id} />
-      <SubmitButton pending={pending} pendingLabel="Memulai…">Mulai PM</SubmitButton>
+      <SubmitButton variant={primary ? "primary" : "secondary"} pending={pending} pendingLabel="Memulai…">Mulai PM</SubmitButton>
       {state.error && <span role="alert" className="t-label text-danger-fg">{state.error}</span>}
     </form>
   );
 }
 
-export function FinishForm({ id, todo }: { id: string; todo: number }) {
+export function FinishForm({ id }: { id: string }) {
   const [open, setOpen] = useState(false);
   const [state, onSubmit, pending] = useFormAction<PmState>(finishAction, {});
-  if (state.notice) return <p role="status" className="m-0 rounded-md bg-success-bg px-4 py-3 text-success-fg">{state.notice}</p>;
   if (!open) return <Button variant="primary" onClick={() => setOpen(true)}>Selesaikan PM</Button>;
   return (
-    <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3 rounded-lg border border-line bg-card p-3">
+    <form onSubmit={onSubmit} className="flex flex-wrap items-start gap-3">
       <input type="hidden" name="id" value={id} />
-      <FormField label="Kondisi akhir perangkat">
+      <FormField label="Kondisi akhir perangkat" className="w-[230px]">
         <Select name="overallCondition" required defaultValue="">
           <option value="" disabled>Pilih kondisi</option>
           {Object.entries(PM_CONDITION_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </Select>
       </FormField>
-      <Button onClick={() => setOpen(false)}>Batal</Button>
-      <SubmitButton pending={pending} pendingLabel="Menyimpan…">Selesai</SubmitButton>
-      {todo > 0 && <span className="t-label w-full text-warning-fg">{todo} item masih belum dicek.</span>}
+      <div className="flex gap-3 pt-[22px]">
+        <Button onClick={() => setOpen(false)}>Batal</Button>
+        <SubmitButton pending={pending} pendingLabel="Menyimpan…">Selesai</SubmitButton>
+      </div>
       {state.error && <span role="alert" className="t-label w-full text-danger-fg">{state.error}</span>}
     </form>
   );
@@ -85,8 +85,10 @@ export function ReportUpload({ id }: { id: string }) {
   return (
     <form ref={form} onSubmit={onSubmit} className="flex flex-col gap-2">
       <input type="hidden" name="id" value={id} />
-      <div className="flex flex-wrap items-end gap-2">
-        <Input name="file" type="file" accept=".json,application/json" required className="flex-[1_1_200px] pt-2.5" aria-label="File hasil alat PM" />
+      <div className="flex flex-wrap items-start gap-2">
+        <FormField label="File hasil alat PM" hideLabel className="flex-[1_1_200px]">
+          <Input name="file" type="file" accept=".json,application/json" required />
+        </FormField>
         <SubmitButton variant="secondary" pending={pending} pendingLabel="Membaca…">Upload</SubmitButton>
       </div>
       <FormMessage state={state} />
@@ -162,8 +164,8 @@ export function FindingsCard({ id, items, findings, canWork }: { id: string; ite
             </Select>
           </FormField>
           <div className="grid grid-cols-2 gap-3">
-            <FormField label="Tindakan (opsional)"><Input name="actionTaken" /></FormField>
-            <FormField label="Part diganti (opsional)"><Input name="partReplaced" /></FormField>
+            <FormField label="Tindakan"><Input name="actionTaken" /></FormField>
+            <FormField label="Part diganti"><Input name="partReplaced" /></FormField>
           </div>
           <FormMessage state={state} />
           <div className="flex justify-end gap-2">

@@ -207,6 +207,8 @@ export interface ScheduleDetail extends ScheduleRow {
   findings: Finding[];
   photos: (FileRecord & { kind: string })[];
   report: { receivedAt: string; matchedBy: string | null; itemCount: number } | null;
+  /** The signed-report document made when the PM is finished; missing when the rules don't ask for one. */
+  reportDocument?: { id: string; docNumber: string; status: DocumentStatus } | null;
 }
 export interface ImportIssue { row: number | null; level: "error" | "warning" | "info"; message: string }
 export interface ImportReport { dryRun: boolean; total: number; inserted: number; updated: number; skipped: number; assigned: number; issues: ImportIssue[] }
@@ -343,6 +345,8 @@ export interface AuditItem {
   scannedAt: string | null;
   scannedByName: string | null;
   note: string | null;
+  /** A change was recorded for this asset after the audit marked it. */
+  followedUp?: boolean;
 }
 export interface AuditDetail extends AuditSummary { items: AuditItem[] }
 export interface AuditCandidate {

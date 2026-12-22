@@ -5,6 +5,7 @@ import { createAssetAction, updateAssetAction } from "@/actions/assets";
 import type { FormState } from "@/actions/master";
 import { ButtonLink } from "@/components/elements/Button";
 import { Input, Select, Textarea } from "@/components/elements/Input";
+import { SuggestInput } from "@/components/elements/SuggestInput";
 import { FormField } from "@/components/blocks/FormField";
 import { FormFooter, FormSection } from "@/components/blocks/FormSection";
 import { FormMessage } from "@/components/blocks/FormMessage";
@@ -34,6 +35,8 @@ export function AssetForm({ units, defaultUnitId, options, edit }: {
   const people = options.people.filter((p) => p.unitId === unitId);
   const v = edit?.values ?? {};
   const back = edit ? `/assets/${encodeURIComponent(edit.assetNumber)}` : "/assets";
+  const brands = [...new Set(options.laptopModels.map((m) => m.brand))];
+  const models = [...new Set(options.laptopModels.map((m) => m.name))];
   const singleUnit = !!edit || units.length < 2;
 
   return (
@@ -66,7 +69,7 @@ export function AssetForm({ units, defaultUnitId, options, edit }: {
           )}
           <FormField label="Deskripsi"><Input name="asset_description" defaultValue={v.asset_description} placeholder="mis. BA17ITBAN006" /></FormField>
           <FormField label="Grup aset" hint="Dipakai untuk filter Jenis dan template maintenance.">
-            <Input name="asset_group" defaultValue={v.asset_group} placeholder="mis. IT.NBPC-ACM" list="asset-groups" />
+            <SuggestInput name="asset_group" defaultValue={v.asset_group} placeholder="mis. IT.NBPC-ACM" options={options.groups} />
           </FormField>
           <FormField label="No. seri"><Input name="serial_number" defaultValue={v.serial_number} /></FormField>
           <FormField label="Tingkat kritis">
@@ -90,7 +93,7 @@ export function AssetForm({ units, defaultUnitId, options, edit }: {
                 {people.map((p) => <option key={p.id} value={p.id}>{p.fullName}{p.department ? ` · ${p.department}` : ""}</option>)}
               </Select>
             </FormField>
-            <FormField label="Lokasi"><Input name="location" placeholder="mis. Kantor pusat · Lt.5" list="asset-locations" /></FormField>
+            <FormField label="Lokasi"><SuggestInput name="location" placeholder="mis. Kantor pusat · Lt.5" options={options.locations} /></FormField>
             <FormField label="Kondisi">
               <Select name="condition" defaultValue="new">
                 <option value="">Belum diisi</option>
@@ -107,25 +110,18 @@ export function AssetForm({ units, defaultUnitId, options, edit }: {
           <div className={GRID}>
             {g.fields.map((f) => (
               <FormField key={f.key} label={f.label} hint={f.hint}>
-                <Input
+                <SuggestInput
                   name={f.key}
                   defaultValue={v[f.key]}
                   placeholder={f.placeholder}
                   inputMode={f.numeric ? "numeric" : undefined}
-                  list={f.departments ? "asset-departments" : f.key === "manufacture" ? "laptop-brands" : f.key === "machine_device_name" ? "laptop-names" : undefined}
+                  options={f.departments ? options.departments : f.key === "manufacture" ? brands : f.key === "machine_device_name" ? models : []}
                 />
               </FormField>
             ))}
           </div>
         </FormSection>
       ))}
-
-      <datalist id="asset-groups">{options.groups.map((x) => <option key={x} value={x} />)}</datalist>
-      <datalist id="asset-departments">{options.departments.map((x) => <option key={x} value={x} />)}</datalist>
-      <datalist id="asset-locations">{options.locations.map((x) => <option key={x} value={x} />)}</datalist>
-
-      <datalist id="laptop-brands">{[...new Set(options.laptopModels.map((m) => m.brand))].map((x) => <option key={x} value={x} />)}</datalist>
-      <datalist id="laptop-names">{[...new Set(options.laptopModels.map((m) => m.name))].map((x) => <option key={x} value={x} />)}</datalist>
 
       {edit && (
         <p className="t-caption m-0 text-ink-muted">

@@ -51,7 +51,7 @@ export function PmChecklist({ scheduleId, items, canWork, aside }: { scheduleId:
     <div className="flex flex-wrap items-start gap-5">
       <Card as="section" flush aria-labelledby="h-check" className="min-w-0 flex-[3_1_680px]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-          <h2 id="h-check" className="t-section m-0">Checklist</h2>
+          <h2 id="h-check" className="t-section m-0 scroll-mt-5">Checklist</h2>
           <span className="t-label text-ink-muted">Baik {counts.ok} · Bermasalah {counts.ng} · Belum dicek {counts.todo}</span>
         </div>
         {state.error && <p role="alert" className="m-0 bg-danger-bg px-5 py-3 text-danger-fg">{state.error}</p>}
@@ -78,7 +78,7 @@ export function PmChecklist({ scheduleId, items, canWork, aside }: { scheduleId:
                     {group && (
                       <tr><td colSpan={5} className="border-b border-line-subtle bg-page px-4 py-2 font-semibold">{group}</td></tr>
                     )}
-                    <tr className="group">
+                    <tr id={`item-${it.id}`} className="group scroll-mt-24 target:bg-primary-soft">
                       <td className={cn(TD, "text-ink-muted")}>{n + 1}</td>
                       <td className={TD}>
                         {it.label}

@@ -9,10 +9,11 @@ export function UnitSelect({ units, value, canSeeAll }: { units: { id: string; n
   const [pending, start] = useTransition();
   const [target, setTarget] = useState("");
   return (
-    <label className="flex items-center gap-2">
+    <div className="flex min-w-0 items-center gap-2">
       <span className="t-label text-ink-muted">Unit</span>
       <Select
-        className="w-auto min-w-[220px] font-medium"
+        aria-label="Unit"
+        className="w-[240px] font-medium"
         value={value}
         disabled={pending || (units.length < 2 && !canSeeAll)}
         onChange={(e) => {
@@ -29,6 +30,6 @@ export function UnitSelect({ units, value, canSeeAll }: { units: { id: string; n
         {canSeeAll && <option value="all">Semua unit</option>}
       </Select>
       {pending && <Splash message={`Memuat data ${target}…`} />}
-    </label>
+    </div>
   );
 }
