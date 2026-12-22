@@ -36,6 +36,50 @@ $root = $PSScriptRoot
 $hasil = Join-Path $root "hasil"
 if (-not (Test-Path -LiteralPath $hasil)) { [void](New-Item -ItemType Directory -Path $hasil) }
 
+# =============================================================== tampilan
+function Show-Title([string]$text) {
+  $line = "=" * 58
+  Write-Host ""
+  Write-Host $line -ForegroundColor Cyan
+  Write-Host ("  " + $text) -ForegroundColor Cyan
+  Write-Host $line -ForegroundColor Cyan
+}
+function Show-Step([int]$n, [int]$total, [string]$text) {
+  Write-Host ""
+  Write-Host ("[Langkah {0} dari {1}] {2}" -f $n, $total, $text) -ForegroundColor Cyan
+  Write-Host ("-" * 58) -ForegroundColor DarkGray
+}
+function Show-Banner {
+  # Gambar pembuka. Sengaja hanya karakter ASCII supaya tampil benar di semua jendela PowerShell.
+  $art = @(
+    @('   o o o    ','  ###   #####     ###    ###    #   #','          '),
+    @('  (     )   ','   #    #          #    #   #   #  # ','    o o o '),
+    @('   \   /    ','   #    ####       #    #####   ###  ','   (     )'),
+    @('    ^-^     ','#  #    #       #  #    #   #   #  # ','    \   / '),
+    @('            ',' ##     #####    ##     #   #   #   #','     ^-^  ')
+  )
+  $warna = @("Cyan", "Cyan", "Cyan", "DarkCyan", "DarkCyan")
+  Write-Host ""
+  for ($i = 0; $i -lt $art.Count; $i++) {
+    Write-Host $art[$i][0] -NoNewline -ForegroundColor DarkYellow
+    Write-Host $art[$i][1] -NoNewline -ForegroundColor $warna[$i]
+    Write-Host $art[$i][2] -ForegroundColor DarkYellow
+  }
+  $w = 62
+  $pad = { param($t) "| " + $t.PadRight($w - 4) + " |" }
+  $server = ([Uri]$ApiUrl).Host
+  Write-Host ("  +" + ("-" * ($w - 2)) + "+") -ForegroundColor DarkGray
+  Write-Host ("  " + (& $pad "Alat cek laptop dan upload aset ke Jejak")) -ForegroundColor White
+  Write-Host ("  " + (& $pad ("Komputer: {0}   Versi: 2026.12.22-g" -f $env:COMPUTERNAME))) -ForegroundColor Gray
+  Write-Host ("  " + (& $pad ("Server  : {0}" -f $server))) -ForegroundColor Gray
+  Write-Host ("  +" + ("-" * ($w - 2)) + "+") -ForegroundColor DarkGray
+  Write-Host ""
+}
+function Show-Ok([string]$text) { Write-Host ("  [OK] " + $text) -ForegroundColor Green }
+function Show-Warn([string]$text) { Write-Host ("  [!]  " + $text) -ForegroundColor Yellow }
+function Show-Bad([string]$text) { Write-Host ("  [X]  " + $text) -ForegroundColor Red }
+function Show-Info([string]$text) { Write-Host ("       " + $text) -ForegroundColor Gray }
+
 # =============================================================== cek laptop
 function Invoke-PmCheck {
   param(
@@ -446,7 +490,10 @@ function Invoke-PmCheck {
   Write-Host "Hasil pemeriksaan ($env:COMPUTERNAME)" -ForegroundColor Cyan
   foreach ($i in $items) { Write-Host ("  [{0,-5}] No {1,2}  {2}" -f $i.Result, $i.No, $i.Value) }
   Write-Host ""
-  Write-Host "Disimpan ke: $path" -ForegroundColor Green
+  $nCek = @($items | Where-Object { $_.Result -eq "check" }).Count
+  $nOk = @($items | Where-Object { $_.Result -eq "ok" }).Count
+  Write-Host ("Ringkasan: {0} item beres, {1} item perlu dicek manual, {2} item lain." -f $nOk, $nCek, ($items.Count - $nOk - $nCek)) -ForegroundColor White
+  Show-Ok "Hasil disimpan: $path"
   Write-Host $credit -ForegroundColor DarkGray
   if (-not $AssetNumber) { Write-Host "Catatan: -AssetNumber kosong; Jejak akan mencocokkan lewat serial BIOS atau hostname." -ForegroundColor Yellow }
 
@@ -528,12 +575,15 @@ function Invoke-PmUpload {
   try {
     $login = Invoke-Api "POST" "/auth/login" @{ identifier = $User; password = $password }
   } catch {
-    Write-Host "Gagal masuk: $_" -ForegroundColor Red
+    Show-Bad "Tidak bisa masuk ke Jejak."
+    Show-Info "Penyebab: $_"
+    Show-Info "Yang perlu dicek: username dan password benar, dan laptop ini terhubung ke internet."
+    Show-Info "File hasil tetap aman di folder hasil. Coba lagi nanti lewat menu 3."
     return
   }
   $script:token = $login.token
   $password = $null
-  Write-Host ("Masuk sebagai " + $(if ($login.user.name) { $login.user.name } else { $login.user.username })) -ForegroundColor Green
+  Show-Ok ("Berhasil masuk sebagai " + $(if ($login.user.name) { $login.user.name } else { $login.user.username }))
 
   # ---------------------------------------------------------------- baca file
 
@@ -808,8 +858,13 @@ function Invoke-PmUpload {
   $logFile = Join-Path $Folder "upload-log-$stamp.csv"
   $log | Export-Csv -LiteralPath $logFile -NoTypeInformation -Encoding UTF8
   Write-Host ""
-  foreach ($g in ($log | Group-Object Status)) { Write-Host ("  {0}: {1}" -f $g.Name, $g.Count) }
-  Write-Host "Log: $logFile" -ForegroundColor Green
+  $cSent = @($log | Where-Object { $_.Status -eq "terkirim" }).Count
+  $cSkip = @($log | Where-Object { $_.Status -eq "dilewati" }).Count
+  $cFail = @($log | Where-Object { $_.Status -eq "gagal" }).Count
+  Write-Host ("Ringkasan upload: {0} terkirim, {1} dilewati, {2} gagal." -f $cSent, $cSkip, $cFail) -ForegroundColor White
+  if ($cFail -gt 0) { Show-Warn "Ada yang gagal (baris merah di atas). File itu tetap di folder hasil; coba lagi lewat menu 3." }
+  elseif ($cSent -gt 0) { Show-Ok "Semua file yang diproses sudah masuk ke Jejak. Buka web Jejak untuk melihatnya." }
+  Write-Host "Catatan lengkap: $logFile" -ForegroundColor DarkGray
   Write-Host $credit -ForegroundColor DarkGray
 
 }
@@ -820,33 +875,50 @@ function Test-Admin {
   ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 }
 
+function Read-AssetNumber {
+  if ($AssetNumber) { return $AssetNumber }
+  Write-Host ""
+  Write-Host "Nomor aset laptop ini di Jejak (contoh: ACM-IT8024-NBK002)."
+  Show-Info "Tekan Enter saja kalau belum tahu. Jejak akan mencocokkan lewat serial BIOS atau nama komputer."
+  return (Read-Host "Nomor aset").Trim()
+}
+
+function Request-Admin([string]$modeName, [switch]$Wait) {
+  # Satu-satunya prompt: UAC. Yang dijalankan powershell.exe (bertanda tangan Microsoft), jadi tidak ada
+  # peringatan "Unknown Publisher" kedua. Mengembalikan $true kalau jendela admin dijalankan.
+  Write-Host "  Windows akan menanyakan izin administrator. Pilih Yes." -ForegroundColor Yellow
+  Show-Info "Izin ini perlu supaya BitLocker dan data baterai bisa dibaca."
+  $argList = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Mode $modeName"
+  if ($AssetNumber) { $argList += " -AssetNumber `"$AssetNumber`"" }
+  try {
+    if ($Wait) { Start-Process -FilePath "powershell.exe" -Verb RunAs -ArgumentList $argList -Wait }
+    else { Start-Process -FilePath "powershell.exe" -Verb RunAs -ArgumentList $argList }
+    return $true
+  } catch {
+    Show-Warn "Izin administrator ditolak. Lanjut tanpa admin (BitLocker tidak terbaca)."
+    return $false
+  }
+}
+
 function Start-Check {
+  Show-Title "CEK LAPTOP (tanpa upload)"
   if (-not (Test-Admin)) {
-    # Satu-satunya prompt: UAC. Yang dijalankan powershell.exe (bertanda tangan Microsoft), jadi tidak ada
-    # peringatan "Unknown Publisher" kedua.
-    Write-Host "Meminta izin administrator (supaya BitLocker dan data baterai terbaca)..." -ForegroundColor Yellow
-    $argList = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Mode Check"
-    if ($AssetNumber) { $argList += " -AssetNumber `"$AssetNumber`"" }
-    try { Start-Process -FilePath "powershell.exe" -Verb RunAs -ArgumentList $argList; Write-Host "Lanjut di jendela PowerShell yang baru."; return }
-    catch { Write-Host "Izin administrator ditolak; lanjut tanpa admin (BitLocker tidak terbaca)." -ForegroundColor Yellow }
+    if (Request-Admin "Check") { Show-Info "Lanjut di jendela PowerShell yang baru."; return }
   }
-  $num = $AssetNumber
-  if (-not $num) {
-    Write-Host ""
-    Write-Host "Nomor aset laptop ini di Jejak (mis. ACM-IT8024-NBK002)."
-    Write-Host "Kosongkan kalau belum tahu; Jejak mencocokkan lewat hostname atau serial BIOS."
-    $num = (Read-Host "Nomor aset").Trim()
-  }
+  $num = Read-AssetNumber
+  Show-Step 1 1 "Memeriksa laptop ini"
   Push-Location -LiteralPath $hasil
   try { Invoke-PmCheck -AssetNumber $num } finally { Pop-Location }
   Write-Host ""
-  Write-Host "File hasil ada di folder: $hasil" -ForegroundColor Green
-  Write-Host "Bawa folder ini ke laptop yang ada internet, lalu pilih menu 3 (Upload)."
+  Show-Ok "Selesai. File hasil ada di folder: $hasil"
+  Show-Info "Bawa folder ini ke laptop yang ada internet, lalu pilih menu 3 (Upload)."
 }
 
 function Start-Upload {
+  Show-Title "UPLOAD HASIL KE JEJAK"
+  Write-Host "Masuk dengan akun Jejak kamu."
   $user = (Read-Host "Username atau email Jejak").Trim()
-  if (-not $user) { Write-Host "Username kosong, upload dibatalkan." -ForegroundColor Yellow; return }
+  if (-not $user) { Show-Warn "Username kosong, upload dibatalkan."; return }
   $p = @{ Folder = $hasil; ApiUrl = $ApiUrl; User = $user; StartPm = $true; Ask = $true }
   if ($Unit) { $p["CreateAssets"] = $true; $p["Unit"] = $Unit }
   Invoke-PmUpload @p
@@ -854,32 +926,24 @@ function Start-Upload {
 
 function Start-Full {
   # Cek laptop lalu langsung upload, satu alur. Izin admin diminta sekali di awal.
+  Show-Title "CEK LAPTOP LALU UPLOAD KE JEJAK"
   if (-not (Test-Admin)) {
-    Write-Host "Meminta izin administrator (supaya BitLocker dan data baterai terbaca)..." -ForegroundColor Yellow
-    $argList = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Mode Full"
-    if ($AssetNumber) { $argList += " -AssetNumber `"$AssetNumber`"" }
-    try {
-      Start-Process -FilePath "powershell.exe" -Verb RunAs -ArgumentList $argList -Wait
-      Write-Host "Jendela administrator sudah selesai." -ForegroundColor DarkGray
-      return
-    } catch { Write-Host "Izin administrator ditolak; lanjut tanpa admin (BitLocker tidak terbaca)." -ForegroundColor Yellow }
+    Show-Step 1 3 "Izin administrator"
+    if (Request-Admin "Full" -Wait) { Show-Info "Jendela administrator sudah selesai."; return }
+  } else {
+    Show-Step 1 3 "Izin administrator"
+    Show-Ok "Sudah berjalan sebagai administrator."
   }
-  $num = $AssetNumber
-  if (-not $num) {
-    Write-Host ""
-    Write-Host "Nomor aset laptop ini di Jejak (mis. ACM-IT8024-NBK002)."
-    Write-Host "Kosongkan kalau belum tahu; Jejak mencocokkan lewat hostname atau serial BIOS."
-    $num = (Read-Host "Nomor aset").Trim()
-  }
+  $num = Read-AssetNumber
+  Show-Step 2 3 "Memeriksa laptop ini (tunggu sebentar)"
   Push-Location -LiteralPath $hasil
   try { Invoke-PmCheck -AssetNumber $num } finally { Pop-Location }
   Write-Host ""
-  Write-Host "Cek selesai. File hasil ada di: $hasil" -ForegroundColor Green
-  Write-Host "Lanjut upload ke Jejak..." -ForegroundColor Cyan
+  Show-Step 3 3 "Mengirim hasil ke Jejak"
   try { Start-Upload }
   catch {
     Show-Error $_
-    Write-Host "File hasil tetap aman di folder hasil. Upload nanti lewat menu 3." -ForegroundColor Yellow
+    Show-Info "File hasil tetap aman di folder hasil. Upload nanti lewat menu 3."
   }
 }
 
@@ -892,9 +956,10 @@ try { [void](Start-Transcript -Path $logTxt -ErrorAction Stop); $transcript = $t
 # Jendela tidak boleh langsung tertutup: error apa pun ditampilkan. Menu berulang sampai pilih 3.
 function Show-Error($e) {
   Write-Host ""
-  Write-Host ("Terjadi error: " + $e.Exception.Message) -ForegroundColor Red
-  if ($e.InvocationInfo) { Write-Host ("  di baris " + $e.InvocationInfo.ScriptLineNumber + ": " + $e.InvocationInfo.Line.Trim()) -ForegroundColor DarkGray }
-  Write-Host "Kirim file log (folder hasil) ke admin Jejak kalau perlu bantuan." -ForegroundColor Yellow
+  Show-Bad "Ada yang tidak berjalan."
+  Show-Info ("Penyebab: " + $e.Exception.Message)
+  if ($e.InvocationInfo) { Write-Host ("       (baris " + $e.InvocationInfo.ScriptLineNumber + ": " + $e.InvocationInfo.Line.Trim() + ")") -ForegroundColor DarkGray }
+  Show-Info "Foto layar ini dan kirim file log di folder hasil ke admin Jejak."
 }
 if ($Mode -eq "Check") {
   try { Start-Check } catch { Show-Error $_ }
@@ -904,25 +969,33 @@ if ($Mode -eq "Check") {
   try { Start-Full } catch { Show-Error $_ }
 } else {
   $keluar = $false
+  $firstRun = $true
   while (-not $keluar) {
+    if ($firstRun) { Show-Banner; $firstRun = $false } else { Show-Title "MENU JEJAK PM" }
+    Write-Host "  Pilih dengan mengetik angka, lalu Enter."
     Write-Host ""
-    Write-Host "Jejak PM v2026.12.22-f  |  Created with SatuInti" -ForegroundColor Cyan
-    Write-Host "  1. Cek laptop ini lalu langsung upload ke Jejak (disarankan)"
-    Write-Host "  2. Cek laptop saja (hasil disimpan ke folder hasil)"
-    Write-Host "  3. Upload folder hasil ke Jejak"
-    Write-Host "  4. Keluar"
-    $pilih = (Read-Host "Pilih (1-4)").Trim()
+    Write-Host "  1  Cek laptop ini, lalu langsung upload ke Jejak" -ForegroundColor White
+    Show-Info "Disarankan. Cukup sekali jalan; butuh internet."
+    Write-Host "  2  Cek laptop saja" -ForegroundColor White
+    Show-Info "Hasil disimpan di folder hasil. Cocok untuk laptop tanpa internet."
+    Write-Host "  3  Upload folder hasil ke Jejak" -ForegroundColor White
+    Show-Info "Untuk hasil yang sudah ada (mis. dari flashdisk)."
+    Write-Host "  4  Keluar" -ForegroundColor White
+    Write-Host ""
+    $pilih = (Read-Host "Pilihan kamu (Enter = 1)").Trim()
+    if (-not $pilih) { $pilih = "1" }
     try {
       switch ($pilih) {
         "1" { Start-Full }
         "2" { Start-Check }
         "3" { Start-Upload }
         "4" { $keluar = $true }
-        default { Write-Host "Pilihan tidak dikenal, ketik 1, 2, 3, atau 4." -ForegroundColor Yellow }
+        default { Show-Warn "Pilihan tidak dikenal. Ketik 1, 2, 3, atau 4." }
       }
     } catch { Show-Error $_ }
   }
 }
-if ($transcript) { try { [void](Stop-Transcript) } catch {}; Write-Host ""; Write-Host "Log layar: $logTxt" -ForegroundColor DarkGray }
+if ($transcript) { try { [void](Stop-Transcript) } catch {}; Write-Host ""; Write-Host "Catatan layar tersimpan: $logTxt" -ForegroundColor DarkGray }
 Write-Host ""
-Read-Host "Tekan Enter untuk menutup" | Out-Null
+Write-Host "Selesai. Terima kasih." -ForegroundColor Green
+Read-Host "Tekan Enter untuk menutup jendela" | Out-Null
