@@ -23,6 +23,7 @@ services:
       APP_ENV: ${APP_ENV:-prod}
       JWT_SECRET: ${JWT_SECRET:?}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-12h}
+      WEB_PROXY_SECRET: ${WEB_PROXY_SECRET:-}
       # AWS S3. Leave the keys empty to use an instance/IAM role instead.
       S3_REGION: ${S3_REGION:?}
       S3_BUCKET: ${S3_BUCKET:?}
@@ -58,6 +59,7 @@ services:
       PORT: 3000
       HOSTNAME: 0.0.0.0
       API_URL: http://api:3001
+      WEB_PROXY_SECRET: ${WEB_PROXY_SECRET:-}
       # Cookies are set for this domain (shared with its subdomains). Empty = host-only cookie.
       COOKIE_DOMAIN: ${COOKIE_DOMAIN:-asset-mgmt.satuinti.my.id}
       # Set to false only when serving over plain http (no TLS in front).

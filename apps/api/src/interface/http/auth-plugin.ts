@@ -4,13 +4,13 @@ import type { Permission } from "../../domain/permissions";
 import { authGateway } from "../../infrastructure/repositories/auth.gateway";
 import { verifyToken } from "../../infrastructure/security/token";
 
-/** Adds `session` (or null) to every handler. Read fresh each request so role edits, locks and deactivation apply at once. */
+/** Adds `session` (or null) to every handler. Read fresh each request so role edits, deactivation and ended sessions apply at once. */
 export const authPlugin = new Elysia({ name: "auth" }).derive({ as: "global" }, async ({ headers }) => {
   const header = headers.authorization ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
-  const userId = token ? await verifyToken(token) : null;
-  const session: Session | null = userId ? await authGateway.findSession(userId) : null;
-  return { session };
+  const claims = token ? await verifyToken(token) : null;
+  const session: Session | null = claims ? await authGateway.findSession(claims) : null;
+  return { session, claims };
 });
 
 /** beforeHandle guard: 401 when signed out, 403 when the role lacks the permission. */

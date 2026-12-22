@@ -92,14 +92,38 @@ export const users = pgTable(
     department: text("department"),
     passwordHash: text("password_hash").notNull(),
     isActive: boolean("is_active").notNull().default(true),
+    /** failed_logins and locked_until are no longer used: see login_throttle. */
     failedLogins: integer("failed_logins").notNull().default(0),
     lockedUntil: ts("locked_until"),
+    /** Tokens carry this number; raising it ends every session of the account. */
+    sessionVersion: integer("session_version").notNull().default(0),
     lastLoginAt: ts("last_login_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [index("users_unit_idx").on(t.unitId)],
 );
+
+/**
+ * Password attempts per account + address, per account (address "") and per address (account ""). `account` is a user
+ * id, or a hash of what was typed when no such user exists. Written only by the login_* SQL functions.
+ */
+export const loginThrottle = pgTable(
+  "login_throttle",
+  {
+    account: text("account").notNull(),
+    ip: text("ip").notNull(),
+    hits: integer("hits").notNull().default(0),
+    resetAt: ts("reset_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.account, t.ip] }), index("login_throttle_reset_idx").on(t.resetAt)],
+);
+
+/** Tokens signed out before they expired. Rows are dropped once the token would have expired anyway. */
+export const revokedTokens = pgTable("revoked_tokens", {
+  id: uuid("id").primaryKey(),
+  expiresAt: ts("expires_at").notNull(),
+});
 
 /**
  * People who hold assets, email accounts and (later) licences. Separate from `users`: an employee needs no login.

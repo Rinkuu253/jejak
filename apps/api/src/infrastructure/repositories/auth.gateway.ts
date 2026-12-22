@@ -13,7 +13,6 @@ export const authGateway: AuthGateway = {
       is_active: boolean;
       unit_active: boolean;
       all_units: boolean;
-      locked_until: Date | null;
     }>;
     return r
       ? {
@@ -22,17 +21,26 @@ export const authGateway: AuthGateway = {
           isActive: r.is_active,
           unitActive: r.unit_active,
           allUnits: r.all_units,
-          lockedUntil: r.locked_until ? new Date(r.locked_until) : null,
         }
       : null;
   },
 
-  async recordAttempt(userId, ok) {
-    await db.execute(sql`select login_attempt(${userId}::uuid, ${ok})`);
+  async beginAttempt(account, ip) {
+    const [r] = (await db.execute(sql`select login_begin(${account}, ${ip}::text) as wait`)) as unknown as Rows<{ wait: number }>;
+    return r.wait;
   },
 
-  async findSession(userId) {
-    const [r] = (await db.execute(sql`select * from find_session(${userId}::uuid)`)) as unknown as Rows<{
+  async attemptSucceeded(userId, ip) {
+    const [r] = (await db.execute(sql`select login_succeeded(${userId}::uuid, ${ip}::text) as version`)) as unknown as Rows<{ version: number }>;
+    return r.version;
+  },
+
+  async revokeToken(id, expiresAt) {
+    await db.execute(sql`select revoke_token(${id}::uuid, ${expiresAt.toISOString()}::timestamptz)`);
+  },
+
+  async findSession({ userId, version, id }) {
+    const [r] = (await db.execute(sql`select * from find_session(${userId}::uuid, ${version}::int, ${id}::uuid)`)) as unknown as Rows<{
       id: string;
       unit_id: string;
       role_id: string;

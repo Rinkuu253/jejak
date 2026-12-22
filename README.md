@@ -22,6 +22,8 @@ Two Vercel projects from this repo plus one Supabase project:
   `authenticated`, so the public Data API can't reach Jejak's tables or functions.
 - S3 on Supabase Storage: `S3_ENDPOINT=https://<project-ref>.storage.supabase.co/storage/v1/s3`,
   `S3_REGION=<project region>`, `S3_FORCE_PATH_STYLE=true`, keys from Storage › S3 Configuration, a private bucket.
+- `WEB_PROXY_SECRET` (random, ≥ 32 chars, the same value in both projects): lets the web app tell the API which address a person
+  signs in from. Without it the sign-in limit is per account only.
 - Web env: `API_URL=https://<api project>.vercel.app`, `COOKIE_DOMAIN=` (empty: `vercel.app` cookies must be
   host-only), `COOKIE_SECURE=true`.
 - Each project only builds when its own folder changed: Ignored Build Step is
@@ -87,12 +89,13 @@ Nav entries for the remaining screens are shown disabled.
   plus a scope: **Semua unit** or **Unit sendiri**. Menus without `view` disappear from the sidebar.
 - Units are enforced twice: in the API, and by Postgres row level security. Each request runs in a transaction that sets
   `app.unit_id`, `app.all_units` and `app.user_id`; login and session lookups use `find_login` / `find_session`
-  (SECURITY DEFINER). Five wrong passwords lock an account for 15 minutes; "Atur ulang password" lifts the lock.
+  (SECURITY DEFINER). Five wrong passwords block sign-in to that account
+  from that address for 15 minutes (50 from anywhere); open sessions go on, and "Atur ulang password" lifts the block.
 - History is append-only: `asset_events` and `kb_versions` reject UPDATE/DELETE (trigger + column privileges); only
   `asset_events.doc_status` may change. Corrections are new `correction` events pointing at the corrected one.
-- A user has exactly one role and one unit. The JWT only identifies the user; role, unit and active flag are read on every
+- A user has exactly one role and one unit. The JWT only identifies the user and session; role, unit and active flag are read on every
   request, so permission changes and deactivation take effect immediately.
 - Safeguards: you can't deactivate/delete yourself or change your own role; your own role must keep roles view/edit and
   all-unit access; built-in roles can't be deleted; you can't deactivate your own unit; a unit's code is frozen once assets use it;
   roles/units/users that are still in use can't be deleted (deactivate instead); unit-limited admins can only
-  manage users in their own unit and can't assign all-unit roles.
+  manage users in their own unit; nobody can manage an account or assign a role with more access than their own.

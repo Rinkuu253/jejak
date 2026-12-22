@@ -82,7 +82,7 @@ export function UserForm({ user, roles, units, canEdit, canDelete, isSelf }: Pro
         )}
         {user && isLocked(user) && (
           <p className="t-label m-0 rounded-md bg-warning-bg px-4 py-3 text-warning-fg">
-            Terkunci sampai {formatDateTime(user.lockedUntil!)} karena salah password 5 kali. &ldquo;Atur ulang password&rdquo; membuka kuncinya.
+            Login ditahan sampai {formatDateTime(user.lockedUntil!)} karena terlalu banyak salah password. Sesi yang sudah masuk tetap jalan. &ldquo;Atur ulang password&rdquo; membuka kuncinya.
           </p>
         )}
         <FormMessage state={state} />

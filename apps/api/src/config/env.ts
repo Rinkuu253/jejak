@@ -25,6 +25,8 @@ export const env = {
   /** First part of every S3 key: {env}/{unit}/{asset}/{kind}/{yyyy}/{mm}/{uuid}_{variant}.{ext} */
   appEnv: optional("APP_ENV", "prod"),
   jwtSecret: required("JWT_SECRET"),
+  /** Shared with the web app: only requests that carry it may say which address the person signs in from. */
+  webProxySecret: optional("WEB_PROXY_SECRET"),
   jwtExpiresIn: optional("JWT_EXPIRES_IN", "12h"),
   maxUploadBytes: Number(optional("MAX_UPLOAD_MB", "20")) * 1024 * 1024,
   s3: {
@@ -48,5 +50,6 @@ export const env = {
 };
 
 if (env.jwtSecret.length < 32) throw new Error("JWT_SECRET must be at least 32 characters");
+if (env.webProxySecret && env.webProxySecret.length < 32) throw new Error("WEB_PROXY_SECRET must be at least 32 characters");
 if (!/^[a-z_][a-z0-9_]{0,62}$/.test(env.appDbUser)) throw new Error("APP_DB_USER must be a lowercase Postgres identifier");
 if (env.appDbPassword.length < 16) throw new Error("APP_DB_PASSWORD must be at least 16 characters");

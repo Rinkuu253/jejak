@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { apiFetch } from "@/lib/api";
+import { clientIpHeaders } from "@/lib/client-ip";
 import { cookieBase, cookieClear, SESSION_COOKIE } from "@/lib/cookies";
 
 /** `name` is set on success: the page plays its "tidy up" animation, then navigates. */
@@ -13,7 +14,7 @@ export async function loginAction(_: LoginState, form: FormData): Promise<LoginS
   const identifier = String(form.get("identifier") ?? "");
   const res = await apiFetch("/auth/login", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...(await clientIpHeaders()) },
     body: JSON.stringify({ identifier, password: form.get("password") ?? "" }),
   }).catch(() => null);
   // `at` makes every failed attempt a new state, so the page reacts to each one.
@@ -31,6 +32,8 @@ export async function loginAction(_: LoginState, form: FormData): Promise<LoginS
 }
 
 export async function logoutAction() {
+  // Ends the session on the server too. Signing out here still works when the API can't be reached.
+  await apiFetch("/auth/logout", { method: "POST" }).catch(() => null);
   (await cookies()).delete(cookieClear(SESSION_COOKIE));
   redirect("/login");
 }

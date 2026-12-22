@@ -11,7 +11,8 @@ const columns = {
   fullName: users.fullName,
   department: users.department,
   isActive: users.isActive,
-  lockedUntil: users.lockedUntil,
+  /** When the last sign-in block on this account ends, from any address. */
+  lockedUntil: sql<Date | null>`login_locked_until(${users.id})`.mapWith((v) => new Date(v)),
   roleId: users.roleId,
   roleName: roles.name,
   roleAllUnits: roles.allUnits,
@@ -61,15 +62,16 @@ export const userRepository = (tx: Tx): UserRepository => {
       return row.id;
     },
 
-    async update(id, { unlock, ...patch }) {
+    async update(id, { unlock, endSessions, ...patch }) {
       await guarded(
         () =>
           tx
             .update(users)
-            .set({ ...patch, ...(unlock ? { failedLogins: 0, lockedUntil: null } : {}), updatedAt: new Date() })
+            .set({ ...patch, ...(endSessions ? { sessionVersion: sql`${users.sessionVersion} + 1` } : {}), updatedAt: new Date() })
             .where(eq(users.id, id)),
         unique,
       );
+      if (unlock) await tx.execute(sql`select login_unlock(${id}::uuid)`);
     },
 
     async remove(id) {
