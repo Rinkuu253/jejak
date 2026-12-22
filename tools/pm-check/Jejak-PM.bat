@@ -13,3 +13,5 @@ rem Hapus tanda "diunduh dari internet" di folder ini, supaya peringatan Windows
 powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-ChildItem -LiteralPath '%~dp0.' -Recurse -File | Unblock-File" >nul 2>&1
 
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0jejak-pm.ps1" %*
+rem Kalau PowerShell sendiri gagal jalan, jendela tetap terbuka supaya pesannya terbaca.
+if errorlevel 1 pause

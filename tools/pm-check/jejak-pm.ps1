@@ -533,7 +533,7 @@ function Invoke-PmUpload {
   }
   $script:token = $login.token
   $password = $null
-  Write-Host ("Masuk sebagai " + $login.user.fullName) -ForegroundColor Green
+  Write-Host ("Masuk sebagai " + $(if ($login.user.name) { $login.user.name } else { $login.user.username })) -ForegroundColor Green
 
   # ---------------------------------------------------------------- baca file
 
@@ -661,6 +661,7 @@ function Invoke-PmUpload {
   function Invoke-Run {
 
     $resolved = New-Object System.Collections.ArrayList
+    if (-not $DryRun) { Write-Host ("Mencocokkan {0} file ke aset di Jejak..." -f $reports.Count) -ForegroundColor DarkGray }
     foreach ($r in $reports) {
       try { $num = Find-AssetNumber $r } catch { Add-Log $r.File.Name "gagal" "" "$_"; continue }
       $r | Add-Member -NotePropertyName IsNew -NotePropertyValue $false -Force
@@ -687,9 +688,16 @@ function Invoke-PmUpload {
     }
 
     $sentDir = Join-Path $Folder "terkirim"
-    foreach ($group in ($resolved | Group-Object { $_.Asset.ToUpper() })) {
+    $groups = @($resolved | Group-Object { $_.Asset.ToUpper() })
+    $n = 0
+    foreach ($group in $groups) {
+      $n++
       $sorted = @($group.Group | Sort-Object When -Descending)
       $r = $sorted[0]
+      if (-not $DryRun) {
+        Write-Host ("  ({0}/{1}) {2} ..." -f $n, $groups.Count, $r.File.Name) -ForegroundColor DarkGray
+        Write-Progress -Activity "Upload ke Jejak" -Status ("{0}/{1}: {2}" -f $n, $groups.Count, $r.File.Name) -PercentComplete ([int](100 * ($n - 1) / [math]::Max(1, $groups.Count)))
+      }
       foreach ($old in ($sorted | Select-Object -Skip 1)) { Add-Log $old.File.Name "dilewati" $old.Asset ("Ada file lebih baru: " + $r.File.Name) }
 
       # Ada PM yang bisa diisi: unggah ke PM (checklist + data perangkat). Kalau tidak: hanya data perangkat ke aset.
@@ -730,6 +738,7 @@ function Invoke-PmUpload {
         Add-Log $r.File.Name "gagal" $r.Asset "$_"
       }
     }
+    Write-Progress -Activity "Upload ke Jejak" -Completed
 
   }
 
@@ -804,21 +813,35 @@ function Start-Upload {
   Invoke-PmUpload @p
 }
 
-$host.UI.RawUI.WindowTitle = "Jejak PM"
-switch ($Mode) {
-  "Check" { Start-Check }
-  "Upload" { Start-Upload }
-  default {
-    Write-Host ""
-    Write-Host "Jejak PM  |  Created with SatuInti" -ForegroundColor Cyan
-    Write-Host "  1. Cek laptop ini (hasil disimpan ke folder hasil)"
-    Write-Host "  2. Upload folder hasil ke Jejak"
-    Write-Host "  3. Keluar"
-    switch ((Read-Host "Pilih (1-3)").Trim()) {
-      "1" { Start-Check }
-      "2" { Start-Upload }
+try { $host.UI.RawUI.WindowTitle = "Jejak PM" } catch {}
+# Semua yang tampil di layar juga dicatat ke hasil\log-<waktu>.txt (password tidak ikut tercatat).
+$logTxt = Join-Path $hasil ("log-" + [DateTime]::UtcNow.AddHours(7).ToString("yyyyMMdd-HHmmss") + ".txt")
+$transcript = $false
+try { [void](Start-Transcript -Path $logTxt -ErrorAction Stop); $transcript = $true } catch {}
+
+# Jendela tidak boleh langsung tertutup: error apa pun ditampilkan, lalu tunggu Enter.
+try {
+  switch ($Mode) {
+    "Check" { Start-Check }
+    "Upload" { Start-Upload }
+    default {
+      Write-Host ""
+      Write-Host "Jejak PM  |  Created with SatuInti" -ForegroundColor Cyan
+      Write-Host "  1. Cek laptop ini (hasil disimpan ke folder hasil)"
+      Write-Host "  2. Upload folder hasil ke Jejak"
+      Write-Host "  3. Keluar"
+      switch ((Read-Host "Pilih (1-3)").Trim()) {
+        "1" { Start-Check }
+        "2" { Start-Upload }
+      }
     }
   }
+} catch {
+  Write-Host ""
+  Write-Host ("Terjadi error: " + $_.Exception.Message) -ForegroundColor Red
+  if ($_.InvocationInfo) { Write-Host ("  di baris " + $_.InvocationInfo.ScriptLineNumber + ": " + $_.InvocationInfo.Line.Trim()) -ForegroundColor DarkGray }
+  Write-Host "Kirim file log di bawah ini ke admin Jejak kalau perlu bantuan." -ForegroundColor Yellow
 }
+if ($transcript) { try { [void](Stop-Transcript) } catch {}; Write-Host ""; Write-Host "Log layar: $logTxt" -ForegroundColor DarkGray }
 Write-Host ""
 Read-Host "Tekan Enter untuk menutup" | Out-Null
